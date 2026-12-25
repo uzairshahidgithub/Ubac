@@ -31,17 +31,26 @@ from modules.font_manager import (  # noqa: E402
 from system.privileged import install_system_asset_async  # noqa: E402
 from system.session_ctl import request_session_logout  # noqa: E402
 
-_LIVE_SPECIMEN = "AaBbCc 0123 · سلام دنیا · नमस्ते · 日本語 · 😀 🚀"
+_LIVE_SPECIMENS: dict[str, tuple[str, str, float]] = {
+    "all": ("All Scripts", "AaBbCc 0123 · سلام دنیا · नमस्ते · 日本語 · 😀 🚀 ✨", 16.0),
+    "latin": ("Latin & UI", "The quick brown fox jumps over the lazy dog 0123456789", 16.5),
+    "urdu": ("Urdu & Arabic", "اے میرے رب، علم میں اضافہ فرما · ﷺ · السلام علیکم", 18.0),
+    "indic": ("Indic & CJK", "नमस्ते दुनिया · বাংলা · தமிழ் · 中文 · 日本語 · 한국어", 15.5),
+    "emoji": ("Emoji", "😀 🚀 🎉 ❤️ ✨ 🍎 🇵🇰 🖥️ ⚡ 🔥", 20.0),
+}
+_LIVE_SPECIMEN = _LIVE_SPECIMENS["all"][1]
 
 
 def _apply_pango_font_attrs(label: Gtk.Label, family: str, size_pt: float = 12.0) -> None:
-    """Render a Gtk.Label using an explicit font family and size via Pango.AttrList."""
+    """Render a Gtk.Label using an explicit upright font family and size via Pango.AttrList."""
     if not family:
         label.set_attributes(None)
         return
     attrs = Pango.AttrList.new()
     fd = Pango.FontDescription.new()
     fd.set_family(family)
+    fd.set_style(Pango.Style.NORMAL)
+    fd.set_weight(Pango.Weight.NORMAL)
     fd.set_size(int(round(max(8.0, size_pt) * Pango.SCALE)))
     attrs.insert(Pango.attr_font_desc_new(fd))
     label.set_attributes(attrs)
@@ -137,25 +146,36 @@ class _FontPickerDialog(Adw.Window):
         self._count_lbl.set_text(f"{len(matched)} matching fonts")
 
         for fam in matched[:150]:
-            sub = f"{fam.category} · {len(fam.styles)} styles · {fam.source}"
-            row = Adw.ActionRow(
-                title=GLib.markup_escape_text(fam.family),
-                subtitle=GLib.markup_escape_text(sub),
-                activatable=self._on_picked is not None,
+            row = Gtk.ListBoxRow(activatable=self._on_picked is not None)
+            rbox = Gtk.Box(
+                orientation=Gtk.Orientation.VERTICAL,
+                spacing=4,
+                margin_top=9,
+                margin_bottom=9,
+                margin_start=14,
+                margin_end=14,
             )
-            sample = Gtk.Label(
-                label=self._sample_text[:28],
-                xalign=1.0,
-                ellipsize=Pango.EllipsizeMode.END,
-                max_width_chars=22,
-                valign=Gtk.Align.CENTER,
-            )
-            _apply_pango_font_attrs(sample, fam.family, 13.0)
-            row.add_suffix(sample)
+            top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            top.append(Gtk.Label(label=fam.family, xalign=0, hexpand=True, css_classes=["heading"]))
+            meta_txt = f"{fam.category} · {len(fam.styles)} style{'s' if len(fam.styles) != 1 else ''}"
+            top.append(Gtk.Label(label=meta_txt, css_classes=["caption", "dim-label"], valign=Gtk.Align.CENTER))
             if fam.family.lower() == self._current_family.lower():
-                row.add_suffix(Gtk.Image.new_from_icon_name("object-select-symbolic"))
+                chk = Gtk.Image.new_from_icon_name("object-select-symbolic")
+                chk.add_css_class("accent")
+                top.append(chk)
+            rbox.append(top)
+
+            sample = Gtk.Label(
+                label=self._sample_text[:46],
+                xalign=0.0,
+                ellipsize=Pango.EllipsizeMode.END,
+                max_width_chars=44,
+            )
+            _apply_pango_font_attrs(sample, fam.family, 14.5)
+            rbox.append(sample)
+            row.set_child(rbox)
             if self._on_picked is not None:
-                row.connect("activated", lambda _r, name=fam.family: self._finish_pick(name))
+                row.connect("activate", lambda _r, name=fam.family: self._finish_pick(name))
             self._listbox.append(row)
 
 
@@ -228,6 +248,7 @@ class FontsModuleView(Gtk.Box):
         self._check_warnings = warning_cb
 
         self._subtab = "library"
+        self._specimen_key = "all"
         self._auto_sync_browsers = True
         self._compiling = False
         self._compile_phase = ""
@@ -257,10 +278,10 @@ class FontsModuleView(Gtk.Box):
         self._reset_btn.connect("clicked", lambda _b: self._reset_fonts_action())
         header_actions_box.append(self._reset_btn)
 
-        self._apply_btn_content = Adw.ButtonContent(icon_name="emblem-ok-symbolic", label="Compile & Apply")
+        self._apply_btn_content = Adw.ButtonContent(icon_name="emblem-ok-symbolic", label="Apply")
         self._apply_btn = Gtk.Button(
             child=self._apply_btn_content,
-            tooltip_text="Compile all customizations into unified Ubac font and log out cleanly to apply across all apps",
+            tooltip_text="Build unified font and log out cleanly to apply across apps and browsers",
             css_classes=self._ctl.theming.button_classes("primary"),
         )
         self._apply_btn.connect("clicked", lambda _b: self._apply_all_system_fonts())
@@ -341,7 +362,7 @@ class FontsModuleView(Gtk.Box):
         elif err_msg:
             pill_lbl = Gtk.Label(label="Fallback Active", css_classes=["ubac-pill-red"])
         elif self._dirty_pending:
-            pill_lbl = Gtk.Label(label="Click Compile & Apply", css_classes=["ubac-pill-amber"])
+            pill_lbl = Gtk.Label(label="Changes pending", css_classes=["ubac-pill-amber"])
         elif st.compiled_active:
             pill_lbl = Gtk.Label(label=f"Active · {COMPILED_SANS_FAMILY}", css_classes=["ubac-pill-green"])
         else:
@@ -350,22 +371,40 @@ class FontsModuleView(Gtk.Box):
         card.append(top_row)
 
         live_fam = COMPILED_SANS_FAMILY if st.compiled_active else prof.interface_family
+        _slabel, s_text, s_pt = _LIVE_SPECIMENS.get(self._specimen_key, _LIVE_SPECIMENS["all"])
         preview_lbl = Gtk.Label(
-            label=_LIVE_SPECIMEN,
+            label=s_text,
             xalign=0,
             wrap=True,
             selectable=False,
             can_focus=False,
             css_classes=["ubac-font-specimen-preview"],
         )
-        _apply_pango_font_attrs(preview_lbl, live_fam, 16.0)
+        preview_fam = prof.emoji_family if self._specimen_key == "emoji" else live_fam
+        _apply_pango_font_attrs(preview_lbl, preview_fam, s_pt)
         card.append(preview_lbl)
+
+        chip_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6, margin_top=2, margin_bottom=2)
+        for sk_key, (sk_title, _st, _sp) in _LIVE_SPECIMENS.items():
+            is_cur_sk = sk_key == self._specimen_key
+            cbtn = Gtk.Button(
+                label=sk_title,
+                css_classes=["ubac-filter-chip", "ubac-filter-chip-active"] if is_cur_sk else ["ubac-filter-chip"],
+            )
+            cbtn.connect("clicked", lambda _b, k=sk_key: (setattr(self, "_specimen_key", k), self._rebuild_status_card()))
+            chip_row.append(cbtn)
+        card.append(chip_row)
 
         size_fmt = f"{int(round(prof.interface_size))}" if abs(prof.interface_size - round(prof.interface_size)) < 0.05 else f"{prof.interface_size:.1f}"
         if st.compiled_active and st.last_compiled_summary:
             sub_txt = f"Base: {prof.interface_family} {size_fmt}pt · Emoji: {prof.emoji_family} · {st.last_compiled_summary}"
         else:
-            sub_txt = f"Base: {prof.interface_family} {size_fmt}pt · {active_langs} script rules · Emoji: {prof.emoji_family}"
+            rules_txt = (
+                "Default system scripts"
+                if active_langs == 0
+                else (f"1 custom script" if active_langs == 1 else f"{active_langs} custom scripts")
+            )
+            sub_txt = f"Base: {prof.interface_family} {size_fmt}pt · {rules_txt} · Emoji: {prof.emoji_family}"
         sub_lbl = Gtk.Label(
             label=sub_txt,
             xalign=0,
@@ -430,8 +469,8 @@ class FontsModuleView(Gtk.Box):
         # 1. Base Fonts & Emoji
         base_group = Adw.PreferencesGroup(title="Base Fonts &amp; Emoji")
         defaults_btn = Gtk.Button(
-            label="Apply Ubac Defaults",
-            tooltip_text="Apply Ubac's 25-entry macOS Font & Apple Color Emoji stack cleanly",
+            label="Set Defaults",
+            tooltip_text="Apply the macOS font stack and Apple Color Emoji defaults",
             valign=Gtk.Align.CENTER,
             css_classes=self._ctl.theming.button_classes("secondary"),
         )
@@ -439,9 +478,9 @@ class FontsModuleView(Gtk.Box):
         base_group.set_header_suffix(defaults_btn)
 
         for role_key, title, cur_fam, cur_sz in (
-            ("interface", "UI &amp; System Sans", prof.interface_family, prof.interface_size),
-            ("monospace", "Monospace &amp; Code", prof.monospace_family, prof.monospace_size),
-            ("document", "Documents &amp; Serif", prof.document_family, prof.document_size),
+            ("interface", "System Font", prof.interface_family, prof.interface_size),
+            ("monospace", "Monospace", prof.monospace_family, prof.monospace_size),
+            ("document", "Serif &amp; Reading", prof.document_family, prof.document_size),
         ):
             row = Adw.ActionRow(title=title)
             fam_lbl = Gtk.Label(
@@ -473,11 +512,11 @@ class FontsModuleView(Gtk.Box):
 
         resolved_emoji = self._ctl.fonts.resolve_font_for_language("en", "emoji") or prof.emoji_family
         emoji_row = Adw.ActionRow(
-            title="Emoji Font",
-            subtitle=GLib.markup_escape_text(f"Configured: {prof.emoji_family} · Resolved: {resolved_emoji}"),
+            title="Emoji",
+            subtitle=GLib.markup_escape_text(f"Active: {resolved_emoji}"),
         )
-        emoji_sample = Gtk.Label(label="😀 🚀 🎉 ❤️ ✨ 🍎 🇵🇰", xalign=1.0, valign=Gtk.Align.CENTER)
-        _apply_pango_font_attrs(emoji_sample, prof.emoji_family, 14.0)
+        emoji_sample = Gtk.Label(label="😀 🚀 🎉 ❤️ ✨ 🍎", xalign=1.0, valign=Gtk.Align.CENTER)
+        _apply_pango_font_attrs(emoji_sample, resolved_emoji, 14.5)
         emoji_row.add_suffix(emoji_sample)
 
         emoji_pick_btn = Gtk.Button(
@@ -489,7 +528,7 @@ class FontsModuleView(Gtk.Box):
         emoji_row.add_suffix(emoji_pick_btn)
 
         emoji_dl_btn = Gtk.Button(
-            label="Get Emojis",
+            label="Get Packs",
             valign=Gtk.Align.CENTER,
             css_classes=self._ctl.theming.button_classes("flat"),
         )

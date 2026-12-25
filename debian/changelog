@@ -1,8 +1,9 @@
 ubac (1.0.0) noble; urgency=medium
 
-  * Initial release of Ubac GTK4/libadwaita desktop experience controller.
-  * Guided 6-step transactional setup wizard with hardware detection.
-  * Appearance, Icon Gallery, Paired Wallpaper Gallery, Performance, and
-    Restore Point modules backed directly by authoritative GNOME GSettings.
+  * Pure native GTK4 / libadwaita GNOME application with Apple-inspired UI/UX remake.
+  * Guided MacBook-style setup onboarding, Heatwave + StarBorder welcome popup,
+    Frosted Glass Appearance suite, visual Light/Dark/Auto mode cards, Font & Emoji
+    live preview studio, curated GNOME extensions, performance profiles, Restore
+    Points, and About hardware overview with update checks.
 
- -- Muhammad Uzair <iuztech@proton.me>  Thu, 25 Dec 2026 21:15:00 +0500
+ -- Muhammad Uzair <iuztech@proton.me>  Thu, 25 Dec 2026 21:50:00 +0500

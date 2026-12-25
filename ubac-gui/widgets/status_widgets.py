@@ -813,3 +813,179 @@ class FrostedGlassBox(Gtk.Box):
 
         Gtk.Box.do_snapshot(self, snapshot)
 
+
+def _hex_to_rgb_floats(hx: str) -> tuple[float, float, float]:
+    s = hx.strip().lstrip("#")
+    if len(s) != 6:
+        return (0.0, 0.384, 0.820)
+    try:
+        return (int(s[0:2], 16) / 255.0, int(s[2:4], 16) / 255.0, int(s[4:6], 16) / 255.0)
+    except ValueError:
+        return (0.0, 0.384, 0.820)
+
+
+def _cairo_rounded_rect(cr: object, x: float, y: float, w: float, h: float, r: float) -> None:
+    rad = max(0.0, min(r, w * 0.5, h * 0.5))
+    cr.new_sub_path()
+    cr.arc(x + w - rad, y + rad, rad, -math.pi * 0.5, 0.0)
+    cr.arc(x + w - rad, y + h - rad, rad, 0.0, math.pi * 0.5)
+    cr.arc(x + rad, y + h - rad, rad, math.pi * 0.5, math.pi)
+    cr.arc(x + rad, y + rad, rad, math.pi, math.pi * 1.5)
+    cr.close_path()
+
+
+class ModePreviewArtwork(Gtk.DrawingArea):
+    """Crisp miniature macOS desktop artwork for Light, Dark, and Auto appearance cards."""
+
+    def __init__(
+        self,
+        mode: str,
+        accent_hex: str = "#3584e4",
+        width: int = 76,
+        height: int = 50,
+    ) -> None:
+        super().__init__(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+        self._mode = mode  # "prefer-light" | "prefer-dark" | "default"
+        self._accent = _hex_to_rgb_floats(accent_hex)
+        self.set_content_width(width)
+        self.set_content_height(height)
+        self.set_draw_func(self._on_draw)
+
+    def _draw_half(self, cr: object, w: float, h: float, is_dark: bool) -> None:
+        ar, ag, ab = self._accent
+        sx = w / 136.0
+        sy = h / 84.0
+        cr.save()
+        cr.scale(sx, sy)
+        dw, dh = 136.0, 84.0
+        # Subtle Sequoia-style desktop sky gradient
+        if is_dark:
+            cr.set_source_rgb(0.09, 0.11, 0.17)
+            cr.rectangle(0, 0, dw, dh)
+            cr.fill()
+            cr.set_source_rgba(ar, ag, ab, 0.36)
+            cr.arc(dw * 0.25, dh * 0.28, dw * 0.52, 0.0, 2.0 * math.pi)
+            cr.fill()
+            cr.set_source_rgba(0.32, 0.26, 0.58, 0.28)
+            cr.arc(dw * 0.78, dh * 0.74, dw * 0.48, 0.0, 2.0 * math.pi)
+            cr.fill()
+        else:
+            cr.set_source_rgb(0.92, 0.94, 0.98)
+            cr.rectangle(0, 0, dw, dh)
+            cr.fill()
+            cr.set_source_rgba(ar, ag, ab, 0.24)
+            cr.arc(dw * 0.24, dh * 0.25, dw * 0.50, 0.0, 2.0 * math.pi)
+            cr.fill()
+            cr.set_source_rgba(0.68, 0.78, 0.96, 0.35)
+            cr.arc(dw * 0.80, dh * 0.72, dw * 0.48, 0.0, 2.0 * math.pi)
+            cr.fill()
+
+        # Miniature menu bar at top
+        cr.set_source_rgba(0.07, 0.08, 0.12, 0.55) if is_dark else cr.set_source_rgba(1.0, 1.0, 1.0, 0.72)
+        cr.rectangle(0, 0, dw, 10.0)
+        cr.fill()
+        cr.set_source_rgba(0.95, 0.97, 1.0, 0.78) if is_dark else cr.set_source_rgba(0.12, 0.14, 0.20, 0.65)
+        cr.arc(8.0, 5.0, 2.1, 0.0, 2.0 * math.pi)
+        cr.fill()
+
+        # Miniature centered app window
+        wx, wy, ww, wh = 18.0, 16.0, dw - 36.0, dh - 30.0
+        _cairo_rounded_rect(cr, wx, wy, ww, wh, 6.0)
+        if is_dark:
+            cr.set_source_rgba(0.16, 0.17, 0.21, 0.95)
+        else:
+            cr.set_source_rgba(0.99, 0.99, 1.0, 0.96)
+        cr.fill_preserve()
+        cr.set_source_rgba(1.0, 1.0, 1.0, 0.16) if is_dark else cr.set_source_rgba(0.0, 0.0, 0.0, 0.10)
+        cr.set_line_width(1.0)
+        cr.stroke()
+
+        # Sidebar strip inside mini window
+        cr.save()
+        _cairo_rounded_rect(cr, wx, wy, ww, wh, 6.0)
+        cr.clip()
+        if is_dark:
+            cr.set_source_rgba(0.12, 0.13, 0.17, 0.92)
+        else:
+            cr.set_source_rgba(0.94, 0.95, 0.97, 0.95)
+        cr.rectangle(wx, wy, 26.0, wh)
+        cr.fill()
+        cr.restore()
+
+        # Mac traffic lights
+        for idx, tc in enumerate(((1.0, 0.37, 0.34), (1.0, 0.74, 0.18), (0.16, 0.79, 0.26))):
+            cr.set_source_rgb(*tc)
+            cr.arc(wx + 6.5 + idx * 5.2, wy + 6.0, 1.7, 0.0, 2.0 * math.pi)
+            cr.fill()
+
+        # Content skeleton lines + accent primary pill button
+        line_c = (0.85, 0.88, 0.95, 0.22) if is_dark else (0.12, 0.15, 0.22, 0.16)
+        cr.set_source_rgba(*line_c)
+        _cairo_rounded_rect(cr, wx + 32.0, wy + 13.0, ww - 42.0, 5.0, 2.0)
+        cr.fill()
+        _cairo_rounded_rect(cr, wx + 32.0, wy + 22.0, ww - 54.0, 4.0, 2.0)
+        cr.fill()
+
+        cr.set_source_rgb(ar, ag, ab)
+        _cairo_rounded_rect(cr, wx + ww - 28.0, wy + wh - 14.0, 20.0, 7.0, 3.5)
+        cr.fill()
+
+        # Mini dock shelf at bottom
+        dock_w = dw * 0.44
+        dock_x = (dw - dock_w) * 0.5
+        _cairo_rounded_rect(cr, dock_x, dh - 10.0, dock_w, 7.0, 3.5)
+        cr.set_source_rgba(0.18, 0.20, 0.26, 0.72) if is_dark else cr.set_source_rgba(1.0, 1.0, 1.0, 0.78)
+        cr.fill()
+        cr.restore()
+
+    def _on_draw(self, _area: Gtk.DrawingArea, cr: object, width: int, height: int) -> None:
+        w = float(width)
+        h = float(height)
+        if w <= 4.0 or h <= 4.0:
+            return
+        cr.save()
+        _cairo_rounded_rect(cr, 0.5, 0.5, w - 1.0, h - 1.0, 9.0)
+        cr.clip()
+        if self._mode == "default":
+            # Split Light left half + Dark right half
+            cr.save()
+            cr.rectangle(0.0, 0.0, w * 0.5, h)
+            cr.clip()
+            self._draw_half(cr, w, h, False)
+            cr.restore()
+            cr.save()
+            cr.rectangle(w * 0.5, 0.0, w * 0.5, h)
+            cr.clip()
+            self._draw_half(cr, w, h, True)
+            cr.restore()
+            cr.set_source_rgba(1.0, 1.0, 1.0, 0.42)
+            cr.set_line_width(1.0)
+            cr.move_to(w * 0.5, 0.0)
+            cr.line_to(w * 0.5, h)
+            cr.stroke()
+        else:
+            self._draw_half(cr, w, h, self._mode == "prefer-dark")
+        cr.restore()
+
+
+def make_sidebar_icon_badge(slug: str, icon_name: str) -> Gtk.Box:
+    """Create a 26x26 macOS System Settings squircle icon badge for sidebar navigation."""
+    badge = Gtk.Box(
+        halign=Gtk.Align.START,
+        valign=Gtk.Align.CENTER,
+        hexpand=False,
+        vexpand=False,
+        css_classes=["ubac-nav-badge", f"ubac-nav-badge-{slug}"],
+    )
+    badge.set_size_request(26, 26)
+    img = Gtk.Image.new_from_icon_name(icon_name)
+    img.set_pixel_size(14)
+    img.set_hexpand(False)
+    img.set_vexpand(False)
+    img.set_halign(Gtk.Align.CENTER)
+    img.set_valign(Gtk.Align.CENTER)
+    center = Gtk.CenterBox(hexpand=True, vexpand=True)
+    center.set_center_widget(img)
+    badge.append(center)
+    return badge
+

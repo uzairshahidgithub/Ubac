@@ -1,25 +1,9 @@
 #!/bin/sh
-# Ubac application launcher (/usr/bin/ubac)
+# Ubac native GTK4 / libadwaita launcher (/usr/bin/ubac)
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 REPO_ROOT="$(CDPATH= cd -- "${SCRIPT_DIR}/.." && pwd)"
-
-find_rpc_bridge() {
-    if [ -n "${UBAC_RPC_BRIDGE:-}" ] && [ -f "${UBAC_RPC_BRIDGE}" ]; then
-        printf '%s\n' "${UBAC_RPC_BRIDGE}"
-        return 0
-    fi
-    if [ -f "/usr/share/ubac/ubac-gui/rpc_bridge.py" ]; then
-        printf '%s\n' "/usr/share/ubac/ubac-gui/rpc_bridge.py"
-        return 0
-    fi
-    if [ -f "${REPO_ROOT}/ubac-gui/rpc_bridge.py" ]; then
-        printf '%s\n' "${REPO_ROOT}/ubac-gui/rpc_bridge.py"
-        return 0
-    fi
-    return 1
-}
 
 find_gtk_main() {
     if [ -f "/usr/share/ubac/ubac-gui/main.py" ]; then
@@ -33,66 +17,19 @@ find_gtk_main() {
     return 1
 }
 
-# Fast headless CLI paths
-for arg in "$@"; do
-    case "$arg" in
-        --self-check)
-            if BRIDGE="$(find_rpc_bridge)"; then
-                exec /usr/bin/python3 "${BRIDGE}" --self-check
-            fi
-            if GTK_MAIN="$(find_gtk_main)"; then
-                exec /usr/bin/python3 "${GTK_MAIN}" "$@"
-            fi
-            echo "ubac: unable to locate rpc_bridge.py or main.py" >&2
-            exit 1
-            ;;
-        --version|-V)
-            if BRIDGE="$(find_rpc_bridge)"; then
-                exec /usr/bin/python3 -c '
-import re, sys
-from pathlib import Path
-text = Path(sys.argv[1]).read_text(encoding="utf-8", errors="ignore")
-m = re.search(r"^VERSION\s*=\s*\"([^\"]+)\"", text, re.M)
-ver = m.group(1) if m else "1.0.0"
-print(f"Ubac {ver}")
-' "${BRIDGE}"
-            fi
-            echo "Ubac 1.0.0"
-            exit 0
-            ;;
-    esac
-done
-
-# Explicit legacy GTK4 fallback
-if [ "${UBAC_BACKEND_UI:-}" = "gtk" ]; then
-    if GTK_MAIN="$(find_gtk_main)"; then
-        exec /usr/bin/python3 "${GTK_MAIN}" "$@"
-    fi
-    echo "ubac: UBAC_BACKEND_UI=gtk requested, but ubac-gui/main.py was not found" >&2
-    exit 1
-fi
-
-# Safe WebKitGTK fallback under headless Xvfb sessions
+# Safe software renderer fallback only under headless Xvfb / explicit test mode
 case "${DISPLAY:-}" in
     :99*)
-        export WEBKIT_DISABLE_DMABUF_RENDERER="${WEBKIT_DISABLE_DMABUF_RENDERER:-1}"
+        export GSK_RENDERER="${GSK_RENDERER:-cairo}"
         ;;
 esac
 if [ "${UBAC_HEADLESS:-}" = "1" ] || [ "${UBAC_HEADLESS:-}" = "true" ]; then
-    export WEBKIT_DISABLE_DMABUF_RENDERER="${WEBKIT_DISABLE_DMABUF_RENDERER:-1}"
-fi
-
-if [ -x "/usr/lib/ubac/ubac-desktop" ]; then
-    exec /usr/lib/ubac/ubac-desktop "$@"
-fi
-
-if [ -x "${REPO_ROOT}/ubac-app/src-tauri/target/release/ubac-desktop" ]; then
-    exec "${REPO_ROOT}/ubac-app/src-tauri/target/release/ubac-desktop" "$@"
+    export GSK_RENDERER="${GSK_RENDERER:-cairo}"
 fi
 
 if GTK_MAIN="$(find_gtk_main)"; then
     exec /usr/bin/python3 "${GTK_MAIN}" "$@"
 fi
 
-echo "ubac: no runnable Ubac binary or Python entrypoint found" >&2
+echo "ubac: unable to locate ubac-gui/main.py" >&2
 exit 1

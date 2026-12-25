@@ -45,20 +45,53 @@ from system.privileged import (  # noqa: E402
     schedule_package_uninstall_async,
 )
 from system.session_ctl import request_session_logout  # noqa: E402
+from system.sysinfo import probe_system  # noqa: E402
+from theming import ACCENT_HEX_LOOKUP  # noqa: E402
+from views.about_view import AboutModuleView  # noqa: E402
 from views.fonts_view import FontsModuleView  # noqa: E402
 from widgets.status_widgets import (  # noqa: E402
     AnimatedSidebarIcon,
     AnimatedUpwardArrowIcon,
     BlueCircleTickWidget,
     FrostedGlassBox,
+    ModePreviewArtwork,
+    make_sidebar_icon_badge,
 )
 
 NAV_ITEMS: tuple[tuple[str, str, str], ...] = (
     ("appearance", "Appearance", "applications-graphics-symbolic"),
-    ("fonts", "Fonts", "preferences-desktop-font-symbolic"),
+    ("fonts", "Fonts & Emojis", "preferences-desktop-font-symbolic"),
     ("extensions", "Extensions", "application-x-addon-symbolic"),
     ("performance", "Performance", "preferences-system-symbolic"),
     ("restore", "Restore Points", "document-revert-symbolic"),
+    ("about", "About", "help-about-symbolic"),
+)
+
+_EXT_CATEGORY_MAP: dict[str, str] = {
+    "user-theme@gnome-shell-extensions.gcampax.github.com": "Appearance",
+    "rounded-window-corners@fxgn": "Appearance",
+    "grid-desktop@pelach.github.com": "Appearance",
+    "ubuntu-dock@ubuntu.com": "Dock",
+    "dash-to-dock@micxgx.gmail.com": "Dock",
+    "arcmenu@arcmenu.com": "Dock",
+    "blur-my-shell@aunetx": "Menu Bar",
+    "global-menu@unmade.space": "Menu Bar",
+    "kiwimenu@kemma": "Menu Bar",
+    "just-perfection-desktop@just-perfection": "Menu Bar",
+    "notification-banner-re-reloaded@chrhuang": "Menu Bar",
+    "ubuntu-appindicators@ubuntu.com": "Menu Bar",
+    "ripple@nick-redwill": "Effects",
+    "compiz-alike-magic-lamp-effect@hermes83.github.com": "Effects",
+    "gnome-clipboard@b00f.github.io": "Utilities",
+    "emoji-copy@felipeftn": "Utilities",
+}
+_EXT_FILTER_CATEGORIES: tuple[str, ...] = (
+    "All",
+    "Appearance",
+    "Dock",
+    "Menu Bar",
+    "Effects",
+    "Utilities",
 )
 
 
@@ -85,7 +118,9 @@ class UbacMainWindow(Adw.ApplicationWindow):
         self._reapply_callback: Callable[[], None] | None = None
         self._updating_controls = False
         self._active_section = "appearance"
+        self._ext_filter = "All"
         self._hero_actions_expanded = False
+        self._section_anim: Adw.TimedAnimation | None = None
 
         bp = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 720sp"))
 
@@ -144,7 +179,20 @@ class UbacMainWindow(Adw.ApplicationWindow):
         self._install_window_actions()
         self._sync_watcher_preference()
         self._sync_sidebar_toggle_buttons(animate=False)
+
+        style_mgr = Adw.StyleManager.get_default()
+        self._apply_window_theme_classes(style_mgr)
+        style_mgr.connect("notify::dark", lambda mgr, _p: self._apply_window_theme_classes(mgr))
+
         self.switch_section("appearance")
+
+    def _apply_window_theme_classes(self, mgr: Adw.StyleManager) -> None:
+        if mgr.get_dark():
+            self.add_css_class("ubac-theme-dark")
+            self.remove_css_class("ubac-theme-light")
+        else:
+            self.add_css_class("ubac-theme-light")
+            self.remove_css_class("ubac-theme-dark")
 
     @property
     def sidebar_visible(self) -> bool:
@@ -172,8 +220,13 @@ class UbacMainWindow(Adw.ApplicationWindow):
             ("preferences", self._open_preferences_dialog),
             ("rerun-wizard", self._on_launch_wizard),
             ("refresh", lambda: self.switch_section(self._active_section)),
-            ("about", self._show_about_dialog),
+            ("about", lambda: self.switch_section("about")),
         ]
+        for idx, (slug, _lbl, _ic) in enumerate(NAV_ITEMS, start=1):
+            actions.append((f"nav-{idx}", lambda s=slug: self.switch_section(s)))
+            app = self.get_application()
+            if app is not None:
+                app.set_accels_for_action(f"win.nav-{idx}", [f"<Primary>{idx}"])
         for name, cb in actions:
             act = Gio.SimpleAction.new(name, None)
             act.connect("activate", lambda _a, _p, fn=cb: fn())
@@ -187,17 +240,28 @@ class UbacMainWindow(Adw.ApplicationWindow):
 
         menu = Gio.Menu()
         menu.append("Refresh from GNOME Settings", "win.refresh")
-        menu.append("Re-run Setup Wizard…", "win.rerun-wizard")
-        menu.append("Preferences…", "win.preferences")
+        menu.append("Re-run Setup Wizard...", "win.rerun-wizard")
+        menu.append("Preferences...", "win.preferences")
         menu.append("About Ubac", "win.about")
 
         menu_btn = Gtk.MenuButton(
             icon_name="open-menu-symbolic",
             menu_model=menu,
-            tooltip_text="Main Menu",
+            tooltip_text="Menu",
         )
         hb.pack_end(menu_btn)
         tb.add_top_bar(hb)
+
+        sidebar_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, vexpand=True)
+        self._sidebar_search = Gtk.SearchEntry(
+            placeholder_text="Search",
+            margin_start=10,
+            margin_end=10,
+            margin_top=2,
+            margin_bottom=2,
+            css_classes=["ubac-sidebar-search"],
+        )
+        sidebar_box.append(self._sidebar_search)
 
         self._nav_list = Gtk.ListBox(
             selection_mode=Gtk.SelectionMode.SINGLE,
@@ -206,20 +270,34 @@ class UbacMainWindow(Adw.ApplicationWindow):
         for slug, label, icon_name in NAV_ITEMS:
             row = Gtk.ListBoxRow()
             row._ubac_slug = slug  # type: ignore[attr-defined]
+            row._ubac_label = label.lower()  # type: ignore[attr-defined]
             hbox = Gtk.Box(
                 orientation=Gtk.Orientation.HORIZONTAL,
-                spacing=12,
-                margin_top=8,
-                margin_bottom=8,
-                margin_start=10,
-                margin_end=10,
+                spacing=11,
+                margin_top=6,
+                margin_bottom=6,
+                margin_start=8,
+                margin_end=8,
             )
-            ic = Gtk.Image.new_from_icon_name(icon_name)
-            ic.set_valign(Gtk.Align.CENTER)
-            hbox.append(ic)
-            hbox.append(Gtk.Label(label=label, xalign=0, hexpand=True))
+            hbox.append(make_sidebar_icon_badge(slug, icon_name))
+            hbox.append(
+                Gtk.Label(
+                    label=label,
+                    xalign=0.0,
+                    halign=Gtk.Align.START,
+                    hexpand=True,
+                )
+            )
             row.set_child(hbox)
             self._nav_list.append(row)
+
+        self._nav_list.set_filter_func(
+            lambda r: (
+                not self._sidebar_search.get_text().strip()
+                or self._sidebar_search.get_text().strip().lower() in getattr(r, "_ubac_label", "")
+            )
+        )
+        self._sidebar_search.connect("search-changed", lambda _e: self._nav_list.invalidate_filter())
 
         self._nav_list.connect("row-selected", self._on_nav_row_selected)
         first_row = self._nav_list.get_row_at_index(0)
@@ -231,7 +309,26 @@ class UbacMainWindow(Adw.ApplicationWindow):
             vexpand=True,
             child=self._nav_list,
         )
-        tb.set_content(scroller)
+        sidebar_box.append(scroller)
+        tb.set_content(sidebar_box)
+
+        sidebar_footer = Gtk.Box(
+            orientation=Gtk.Orientation.HORIZONTAL,
+            spacing=8,
+            css_classes=["ubac-sidebar-footer"],
+        )
+        sys_rep = probe_system(self._ctl.dbus)
+        sess_lbl = sys_rep.session_type.capitalize() if sys_rep.session_type != "unknown" else "Linux"
+        sidebar_footer.append(
+            Gtk.Label(
+                label=f"Ubac 1.0 · GNOME {sys_rep.gnome_version} · {sess_lbl}",
+                xalign=0,
+                hexpand=True,
+                ellipsize=3,
+                css_classes=["caption", "dim-label"],
+            )
+        )
+        tb.add_bottom_bar(sidebar_footer)
         return tb
 
     def _on_nav_row_selected(self, _lb: Gtk.ListBox, row: Gtk.ListBoxRow | None) -> None:
@@ -261,14 +358,28 @@ class UbacMainWindow(Adw.ApplicationWindow):
 
         builders: dict[str, tuple[str, Callable[[], Gtk.Widget]]] = {
             "appearance": ("Appearance", self._build_appearance_view),
-            "fonts": ("Fonts", self._build_fonts_view),
+            "fonts": ("Fonts & Emojis", self._build_fonts_view),
             "extensions": ("Extensions", self._build_extensions_view),
             "performance": ("Performance", self._build_performance_view),
             "restore": ("Restore Points", self._build_restore_view),
+            "about": ("About", self._build_about_view),
         }
         title, builder = builders.get(slug, builders["appearance"])
         self._content_title.set_title(title)
-        self._content_toolbar.set_content(builder())
+        mounted = builder()
+        self._content_toolbar.set_content(mounted)
+        if self._section_anim is not None:
+            self._section_anim.skip()
+            self._section_anim = None
+        if self._ctl.theming.animations_enabled():
+            mounted.set_opacity(0.0)
+            target = Adw.CallbackAnimationTarget.new(lambda v: mounted.set_opacity(v))
+            anim = Adw.TimedAnimation.new(mounted, 0.0, 1.0, 170, target)
+            anim.set_easing(Adw.Easing.EASE_OUT_CUBIC)
+            self._section_anim = anim
+            anim.play()
+        else:
+            mounted.set_opacity(1.0)
 
     # ------------------------------------------------------------------
     # Toast, Mismatch Banner, and Watcher Helpers
@@ -334,51 +445,49 @@ class UbacMainWindow(Adw.ApplicationWindow):
 
         left_col = Gtk.Box(
             orientation=Gtk.Orientation.VERTICAL,
-            spacing=16,
+            spacing=12,
             hexpand=True,
             valign=Gtk.Align.START,
-            margin_top=26,
-            margin_bottom=26,
-            margin_start=30,
+            margin_top=20,
+            margin_bottom=20,
+            margin_start=24,
         )
         left_col.append(
             Gtk.Label(
-                label="Ubac macOS Experience",
+                label="macOS Desktop",
                 xalign=0,
-                wrap=True,
                 css_classes=["ubac-suite-title"],
             )
         )
-        checklist = Gtk.Box(
-            orientation=Gtk.Orientation.VERTICAL,
-            spacing=9,
+        checklist = Gtk.Grid(
+            column_spacing=22,
+            row_spacing=6,
             valign=Gtk.Align.CENTER,
-            margin_top=6,
-            margin_start=4,
+            margin_top=2,
+            margin_start=2,
         )
-        for mod in suite_status.items:
-            mrow = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-            mrow.append(BlueCircleTickWidget(size=20, checked=mod.applied))
+        for idx, mod in enumerate(suite_status.items):
+            mrow = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            mrow.append(BlueCircleTickWidget(size=18, checked=mod.applied))
             mrow.append(
                 Gtk.Label(
                     label=mod.label,
                     xalign=0,
-                    wrap=True,
                     css_classes=["ubac-checklist-label"],
                 )
             )
-            checklist.append(mrow)
+            checklist.attach(mrow, idx % 2, idx // 2, 1, 1)
         left_col.append(checklist)
         self.hero_tile.append(left_col)
 
         right_col = Gtk.Box(
             orientation=Gtk.Orientation.VERTICAL,
-            spacing=12,
+            spacing=10,
             halign=Gtk.Align.END,
             valign=Gtk.Align.FILL,
-            margin_top=26,
-            margin_bottom=26,
-            margin_end=30,
+            margin_top=20,
+            margin_bottom=20,
+            margin_end=24,
         )
         status_pill = Gtk.Label(
             label="Applied" if suite_status.core_applied else "Ready",
@@ -445,55 +554,71 @@ class UbacMainWindow(Adw.ApplicationWindow):
         hero_group.add(self.hero_tile)
         page.add(hero_group)
 
-        # Minimal Theme Mode and Accent
-        mode_group = Adw.PreferencesGroup(title="Theme Mode")
-        scheme_row = Adw.ActionRow(title="Mode")
-        seg = Gtk.Box(
+        # macOS System Settings Grouped Appearance Card (Auto/Light/Dark + Accent Color + Icon Style)
+        mode_group = Adw.PreferencesGroup(title="Appearance")
+        accent_hex = ACCENT_HEX_LOOKUP.get(live["accent_color"], "#007aff")
+
+        appearance_row_box = Gtk.Box(
             orientation=Gtk.Orientation.HORIZONTAL,
-            valign=Gtk.Align.CENTER,
-            css_classes=["linked"],
-        )
-        first_mode: Gtk.ToggleButton | None = None
-        for val, lbl in (
-            ("prefer-light", "Light"),
-            ("prefer-dark", "Dark"),
-            ("default", "Default"),
-        ):
-            btn = Gtk.ToggleButton(label=lbl)
-            if first_mode is not None:
-                btn.set_group(first_mode)
-            else:
-                first_mode = btn
-            btn.set_active(live["color_scheme"] == val)
-
-            def _on_scheme_toggled(b: Gtk.ToggleButton, target_scheme: str = val) -> None:
-                if not b.get_active() or self._updating_controls:
-                    return
-                self._apply_color_scheme_action(target_scheme)
-
-            btn.connect("toggled", _on_scheme_toggled)
-            seg.append(btn)
-        scheme_row.add_suffix(seg)
-        mode_group.add(scheme_row)
-
-        accent_container = Gtk.Box(
-            orientation=Gtk.Orientation.VERTICAL,
-            spacing=8,
+            spacing=12,
             margin_top=10,
             margin_bottom=10,
-            margin_start=12,
-            margin_end=12,
+            margin_start=14,
+            margin_end=14,
         )
-        accent_container.append(Gtk.Label(label="Accent Color", xalign=0))
+        appearance_row_box.append(
+            Gtk.Label(
+                label="Appearance",
+                xalign=0,
+                hexpand=True,
+                valign=Gtk.Align.CENTER,
+                css_classes=["heading"],
+            )
+        )
+        mode_strip = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8, valign=Gtk.Align.CENTER)
+        for val, lbl in (
+            ("default", "Auto"),
+            ("prefer-light", "Light"),
+            ("prefer-dark", "Dark"),
+        ):
+            is_sel = live["color_scheme"] == val
+            card_btn = Gtk.Button(
+                css_classes=["ubac-mode-card", "ubac-mode-card-active"] if is_sel else ["ubac-mode-card"],
+                tooltip_text=f"Switch appearance to {lbl}",
+            )
+            cbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, halign=Gtk.Align.CENTER)
+            cbox.append(ModePreviewArtwork(val, accent_hex=accent_hex, width=74, height=48))
+            cbox.append(Gtk.Label(label=lbl, css_classes=["ubac-mode-caption"]))
+            card_btn.set_child(cbox)
+            card_btn.update_property([Gtk.AccessibleProperty.LABEL], [f"{lbl} appearance mode"])
+            card_btn.connect("clicked", lambda _b, s=val: self._apply_color_scheme_action(s))
+            mode_strip.append(card_btn)
+        appearance_row_box.append(mode_strip)
+        mode_group.add(Adw.PreferencesRow(activatable=False, child=appearance_row_box))
 
-        swatch_flow = Gtk.FlowBox(
-            selection_mode=Gtk.SelectionMode.NONE,
-            homogeneous=True,
-            min_children_per_line=5,
-            max_children_per_line=10,
-            column_spacing=6,
-            row_spacing=6,
-            halign=Gtk.Align.START,
+        accent_container = Gtk.Box(
+            orientation=Gtk.Orientation.HORIZONTAL,
+            spacing=12,
+            margin_top=10,
+            margin_bottom=10,
+            margin_start=14,
+            margin_end=14,
+        )
+        accent_container.append(
+            Gtk.Label(
+                label="Accent color",
+                xalign=0,
+                hexpand=True,
+                valign=Gtk.Align.CENTER,
+                css_classes=["heading"],
+            )
+        )
+
+        swatch_flow = Gtk.Box(
+            orientation=Gtk.Orientation.HORIZONTAL,
+            spacing=6,
+            valign=Gtk.Align.CENTER,
+            halign=Gtk.Align.END,
         )
         allowed_accents = set(self._ctl.gsettings.supported_accent_colors())
         first_sw: Gtk.ToggleButton | None = None
@@ -510,7 +635,7 @@ class UbacMainWindow(Adw.ApplicationWindow):
                 css_classes=["ubac-swatch-dot", f"ubac-swatch-{slug}"],
             )
             chk = Gtk.Image.new_from_icon_name("object-select-symbolic")
-            chk.set_pixel_size(14)
+            chk.set_pixel_size(12)
             chk.set_hexpand(True)
             chk.set_vexpand(True)
             chk.set_visible(live["accent_color"] == slug)
@@ -532,125 +657,221 @@ class UbacMainWindow(Adw.ApplicationWindow):
             sw.connect("toggled", _on_sw)
             swatch_flow.append(sw)
         accent_container.append(swatch_flow)
-        accent_row = Adw.PreferencesRow(activatable=False, child=accent_container)
-        mode_group.add(accent_row)
-        page.add(mode_group)
+        mode_group.add(Adw.PreferencesRow(activatable=False, child=accent_container))
 
-        # Icons (Ubac Dark & Light packs with minimal labels)
-        icon_group = Adw.PreferencesGroup(title="Icons")
+        # Icons Style Row inside Appearance Group (Compact Tiles + Restore button)
+        icons_row_box = Gtk.Box(
+            orientation=Gtk.Orientation.HORIZONTAL,
+            spacing=12,
+            margin_top=10,
+            margin_bottom=10,
+            margin_start=14,
+            margin_end=14,
+        )
+        icons_lbl_col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, hexpand=True, valign=Gtk.Align.CENTER)
+        icons_lbl_col.append(Gtk.Label(label="Icon style", xalign=0, css_classes=["heading"]))
         prev_icon_rp = self._ctl.backup.get_previous_icon_restore_point()
         if prev_icon_rp is not None:
             prev_name = prev_icon_rp.icon_state.get("previous_icon_theme", "previous")
             restore_btn = Gtk.Button(
                 label="Restore Previous",
                 tooltip_text=f"Restore '{prev_name}' icons",
-                valign=Gtk.Align.CENTER,
+                halign=Gtk.Align.START,
                 css_classes=self._ctl.theming.button_classes("flat"),
             )
             restore_btn.connect(
                 "clicked",
                 lambda _b, pid=prev_icon_rp.id: self._restore_point_action(pid),
             )
-            icon_group.set_header_suffix(restore_btn)
+            icons_lbl_col.append(restore_btn)
+        icons_row_box.append(icons_lbl_col)
 
+        icon_tiles_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8, valign=Gtk.Align.CENTER)
         for pack in self._ctl.icons.list_ubac_icon_packs():
             is_pack_active = live["icon_theme"] == pack.internal_name
-            pack_label = "Dark" if pack.internal_name.endswith("Dark") else (
+            is_dark_pack = pack.internal_name.endswith("Dark")
+            pack_label = "Dark" if is_dark_pack else (
                 "Light" if pack.internal_name.endswith("Light") else pack.internal_name
             )
-            pack_row = Adw.ActionRow(title=GLib.markup_escape_text(pack_label))
-            preview_strip = Gtk.Box(
+            tile_btn = Gtk.Button(
+                tooltip_text=f"Apply {pack.internal_name} icons",
+                css_classes=["ubac-mode-card", "ubac-mode-card-active"] if is_pack_active else ["ubac-mode-card"],
+            )
+            tbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, halign=Gtk.Align.CENTER)
+            tray = Gtk.Box(
                 orientation=Gtk.Orientation.HORIZONTAL,
-                spacing=8,
-                valign=Gtk.Align.CENTER,
-                margin_end=8,
+                spacing=6,
+                halign=Gtk.Align.CENTER,
+                css_classes=["ubac-icon-shelf-dark" if is_dark_pack else "ubac-icon-shelf-light"],
             )
             previews = self._ctl.icons.resolve_preview_icons(pack)
-            for ic_key in PREVIEW_ICON_NAMES:
+            for ic_key in PREVIEW_ICON_NAMES[:2]:
                 fpath = previews.get(ic_key)
                 img = Gtk.Image.new_from_file(str(fpath)) if (fpath and fpath.is_file()) else Gtk.Image.new_from_icon_name(ic_key)
-                img.set_pixel_size(24)
+                img.set_pixel_size(22)
                 img.set_valign(Gtk.Align.CENTER)
-                img.set_tooltip_text(ic_key)
-                preview_strip.append(img)
-            pack_row.add_suffix(preview_strip)
+                tray.append(img)
+            tbox.append(tray)
+            tbox.append(Gtk.Label(label=pack_label, css_classes=["ubac-mode-caption"]))
+            tile_btn.set_child(tbox)
+            tile_btn.connect("clicked", lambda _b, item=pack: self._apply_icon_action(item))
+            icon_tiles_box.append(tile_btn)
+        icons_row_box.append(icon_tiles_box)
+        mode_group.add(Adw.PreferencesRow(activatable=False, child=icons_row_box))
+        page.add(mode_group)
 
-            apply_ic_btn = Gtk.Button(
-                label="Applied" if is_pack_active else "Apply",
-                valign=Gtk.Align.CENTER,
-                sensitive=not is_pack_active,
-                css_classes=self._ctl.theming.button_classes("secondary" if is_pack_active else "primary"),
-            )
-            apply_ic_btn.connect("clicked", lambda _b, item=pack: self._apply_icon_action(item))
-            pack_row.add_suffix(apply_ic_btn)
-            icon_group.add(pack_row)
-        page.add(icon_group)
+        # Wallpapers Section (macOS System Settings Style: Top Preview + Quick Grid + Show All)
+        all_wps = self._ctl.wallpapers.list_wallpapers()
+        wp_group = Adw.PreferencesGroup(title="Wallpaper")
+        show_all_btn = Gtk.Button(
+            label=f"Show All ({len(all_wps)})",
+            valign=Gtk.Align.CENTER,
+            css_classes=self._ctl.theming.button_classes("flat"),
+        )
+        show_all_btn.connect("clicked", lambda _b: self._open_wallpaper_selector_dialog())
+        wp_group.set_header_suffix(show_all_btn)
 
-        # Minimal Wallpapers Section
-        wp_group = Adw.PreferencesGroup(title="Wallpapers")
         active_slideshow = self._ctl.wallpapers.get_active_slideshow_folder()
         active_wp = self._ctl.wallpapers.find_active_wallpaper()
         cur_light, _cur_dark = self._ctl.wallpapers.get_current_uris()
         if active_slideshow:
             wp_title = f"Slideshow: {active_slideshow}"
+            wp_sub = "Rotating automatically from folder"
         elif active_wp is not None:
             wp_title = active_wp.title
+            wp_sub = "Paired Light & Dark" if active_wp.is_paired else "Desktop background"
         else:
             wp_title = Path(cur_light.replace("file://", "")).name or "Default"
+            wp_sub = "Desktop background"
 
-        wp_row = Adw.ActionRow(title=GLib.markup_escape_text(wp_title))
+        wp_hero_row = Gtk.Box(
+            orientation=Gtk.Orientation.HORIZONTAL,
+            spacing=14,
+            margin_top=12,
+            margin_bottom=12,
+            margin_start=14,
+            margin_end=14,
+        )
+        thumb_pic = Gtk.Picture(
+            content_fit=Gtk.ContentFit.COVER,
+            overflow=Gtk.Overflow.HIDDEN,
+            valign=Gtk.Align.CENTER,
+        )
+        thumb_pic.set_size_request(132, 82)
+        thumb_pic.add_css_class("ubac-wallpaper-thumb")
         if active_wp is not None:
-            thumb_pic = Gtk.Picture(
-                content_fit=Gtk.ContentFit.COVER,
-                overflow=Gtk.Overflow.HIDDEN,
-                valign=Gtk.Align.CENTER,
-            )
-            thumb_pic.set_size_request(76, 44)
-            thumb_pic.add_css_class("ubac-wallpaper-thumb")
-            wp_row.add_prefix(thumb_pic)
             self._ctl.wallpapers.get_or_create_thumbnail_async(
                 active_wp.light_path,
                 lambda p, target=thumb_pic: target.set_filename(str(p)) if p else None,
-                width=120,
-                height=68,
+                width=220,
+                height=136,
             )
+        wp_hero_row.append(thumb_pic)
 
-        if active_slideshow:
-            wp_row.add_suffix(
-                Gtk.Label(
-                    label="Slideshow",
-                    valign=Gtk.Align.CENTER,
-                    css_classes=[*self._ctl.theming.label_classes("badge"), "ubac-pill-blue"],
-                )
-            )
+        wp_info_col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, hexpand=True, valign=Gtk.Align.CENTER)
+        wp_info_col.append(Gtk.Label(label=wp_title, xalign=0, css_classes=["heading"]))
+        wp_info_col.append(Gtk.Label(label=wp_sub, xalign=0, css_classes=["caption", "dim-label"]))
 
-        select_wp_btn = Gtk.Button(
-            label="Gallery",
-            valign=Gtk.Align.CENTER,
-            css_classes=self._ctl.theming.button_classes("primary"),
-        )
-        select_wp_btn.connect("clicked", lambda _b: self._open_wallpaper_selector_dialog())
-        wp_row.add_suffix(select_wp_btn)
-        wp_group.add(wp_row)
-
+        wp_ctrl_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8, margin_top=4)
         cur_opt = self._ctl.wallpapers.get_picture_options()
-        opt_model = Gtk.StringList.new(list(PICTURE_OPTIONS))
-        opt_combo = Adw.ComboRow(
-            title="Background Fit",
-            model=opt_model,
-        )
+        opt_dd = Gtk.DropDown(model=Gtk.StringList.new(list(PICTURE_OPTIONS)), valign=Gtk.Align.CENTER)
         if cur_opt in PICTURE_OPTIONS:
-            opt_combo.set_selected(PICTURE_OPTIONS.index(cur_opt))
+            opt_dd.set_selected(PICTURE_OPTIONS.index(cur_opt))
 
-        def _on_pic_opt(row: Adw.ComboRow, _pspec: object) -> None:
-            idx = row.get_selected()
+        def _on_pic_opt(dd: Gtk.DropDown, _pspec: object) -> None:
+            idx = dd.get_selected()
             if 0 <= idx < len(PICTURE_OPTIONS):
                 wr = self._ctl.wallpapers.set_picture_options(PICTURE_OPTIONS[idx])
                 self._check_warnings_and_mismatch([wr.warning] if not wr.matched else [])
-                self._toast(f"Background style set to '{wr.actual}'")
+                self._toast(f"Fill style set to {wr.actual}")
 
-        opt_combo.connect("notify::selected", _on_pic_opt)
-        wp_group.add(opt_combo)
+        opt_dd.connect("notify::selected", _on_pic_opt)
+        wp_ctrl_bar.append(opt_dd)
+
+        add_photo_btn = Gtk.Button(
+            label="Add Photo...",
+            valign=Gtk.Align.CENTER,
+            css_classes=self._ctl.theming.button_classes("secondary"),
+        )
+        add_photo_btn.connect("clicked", lambda _b: self._add_wallpaper_dialog())
+        wp_ctrl_bar.append(add_photo_btn)
+
+        gallery_btn = Gtk.Button(
+            label="Gallery...",
+            valign=Gtk.Align.CENTER,
+            css_classes=self._ctl.theming.button_classes("secondary"),
+        )
+        gallery_btn.connect("clicked", lambda _b: self._open_wallpaper_selector_dialog())
+        wp_ctrl_bar.append(gallery_btn)
+        wp_info_col.append(wp_ctrl_bar)
+        wp_hero_row.append(wp_info_col)
+        wp_group.add(Adw.PreferencesRow(activatable=False, child=wp_hero_row))
+
+        # Quick Wallpaper Strip (matching Screenshot 2 horizontal row)
+        if all_wps:
+            strip_box = Gtk.Box(
+                orientation=Gtk.Orientation.HORIZONTAL,
+                spacing=10,
+                homogeneous=True,
+                margin_top=6,
+                margin_bottom=12,
+                margin_start=14,
+                margin_end=14,
+            )
+            add_tile = Gtk.Button(
+                css_classes=["ubac-wallpaper-quick-tile", "ubac-wallpaper-add-tile"],
+                tooltip_text="Add a wallpaper image",
+            )
+            add_inner = Gtk.Box(
+                orientation=Gtk.Orientation.VERTICAL,
+                spacing=4,
+                halign=Gtk.Align.CENTER,
+                valign=Gtk.Align.CENTER,
+            )
+            add_inner.append(Gtk.Image.new_from_icon_name("list-add-symbolic"))
+            add_inner.append(Gtk.Label(label="Add Photo...", css_classes=["caption"]))
+            add_tile.set_child(add_inner)
+            add_tile.connect("clicked", lambda _b: self._add_wallpaper_dialog())
+            strip_box.append(add_tile)
+
+            for witem in all_wps[:3]:
+                is_cur_wp = active_wp is not None and active_wp.id == witem.id
+                qbtn = Gtk.Button(
+                    css_classes=(
+                        ["ubac-wallpaper-quick-tile", "ubac-wallpaper-quick-tile-active"]
+                        if is_cur_wp
+                        else ["ubac-wallpaper-quick-tile"]
+                    ),
+                    tooltip_text=witem.title,
+                )
+                qbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+                qpic = Gtk.Picture(
+                    content_fit=Gtk.ContentFit.COVER,
+                    overflow=Gtk.Overflow.HIDDEN,
+                    hexpand=True,
+                )
+                qpic.set_size_request(96, 54)
+                qpic.add_css_class("ubac-wallpaper-thumb")
+                self._ctl.wallpapers.get_or_create_thumbnail_async(
+                    witem.light_path,
+                    lambda p, target=qpic: target.set_filename(str(p)) if p else None,
+                    width=180,
+                    height=104,
+                )
+                qbox.append(qpic)
+                qbox.append(
+                    Gtk.Label(
+                        label=witem.title,
+                        ellipsize=3,
+                        xalign=0.5,
+                        css_classes=["caption"],
+                    )
+                )
+                qbtn.set_child(qbox)
+                qbtn.connect("clicked", lambda _b, item=witem: self._apply_wallpaper_action(item))
+                strip_box.append(qbtn)
+            wp_group.add(Adw.PreferencesRow(activatable=False, child=strip_box))
+
         page.add(wp_group)
         return page
 
@@ -1150,6 +1371,13 @@ class UbacMainWindow(Adw.ApplicationWindow):
                 wallpaper_mgr=self._ctl.wallpapers,
                 pair_wallpapers=prefs.pair_wallpapers_with_mode,
             )
+            mgr = Adw.StyleManager.get_default()
+            if scheme == "prefer-dark":
+                mgr.set_color_scheme(Adw.ColorScheme.FORCE_DARK)
+            elif scheme == "prefer-light":
+                mgr.set_color_scheme(Adw.ColorScheme.FORCE_LIGHT)
+            else:
+                mgr.set_color_scheme(Adw.ColorScheme.DEFAULT)
             self._check_warnings_and_mismatch(
                 res.warnings,
                 reapply_fn=lambda: self._apply_color_scheme_action(scheme),
@@ -1280,33 +1508,79 @@ class UbacMainWindow(Adw.ApplicationWindow):
         )
 
     # ==================================================================
-    # 2. Extensions Module (ONLY Ubac-Required Extensions + Real Schemas)
+    # 2. Extensions Module (Category Filters + Schema Controls)
     # ==================================================================
     def _build_extensions_view(self) -> Gtk.Widget:
         states = self._ctl.extensions.list_ubac_extensions(include_schema_keys=True)
-        missing_or_off = [s for s in states if not s.installed or not s.enabled]
+        missing = [s for s in states if not s.installed]
+        enabled_cnt = sum(1 for s in states if s.installed and s.enabled)
 
-        if missing_or_off:
+        if missing or any(s.installed and not s.enabled for s in states):
             install_all_btn = Gtk.Button(
-                label="Install Required",
+                label=f"Install Missing ({len(missing)})" if missing else "Enable All",
                 css_classes=self._ctl.theming.button_classes("primary"),
             )
             install_all_btn.connect("clicked", lambda _b: self._install_all_ubac_extensions())
             self._header_actions_box.append(install_all_btn)
 
         page = Adw.PreferencesPage()
-        group = Adw.PreferencesGroup(title="Extensions")
 
+        # Summary & Category Filter Chips
+        summary_group = Adw.PreferencesGroup()
+        sum_box = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL,
+            spacing=10,
+            css_classes=["ubac-suite-card"],
+        )
+        top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        top.append(Gtk.Label(label="Shell Extensions", xalign=0, hexpand=True, css_classes=["heading"]))
+        top.append(
+            Gtk.Label(
+                label=f"{enabled_cnt} of {len(states)} enabled",
+                css_classes=["ubac-pill", "ubac-pill-green" if enabled_cnt == len(states) else "ubac-pill-blue"],
+            )
+        )
+        sum_box.append(top)
+
+        chips = Gtk.FlowBox(
+            selection_mode=Gtk.SelectionMode.NONE,
+            min_children_per_line=3,
+            max_children_per_line=6,
+            column_spacing=6,
+            row_spacing=6,
+        )
+        for cat in _EXT_FILTER_CATEGORIES:
+            is_cur = self._ext_filter == cat
+            cnt = len(states) if cat == "All" else sum(
+                1 for s in states if _EXT_CATEGORY_MAP.get(s.spec.uuid, "Appearance") == cat
+            )
+            if cat != "All" and cnt == 0:
+                continue
+            chip = Gtk.Button(
+                label=f"All ({cnt})" if cat == "All" else cat,
+                css_classes=["ubac-filter-chip", "ubac-filter-chip-active"] if is_cur else ["ubac-filter-chip"],
+            )
+            chip.connect("clicked", lambda _b, c=cat: (setattr(self, "_ext_filter", c), self.switch_section("extensions")))
+            chips.append(chip)
+        sum_box.append(chips)
+        summary_group.add(sum_box)
+        page.add(summary_group)
+
+        group = Adw.PreferencesGroup(title=f"{self._ext_filter} Extensions" if self._ext_filter != "All" else "Extensions")
         for st in states:
+            cat = _EXT_CATEGORY_MAP.get(st.spec.uuid, "Appearance")
+            if self._ext_filter != "All" and cat != self._ext_filter:
+                continue
             group.add(self._build_extension_row(st))
 
         page.add(group)
         return page
 
     def _build_extension_row(self, st: UbacExtensionState) -> Gtk.Widget:
+        cat = _EXT_CATEGORY_MAP.get(st.spec.uuid, "Appearance")
         exp = Adw.ExpanderRow(
             title=GLib.markup_escape_text(st.spec.display_name),
-            subtitle=GLib.markup_escape_text(st.spec.role),
+            subtitle=GLib.markup_escape_text(f"{cat} · {st.spec.role}"),
             tooltip_text=st.spec.uuid,
             enable_expansion=st.installed,
         )
@@ -1322,11 +1596,19 @@ class UbacMainWindow(Adw.ApplicationWindow):
             inst_btn = Gtk.Button(
                 label="Install",
                 valign=Gtk.Align.CENTER,
-                css_classes=self._ctl.theming.button_classes("primary"),
+                css_classes=self._ctl.theming.button_classes("secondary"),
             )
             inst_btn.connect("clicked", lambda _b, uid=st.spec.uuid: self._install_single_extension(uid))
             exp.add_suffix(inst_btn)
         else:
+            if st.keys:
+                exp.add_suffix(
+                    Gtk.Label(
+                        label=f"Options ({len(st.keys)})",
+                        valign=Gtk.Align.CENTER,
+                        css_classes=["caption", "dim-label"],
+                    )
+                )
             if st.has_prefs:
                 prefs_btn = Gtk.Button(
                     icon_name="emblem-system-symbolic",
@@ -1486,20 +1768,52 @@ class UbacMainWindow(Adw.ApplicationWindow):
             self._toast(str(exc), timeout=5)
 
     # ==================================================================
-    # 3. Performance Module (Profiles + Animations + Undo Log)
+    # 3. Performance Module (Hardware + Profiles + Motion + Undo Log)
     # ==================================================================
     def _build_performance_view(self) -> Gtk.Widget:
         prefs = self._ctl.prefs_store.load()
+        sys_rep = probe_system(self._ctl.dbus)
         page = Adw.PreferencesPage()
+
+        hw_group = Adw.PreferencesGroup()
+        hw_row = Adw.ActionRow(
+            title=GLib.markup_escape_text(f"{sys_rep.gpu_vendor}"),
+            subtitle=GLib.markup_escape_text(
+                f"{sys_rep.ram_gb:.1f} GB RAM · Recommended profile: {PROFILES[sys_rep.recommended_profile].title}"
+            ),
+        )
+        hw_row.add_suffix(
+            Gtk.Label(
+                label=PROFILES.get(prefs.active_profile_hint, PROFILES["balanced"]).title,
+                valign=Gtk.Align.CENTER,
+                css_classes=["ubac-pill", "ubac-pill-blue"],
+            )
+        )
+        hw_group.add(hw_row)
+        page.add(hw_group)
 
         prof_group = Adw.PreferencesGroup(title="Profiles")
         for slug in ("balanced", "performance", "minimal"):
             prof = PROFILES[slug]
             row = Adw.ActionRow(title=prof.title, subtitle=prof.subtitle)
             is_cur = prefs.active_profile_hint == slug
+            anim_txt = (
+                "Animations On"
+                if prof.enable_animations is True
+                else ("Off · No Blur" if prof.enable_animations is False else "Unchanged")
+            )
+            row.add_suffix(
+                Gtk.Label(
+                    label=anim_txt,
+                    use_markup=True,
+                    valign=Gtk.Align.CENTER,
+                    css_classes=["caption", "dim-label"],
+                )
+            )
             btn = Gtk.Button(
-                label="Active" if is_cur else "Activate",
+                label="Selected" if is_cur else "Select",
                 valign=Gtk.Align.CENTER,
+                sensitive=not is_cur,
                 css_classes=self._ctl.theming.button_classes("secondary" if is_cur else "primary"),
             )
             btn.connect("clicked", lambda _b, s=slug: self._apply_profile_action(s))
@@ -1586,13 +1900,35 @@ class UbacMainWindow(Adw.ApplicationWindow):
         )
 
         if not points:
-            group.add(Adw.ActionRow(title="No snapshots yet"))
+            status = Adw.StatusPage(
+                icon_name="document-revert-symbolic",
+                title="No Restore Points",
+                description="Saved snapshots appear automatically before each change.",
+            )
+            create_btn = Gtk.Button(
+                label="Save Snapshot",
+                halign=Gtk.Align.CENTER,
+                css_classes=self._ctl.theming.button_classes("primary"),
+            )
+            create_btn.connect("clicked", lambda _b: self._create_manual_snapshot())
+            status.set_child(create_btn)
+            group.add(status)
         else:
             for rp in points:
                 group.add(self._create_restore_row(rp))
 
         page.add(group)
         return page
+
+    # ==================================================================
+    # 5. About Module (macOS About This Mac + Software Update + Support)
+    # ==================================================================
+    def _build_about_view(self) -> Gtk.Widget:
+        return AboutModuleView(
+            controller=self._ctl,
+            toast_cb=self._toast,
+            version="1.0.0",
+        )
 
     def _create_restore_row(self, rp: RestorePoint) -> Gtk.Widget:
         ts = rp.created_at[:19].replace("T", " ")

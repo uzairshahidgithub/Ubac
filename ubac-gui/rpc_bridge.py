@@ -63,99 +63,17 @@ from system.gsettings_ctl import (  # noqa: E402
 )
 from system.privileged import schedule_package_uninstall_async  # noqa: E402
 from system.session_ctl import request_session_logout  # noqa: E402
-from system.sysinfo import probe_about_info, probe_system  # noqa: E402
+from system.sysinfo import (  # noqa: E402
+    GITHUB_PROFILE_URL,
+    GITHUB_REPO_URL,
+    SUPPORT_EMAIL,
+    check_github_updates,
+    probe_about_info,
+    probe_system,
+)
 
 VERSION = "1.0.0"
-GITHUB_PROFILE_URL = "https://github.com/uzairshahidgithub"
-GITHUB_REPO_URL = "https://github.com/uzairshahidgithub/Ubac"
-SUPPORT_EMAIL = "iuztech@proton.me"
-
-
-def _parse_semver(tag: str) -> tuple[int, ...]:
-    nums: list[int] = []
-    for part in tag.lstrip("vV").split("."):
-        digits = "".join(ch for ch in part if ch.isdigit())
-        if digits:
-            nums.append(int(digits))
-        else:
-            break
-    return tuple(nums) or (0,)
-
-
-def _check_github_updates(current_version: str = VERSION) -> dict[str, Any]:
-    checked_at = datetime.now(timezone.utc).isoformat()
-    releases_url = f"{GITHUB_REPO_URL}/releases"
-    headers = {
-        "Accept": "application/vnd.github+json",
-        "User-Agent": f"Ubac/{current_version} (+{GITHUB_REPO_URL})",
-    }
-    try:
-        req = urllib.request.Request(
-            "https://api.github.com/repos/uzairshahidgithub/Ubac/releases/latest",
-            headers=headers,
-        )
-        with urllib.request.urlopen(req, timeout=5.0) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
-        tag = str(payload.get("tag_name") or current_version)
-        latest_ver = tag.lstrip("vV")
-        is_newer = _parse_semver(latest_ver) > _parse_semver(current_version)
-        deb_url = ""
-        for asset in payload.get("assets") or []:
-            name = str(asset.get("name") or "")
-            if name.endswith(".deb"):
-                deb_url = str(asset.get("browser_download_url") or "")
-                break
-        return {
-            "status": "update_available" if is_newer else "up_to_date",
-            "currentVersion": current_version,
-            "latestVersion": latest_ver,
-            "updateAvailable": is_newer,
-            "releaseUrl": str(payload.get("html_url") or releases_url),
-            "downloadUrl": deb_url,
-            "releaseNotes": str(payload.get("body") or "").strip()[:800],
-            "checkedAt": checked_at,
-            "note": (
-                f"Ubac {latest_ver} is ready to download."
-                if is_newer
-                else f"Ubac {current_version} is the newest release."
-            ),
-        }
-    except urllib.error.HTTPError as exc:
-        if exc.code == 404:
-            return {
-                "status": "up_to_date",
-                "currentVersion": current_version,
-                "latestVersion": current_version,
-                "updateAvailable": False,
-                "releaseUrl": releases_url,
-                "downloadUrl": "",
-                "releaseNotes": "",
-                "checkedAt": checked_at,
-                "note": f"Ubac {current_version} is up to date (no newer GitHub release yet).",
-            }
-        return {
-            "status": "error",
-            "currentVersion": current_version,
-            "latestVersion": None,
-            "updateAvailable": False,
-            "releaseUrl": releases_url,
-            "downloadUrl": "",
-            "releaseNotes": "",
-            "checkedAt": checked_at,
-            "note": f"GitHub update check returned HTTP {exc.code}.",
-        }
-    except Exception:
-        return {
-            "status": "offline",
-            "currentVersion": current_version,
-            "latestVersion": None,
-            "updateAvailable": False,
-            "releaseUrl": releases_url,
-            "downloadUrl": "",
-            "releaseNotes": "",
-            "checkedAt": checked_at,
-            "note": "Could not reach GitHub right now. Check your internet connection or open the repository directly.",
-        }
+_check_github_updates = check_github_updates
 
 _EXTENSION_CATEGORIES: dict[str, tuple[str, str]] = {
     "user-theme@gnome-shell-extensions.gcampax.github.com": ("Appearance", "Loads Ubac's macOS top bar and menu styles"),

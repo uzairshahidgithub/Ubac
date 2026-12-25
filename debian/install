@@ -1,4 +1,3 @@
-ubac-app/src-tauri/target/release/ubac-desktop usr/lib/ubac
 ubac-gui usr/share/ubac
 assets usr/share/ubac
 assets/wallpapers/macos26/* usr/share/ubac/wallpapers/macos26

@@ -113,8 +113,12 @@ class UbacWizardWindow(Adw.Window):
             vexpand=True,
             overflow=Gtk.Overflow.HIDDEN,
         )
-        # Full-bleed MacBook obsidian/porcelain aurora backdrop across entire onboarding window
-        self.backdrop = AmbientGlowBackdrop(self._ctl.theming)
+        # Full-bleed MacBook Dark + Blue aurora backdrop across onboarding window
+        self.backdrop = AmbientGlowBackdrop(
+            self._ctl.theming,
+            force_dark=True,
+            force_accent="blue",
+        )
         root_overlay.set_child(self.backdrop)
 
         shell_vbox = Gtk.Box(
@@ -201,7 +205,7 @@ class UbacWizardWindow(Adw.Window):
             valign=Gtk.Align.CENTER,
         )
         ready_subtitle = Gtk.Label(
-            label="Native macOS desktop experience, icons, and controls for Ubuntu.",
+            label="macOS look, icons, fonts, and desktop controls for Ubuntu.",
             justify=Gtk.Justification.CENTER,
             wrap=True,
             max_width_chars=48,

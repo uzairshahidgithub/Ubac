@@ -81,6 +81,8 @@ class UbacApplication(Adw.Application):
         self,
         force_wizard: bool = False,
         force_get_started: bool = False,
+        force_dashboard: bool = False,
+        force_section: str | None = None,
         application_id: str = APPLICATION_ID,
     ) -> None:
         super().__init__(
@@ -89,6 +91,8 @@ class UbacApplication(Adw.Application):
         )
         self._force_wizard = force_wizard
         self._force_get_started = force_get_started
+        self._force_dashboard = force_dashboard
+        self._force_section = force_section
         self._controller = UbacController()
         self._main_window: UbacMainWindow | None = None
         self._css_loaded = False
@@ -119,18 +123,34 @@ class UbacApplication(Adw.Application):
                 )
             self._css_loaded = True
 
+    def _sync_adw_color_scheme(self, force_dark: bool = False) -> None:
+        mgr = Adw.StyleManager.get_default()
+        if force_dark:
+            mgr.set_color_scheme(Adw.ColorScheme.FORCE_DARK)
+            return
+        scheme = self._controller.gsettings.get_string("org.gnome.desktop.interface", "color-scheme", "default")
+        if scheme == "prefer-dark":
+            mgr.set_color_scheme(Adw.ColorScheme.FORCE_DARK)
+        elif scheme == "prefer-light":
+            mgr.set_color_scheme(Adw.ColorScheme.FORCE_LIGHT)
+        else:
+            mgr.set_color_scheme(Adw.ColorScheme.DEFAULT)
+
     def do_activate(self) -> None:  # type: ignore[override]
         self._register_icon_paths_and_css()
         stage = self._controller.prefs_store.get_onboarding_stage()
 
-        if self._force_wizard or stage == "wizard":
+        if self._force_wizard or (not self._force_get_started and not self._force_dashboard and stage == "wizard"):
             self._force_wizard = False
             self.present_wizard()
-        elif self._force_get_started or stage == "get_started":
+        elif self._force_get_started or (not self._force_dashboard and stage == "get_started"):
             self._force_get_started = False
             self.present_get_started()
         else:
-            self.present_dashboard(animate_entrance=False)
+            sec = self._force_section
+            self._force_dashboard = False
+            self._force_section = None
+            self.present_dashboard(animate_entrance=False, initial_section=sec)
 
     def _logout_after_first_apply(self, on_fallback_popup: Callable[[], None] | None = None) -> None:
         """Automatically log out after first-time apply while keeping stage='get_started'."""
@@ -162,6 +182,7 @@ class UbacApplication(Adw.Application):
         Gio.Settings.sync()
 
     def present_wizard(self) -> None:
+        self._sync_adw_color_scheme(force_dark=True)
         wiz = UbacWizardWindow(
             app=self,
             controller=self._controller,
@@ -172,6 +193,7 @@ class UbacApplication(Adw.Application):
         wiz.present()
 
     def present_get_started(self) -> None:
+        self._sync_adw_color_scheme(force_dark=True)
         win = GetStartedWindow(
             app=self,
             controller=self._controller,
@@ -179,7 +201,12 @@ class UbacApplication(Adw.Application):
         )
         win.present()
 
-    def present_dashboard(self, animate_entrance: bool = False) -> None:
+    def present_dashboard(
+        self,
+        animate_entrance: bool = False,
+        initial_section: str | None = None,
+    ) -> None:
+        self._sync_adw_color_scheme(force_dark=False)
         if self._main_window is None:
             self._main_window = UbacMainWindow(
                 app=self,
@@ -190,8 +217,10 @@ class UbacApplication(Adw.Application):
                 "destroy",
                 lambda _w: setattr(self, "_main_window", None),
             )
+            if initial_section:
+                self._main_window.switch_section(initial_section)
         else:
-            self._main_window.switch_section(self._main_window._active_section)
+            self._main_window.switch_section(initial_section or self._main_window._active_section)
 
         if animate_entrance and self._controller.theming.animations_enabled():
             self._main_window.set_opacity(0.0)
@@ -244,6 +273,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="ubac", description="Ubac macOS experience controller for Ubuntu GNOME")
     parser.add_argument("--wizard", action="store_true", help="Open the first-run setup wizard directly")
     parser.add_argument("--get-started", action="store_true", help="Open the Get Started screen directly")
+    parser.add_argument("--dashboard", action="store_true", help="Open the main dashboard directly")
+    parser.add_argument("--about", action="store_true", help="Open the About section directly")
     parser.add_argument("--reset-wizard", action="store_true", help="Reset onboarding flags and launch wizard")
     parser.add_argument("--self-check", action="store_true", help="Run headless capability & cold-start check")
     parser.add_argument("--version", action="version", version=f"Ubac {VERSION}")
@@ -257,11 +288,35 @@ def main(argv: list[str] | None = None) -> int:
         ctl = UbacController()
         ctl.prefs_store.reset_onboarding()
 
+    force_wizard = known.wizard or known.reset_wizard
+    force_get_started = known.get_started
+    force_dashboard = known.dashboard or known.about
+    force_section: str | None = "about" if known.about else None
+
+    clean_gtk_argv: list[str] = []
+    for item in gtk_argv:
+        if item.startswith("ubac://"):
+            route = item.removeprefix("ubac://").strip("/").split("?")[0].lower()
+            if route in ("wizard", "setup"):
+                force_wizard = True
+            elif route in ("get-started", "get_started", "welcome"):
+                force_get_started = True
+            elif route in ("dashboard", "appearance"):
+                force_dashboard = True
+                force_section = "appearance"
+            elif route in ("fonts", "typography", "extensions", "performance", "restore", "backups", "about"):
+                force_dashboard = True
+                force_section = "fonts" if route == "typography" else ("restore" if route == "backups" else route)
+        else:
+            clean_gtk_argv.append(item)
+
     app = UbacApplication(
-        force_wizard=(known.wizard or known.reset_wizard),
-        force_get_started=known.get_started,
+        force_wizard=force_wizard,
+        force_get_started=force_get_started,
+        force_dashboard=force_dashboard,
+        force_section=force_section,
     )
-    return app.run([sys.argv[0], *gtk_argv])
+    return app.run([sys.argv[0], *clean_gtk_argv])
 
 
 if __name__ == "__main__":

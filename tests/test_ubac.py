@@ -412,7 +412,7 @@ def test_ui01_gtk4_libadwaita_views_construct(sandbox_ctl: UbacController) -> No
     assert win.sidebar_visible is False
     win.toggle_sidebar()
     assert win.sidebar_visible is True
-    for section in ("appearance", "fonts", "extensions", "performance", "restore"):
+    for section in ("appearance", "fonts", "extensions", "performance", "restore", "about"):
         win.switch_section(section)
         while GLib.MainContext.default().pending():
             GLib.MainContext.default().iteration(False)

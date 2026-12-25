@@ -40,13 +40,13 @@ LOGO_TARGET_PX = 116
 
 
 def _render_cached_ambient_glow_texture(pair: AccentGradientPair) -> Gdk.Texture:
-    """Pre-render a full-bleed MacBook-style obsidian/alabaster two-color aurora wash."""
+    """Pre-render a full-bleed MacBook-style obsidian/porcelain two-color aurora wash."""
     size = 256
     buf = bytearray(size * size * 4)
     r1, g1, b1 = pair.color_1_rgb
     r2, g2, b2 = pair.color_2_rgb
-    base_rgb = (10, 13, 22) if pair.is_dark else (238, 241, 248)
-    aura_gain = 0.56 if pair.is_dark else 0.36
+    base_rgb = (11, 14, 24) if pair.is_dark else (244, 246, 250)
+    aura_gain = 0.50 if pair.is_dark else 0.22
 
     # Wide harmonic MacBook display lobes across full canvas
     c1x, c1y = 0.34, 0.30
@@ -94,9 +94,16 @@ def _render_cached_ambient_glow_texture(pair: AccentGradientPair) -> Gdk.Texture
 class AmbientGlowBackdrop(Gtk.Widget):
     """Z-order background widget rendering the cached two-color accent glow."""
 
-    def __init__(self, theming: ThemingHook) -> None:
+    def __init__(
+        self,
+        theming: ThemingHook,
+        force_dark: bool | None = None,
+        force_accent: str | None = None,
+    ) -> None:
         super().__init__(hexpand=True, vexpand=True, can_target=False, can_focus=False)
         self._theming = theming
+        self._force_dark = force_dark
+        self._force_accent = force_accent
         self._cached_key: tuple[str, bool] | None = None
         self._cached_pair: AccentGradientPair | None = None
         self._cached_texture: Gdk.Texture | None = None
@@ -109,7 +116,11 @@ class AmbientGlowBackdrop(Gtk.Widget):
         return self._cached_pair
 
     def refresh_from_theme(self, accent_override: str | None = None) -> AccentGradientPair:
-        pair = self._theming.resolve_accent_gradient_pair(accent_override=accent_override)
+        eff_accent = accent_override if accent_override is not None else self._force_accent
+        pair = self._theming.resolve_accent_gradient_pair(
+            accent_override=eff_accent,
+            dark_override=self._force_dark,
+        )
         key = (pair.color_1_hex + ":" + pair.color_2_hex, pair.is_dark)
         if key != self._cached_key or self._cached_texture is None:
             self._cached_key = key
@@ -333,8 +344,8 @@ class GetStartedScreen(Gtk.Box):
             maximum_size=460,
             halign=Gtk.Align.CENTER,
             valign=Gtk.Align.CENTER,
-            margin_top=20,
-            margin_bottom=20,
+            margin_top=14,
+            margin_bottom=46,
             margin_start=20,
             margin_end=20,
         )
@@ -391,7 +402,7 @@ class GetStartedScreen(Gtk.Box):
         column.append(self.get_started_button)
 
         self.caption_label = Gtk.Label(
-            label="Your Ubac 1.0 macOS desktop is ready. Continue to open Home.",
+            label="Your desktop is ready.",
             halign=Gtk.Align.CENTER,
             justify=Gtk.Justification.CENTER,
             wrap=True,

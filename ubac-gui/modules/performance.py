@@ -43,8 +43,8 @@ class ProfileDefinition:
 PROFILES: dict[str, ProfileDefinition] = {
     "balanced": ProfileDefinition(
         slug="balanced",
-        title="Ubac Balanced",
-        subtitle="Full Ubac macOS experience with animations, blur, and dock effects enabled (Default).",
+        title="Balanced",
+        subtitle="Full macOS look with smooth animations, blur, and dock effects.",
         enable_animations=True,
         disable_heavy_ubac_extensions=False,
         touch_shell_extensions=True,
@@ -52,8 +52,8 @@ PROFILES: dict[str, ProfileDefinition] = {
     ),
     "performance": ProfileDefinition(
         slug="performance",
-        title="Ubac Performance",
-        subtitle="Disables animations and GPU-intensive Blur/Ripple extensions for integrated graphics.",
+        title="Performance",
+        subtitle="Turns off animations and heavy blur for faster response on integrated graphics.",
         enable_animations=False,
         disable_heavy_ubac_extensions=True,
         touch_shell_extensions=True,
@@ -61,8 +61,8 @@ PROFILES: dict[str, ProfileDefinition] = {
     ),
     "minimal": ProfileDefinition(
         slug="minimal",
-        title="Ubac Minimal",
-        subtitle="Ubac Theme and Ubac Icon Pack only. Leaves extensions, animations, and dock untouched.",
+        title="Minimal",
+        subtitle="Theme and icons only. Keeps your current extensions, animations, and dock.",
         enable_animations=None,
         disable_heavy_ubac_extensions=False,
         touch_shell_extensions=False,

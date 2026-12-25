@@ -195,7 +195,11 @@ class ThemingHook:
     def animations_enabled(self) -> bool:
         return self._gs.get_boolean(SCHEMA_INTERFACE, "enable-animations", True)
 
-    def resolve_accent_gradient_pair(self, accent_override: str | None = None) -> AccentGradientPair:
+    def resolve_accent_gradient_pair(
+        self,
+        accent_override: str | None = None,
+        dark_override: bool | None = None,
+    ) -> AccentGradientPair:
         """Compute exactly two harmonious colors derived from the active GNOME accent-color."""
         raw_accent = (
             accent_override
@@ -208,7 +212,7 @@ class ThemingHook:
         else:
             c1_hex = ACCENT_HEX_LOOKUP.get(raw_accent, ACCENT_HEX_LOOKUP["blue"])
 
-        is_dark = self.is_dark_mode()
+        is_dark = self.is_dark_mode() if dark_override is None else bool(dark_override)
         r1, g1, b1 = _hex_to_rgb_floats(c1_hex)
         h, l, s = colorsys.rgb_to_hls(r1, g1, b1)
 

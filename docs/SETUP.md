@@ -5,11 +5,11 @@ This guide covers both installing Ubac on an Ubuntu desktop and building the `.d
 ## 1. End-User Setup (Ubuntu 24.04 LTS and Newer)
 
 ### Install the Package
-1. Download `ubac_1.0.0_amd64.deb` from the [GitHub Releases](https://github.com/uzairshahidgithub/Ubac/releases) page (or build it from source below).
+1. Download `ubac_1.0.0_all.deb` from the [GitHub Releases](https://github.com/uzairshahidgithub/Ubac/releases) page (or build it from source below).
 2. Install it using `apt` so all system dependencies resolve automatically:
    ```bash
    sudo apt update
-   sudo apt install ./ubac_1.0.0_amd64.deb
+   sudo apt install ./ubac_1.0.0_all.deb
    ```
 
 ### First-Time Setup Flow
@@ -34,58 +34,28 @@ This guide covers both installing Ubac on an Ubuntu desktop and building the `.d
 ```bash
 sudo apt update
 sudo apt install -y \
-  build-essential debhelper dh-python dpkg-dev pkg-config imagemagick \
+  build-essential debhelper dh-python dpkg-dev imagemagick \
   python3-all python3-gi python3-pil python3-numpy python3-fonttools \
   gir1.2-gtk-4.0 gir1.2-adw-1 gsettings-desktop-schemas dconf-cli \
-  libglib2.0-bin pkexec zstd fontconfig \
-  libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
-  librsvg2-dev libsoup-3.0-dev libssl-dev
-```
-You also need **Node.js 20+** and **Rust** (`rustup` / `cargo`) for the desktop shell.
-
-### Install Frontend Dependencies
-```bash
-cd ubac-app
-npm install
+  libglib2.0-bin pkexec zstd fontconfig
 ```
 
-### Run the Development Environment
-Start the sandboxed Python RPC & loopback asset server in one terminal:
+### Run the Native GTK4 App Locally
 ```bash
-python3 ubac-gui/rpc_bridge.py --http-server --port 47821 --sandbox
-```
-Start the Vite frontend in a second terminal:
-```bash
-cd ubac-app
-npm run dev
-```
-Open `http://127.0.0.1:4173` (or the port printed by Vite) to test onboarding (`?view=wizard`), the launch popup (`?view=get_started`), dashboard (`?view=dashboard`), or Storybook (`?view=storybook`).
-
-### Run the Full Native Desktop App Locally
-```bash
-(cd ubac-app && npm run build)
-cargo build --release --manifest-path ubac-app/src-tauri/Cargo.toml
 ./system-integration/ubac
-```
-If you prefer the GTK4 fallback interface, launch with:
-```bash
-UBAC_BACKEND_UI=gtk ./system-integration/ubac
+# Or inspect a specific view directly:
+./system-integration/ubac --dashboard
+./system-integration/ubac --about
+./system-integration/ubac --wizard
 ```
 
 ---
 
 ## 3. Tests & Building the `.deb`
 
-### Automated Backend & Font Tests
+### Automated GTK4, Font & Backend Tests
 ```bash
 pytest -v tests/test_ubac.py tests/test_rpc_bridge.py
-```
-
-### TypeScript, Vite & Playwright UI Tests
-```bash
-cd ubac-app
-npm run build
-npx playwright test tests/e2e.spec.ts
 ```
 
 ### Package a Clean `.deb`
@@ -93,13 +63,13 @@ From the repository root:
 ```bash
 dpkg-buildpackage -us -uc -b
 ```
-The compiled package is written to `../ubac_1.0.0_amd64.deb` (and you can move or inspect it with `dpkg -I ../ubac_1.0.0_amd64.deb`).
+The compiled package is written to `../ubac_1.0.0_all.deb` (and you can move or inspect it with `dpkg -I ../ubac_1.0.0_all.deb`).
 
 ---
 
 ## 4. Troubleshooting
 
-* **Blank or black window in VMs or headless Xvfb**: Run `WEBKIT_DISABLE_DMABUF_RENDERER=1 ubac`. Ubac enables this automatically when `DISPLAY` starts with `:99` or when `UBAC_HEADLESS=1` is set.
+* **Blank window in headless Xvfb**: Run `GSK_RENDERER=cairo ubac`. Ubac enables this automatically when `DISPLAY` starts with `:99` or when `UBAC_HEADLESS=1` is set.
 * **Shell top bar or dock changes do not appear right away**: Wayland loads freshly installed GNOME Shell extensions after signing out and signing back in.
 * **Tray icon missing in top bar**: Make sure `gnome-shell-extension-appindicator` (Ubuntu AppIndicators) is enabled in **Desktop Features** or Ubuntu Extensions.
 * **Need help?**: Visit [github.com/uzairshahidgithub](https://github.com/uzairshahidgithub), open an issue in [Ubac](https://github.com/uzairshahidgithub/Ubac/issues), or email **iuztech@proton.me**.

@@ -8,10 +8,9 @@
 
 <h2 align="center">UBAC: macOS Desktop Experience for Ubuntu</h2>
 <p align="center" style="max-width: 780px; margin: 0 auto;">
-  A single Debian package that gives <strong>Ubuntu GNOME</strong> (45+ on Wayland) a clean,
-  fast <strong>macOS-inspired desktop</strong> with native GTK/Shell theming, a live multi-language
-  font studio, extensions, hardware performance profiles, and one-click restore points. Built for
-  everyday desktop users and Linux developers without fragile scripts or hidden settings copies.
+  A single architecture-independent Debian package that gives <strong>Ubuntu GNOME</strong> (45+ on Wayland) a clean,
+  fast <strong>macOS-inspired desktop</strong> built natively in Python 3, GTK4, and libadwaita with GTK/Shell theming,
+  live font and emoji previews, extensions, performance profiles, and restore points.
 </p>
 <br />
 
@@ -25,13 +24,13 @@
 * About tab showing Mac-style system specs, GitHub update checks, and developer support links
 
 ## What Changed in Ubac 1.0
-* Moved the desktop UI to Tauri 2 + React 18 with macOS Human Interface styling, frosted vibrancy, and spring transitions
-* Added the Setup Assistant popup followed by automatic logout and a launch welcome screen (`Ubac 1.0` Continue popup)
-* Added live preview font and emoji menus so you can see every option rendered before applying system-wide
+* Redesigned native GTK4 + libadwaita desktop UI with macOS System Settings squircle navigation, visual Light/Dark/Auto mode cards, side-by-side Dock icon packs, and frosted glass suite controls
+* Added the MacBook-style Setup Assistant popup followed by automatic logout and the `Ubac 1.0` Heatwave + StarBorder welcome screen
+* Upgraded Font Library & Picker with live upright Pango typography and emoji specimen previews across world scripts
 * Compiled custom per-language font fallbacks into unified `Ubac Sans`, `Ubac Serif`, and `Ubac Mono` system fonts so browsers and desktop apps stay consistent
-* Added Clipboard (`gnome-clipboard`) and Emoji (`emoji-copy`) extension controls under Desktop Features
-* Added the About tab with processor, memory, GPU, GNOME, and kernel details plus one-click GitHub release checking
-* Removed hard-coded em dashes across UI copy and scripts for cleaner readability
+* Added category filter chips and Clipboard (`gnome-clipboard`) + Emoji (`emoji-copy`) controls under Extensions
+* Added the About tab with Mac-style hardware specs, GitHub update checking, and developer support links
+* Eliminated embedded web views and localhost ports so Ubac launches strictly as a native GNOME desktop app
 
 ## Commands & Shortcuts
 | Command / Shortcut | Action |
@@ -40,18 +39,17 @@
 | `ubac --wizard` | Open the Setup Assistant popup |
 | `ubac --get-started` | Open the `Ubac 1.0` welcome popup |
 | `ubac --dashboard` | Open the main settings window |
-| `ubac --storybook` | Inspect the UI components and color tokens |
+| `ubac --about` | Open the About hardware & support view |
 | `ubac --reset-wizard` | Reset first-run markers and start setup again |
 | `ubac --self-check` | Print OS, GNOME, theme, icon, wallpaper, and extension status in the terminal |
-| `UBAC_BACKEND_UI=gtk ubac` | Launch the fallback GTK4/libadwaita interface |
-| `Ctrl+1` .. `Ctrl+6` | Switch between Appearance, Fonts, Features, Speed, Backups, and About |
+| `Ctrl+1` .. `Ctrl+6` | Switch between Appearance, Fonts & Emojis, Extensions, Performance, Restore Points, and About |
 | `Ctrl+\` | Collapse or expand the left sidebar |
 
 ## Installation
 
 ### Option 1: Install the `.deb` package (Recommended)
 ```bash
-sudo apt install ./ubac_1.0.0_amd64.deb
+sudo apt install ./ubac_1.0.0_all.deb
 ```
 Open **Ubac** from your Ubuntu application grid, choose **Light** or **Dark**, click **Install Now**, and log back in when prompted.
 
@@ -60,7 +58,7 @@ Open **Ubac** from your Ubuntu application grid, choose **Light** or **Dark**, c
 git clone https://github.com/uzairshahidgithub/Ubac.git
 cd Ubac
 dpkg-buildpackage -us -uc -b
-sudo apt install ../ubac_1.0.0_amd64.deb
+sudo apt install ../ubac_1.0.0_all.deb
 ```
 Read the [Complete Setup & Build Guide](docs/SETUP.md) for full dependency lists, development servers, test commands, and Wayland tips.
 
@@ -72,15 +70,14 @@ Read the [Complete Setup & Build Guide](docs/SETUP.md) for full dependency lists
 
 ## Contributing & Development
 Pull requests and bug reports are welcome. These areas currently need the most help:
-* **macOS UI & Motion**: Tightening spacing, focus rings, Light/Dark contrast, and responsive layouts under `ubac-app/src/`
+* **Native GTK4 UI & Motion**: Tightening libadwaita cards, Cairo animations, focus rings, and Light/Dark contrast under `ubac-gui/` (`views/`, `widgets/`, `wizard/`, `style.css`)
 * **GNOME Shell Extensions**: Testing Dock, Blur My Shell, Rounded Corners, Clipboard, and Emoji Copy against newer GNOME releases (`ubac-gui/modules/extensions_manager.py`)
 * **Fonts & Right-to-Left Scripts**: Refining Urdu Nastaliq, Arabic diacritics, honorific ligatures, and CJK fallback ordering inside `ubac-gui/modules/font_compiler.py`
 * **Packaging & Hardware Testing**: Verifying `.deb` installs and graphics acceleration on clean Ubuntu VMs (`debian/` and `tests/`)
 
-Before opening a pull request, run the test suite and frontend build (`docs/SETUP.md` has the exact setup steps):
+Before opening a pull request, run the full GTK4 & backend test suite (`docs/SETUP.md` has the exact setup steps):
 ```bash
 pytest -v tests/test_ubac.py tests/test_rpc_bridge.py
-(cd ubac-app && npm run build)
 ```
 
 ## [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE) License
