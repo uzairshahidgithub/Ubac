@@ -12113,7 +12113,8 @@ UnityPanelWidget:backdrop,
 /* UBAC-TAHOE-LIQUID-GLASS-BEGIN */
 window.background.csd,
 decoration {
-  border-radius: 18px;
+  border-radius: 22px;
+  background-color: #1c1d21;
 }
 
 headerbar button:not(.suggested-action):not(.destructive-action):not(.titlebutton),
@@ -12124,9 +12125,15 @@ button.suggested-action {
 popover.background,
 menu,
 .context-menu {
-  border-radius: 14px;
+  border-radius: 16px;
+  background-color: rgba(34, 36, 44, 0.94);
 }
 /* UBAC-TAHOE-LIQUID-GLASS-END */
+
+
+
+
+
 
 
 

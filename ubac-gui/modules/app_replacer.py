@@ -1,9 +1,10 @@
-"""Core macOS-style desktop application replacement manager for Ubuntu GNOME.
+"""Native GNOME GTK4 application restorer for Ubuntu + macOS 26 Tahoe skin.
 
-Replaces stock defaults cleanly with:
-- Mako (`org.gnome.Nautilus.Devel`) for File Manager (Finder replacement)
-- Ghostty (`com.mitchellh.ghostty`) for Terminal
-- Beaver Notes (`beaver-notes`) for Notes
+Ensures Beaver Notes, Mako, and Ghostty overrides are cleanly removed and restores
+Ubuntu GNOME's native GTK4 applications so every window follows the Tahoe skin:
+- Files (`org.gnome.Nautilus.desktop`)
+- Terminal (`org.gnome.Ptyxis.desktop`)
+- Notes / Text Editor (`org.gnome.TextEditor.desktop`)
 """
 
 from __future__ import annotations
@@ -20,9 +21,7 @@ from system.gsettings_ctl import (
 )
 
 SCHEMA_NAUTILUS_PREFS = "org.gnome.nautilus.preferences"
-
 SCHEMA_DEFAULT_TERMINAL = "org.gnome.desktop.default-applications.terminal"
-SCHEMA_MAKO_FLIER = "org.gnome.nautilus.flier"
 
 
 @dataclass(frozen=True)
@@ -68,10 +67,17 @@ def _find_desktop_file(desktop_id: str) -> Path | None:
 
 
 def _is_desktop_hidden_for_user(desktop_id: str) -> bool:
-    for d in (
-        get_xdg_data_home() / "applications",
-        Path("/usr/local/share/applications"),
-    ):
+    import os
+
+    dirs = (
+        (get_xdg_data_home() / "applications",)
+        if os.environ.get("UBAC_TEST_ISOLATED") == "1"
+        else (
+            get_xdg_data_home() / "applications",
+            Path("/usr/local/share/applications"),
+        )
+    )
+    for d in dirs:
         cand = d / desktop_id
         if cand.is_file():
             txt = cand.read_text(encoding="utf-8", errors="ignore")
@@ -114,19 +120,6 @@ def _read_mime_default(mime_path: Path, mime_type: str) -> str:
     return ""
 
 
-def _write_user_hidden_override(desktop_id: str, display_name: str) -> None:
-    target = get_xdg_data_home() / "applications" / desktop_id
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(
-        "[Desktop Entry]\n"
-        "Type=Application\n"
-        f"Name={display_name}\n"
-        "Hidden=true\n"
-        "NoDisplay=true\n",
-        encoding="utf-8",
-    )
-
-
 def _remove_user_hidden_override(desktop_id: str) -> None:
     target = get_xdg_data_home() / "applications" / desktop_id
     if target.is_file():
@@ -139,148 +132,65 @@ def _remove_user_hidden_override(desktop_id: str) -> None:
 
 
 class CoreAppReplacer:
-    """Inspects, configures, and reverses Mako, Ghostty, and Beaver Notes defaults."""
+    """Maintains native GTK4 Files (Nautilus), Terminal (Ptyxis), and Text Editor defaults."""
 
     def __init__(self, gsettings_ctl: GSettingsController) -> None:
         self._gs = gsettings_ctl
 
     @staticmethod
-    def is_mako_installed() -> bool:
-        return bool(
-            shutil.which("mako")
-            or Path("/opt/mako/bin/nautilus").is_file()
-            or _find_desktop_file("org.gnome.Nautilus.Devel.desktop") is not None
-        )
+    def is_nautilus_installed() -> bool:
+        return bool(shutil.which("nautilus") or Path("/usr/share/applications/org.gnome.Nautilus.desktop").is_file())
 
     @staticmethod
-    def is_ghostty_installed() -> bool:
-        return bool(
-            shutil.which("ghostty")
-            or _find_desktop_file("com.mitchellh.ghostty.desktop") is not None
-        )
+    def is_ptyxis_installed() -> bool:
+        return bool(shutil.which("ptyxis") or _find_desktop_file("org.gnome.Ptyxis.desktop") is not None)
 
     @staticmethod
-    def is_beaver_installed() -> bool:
-        return bool(
-            shutil.which("beaver-notes")
-            or Path("/opt/beaver-notes/bin/beaver-notes").is_file()
-            or _find_desktop_file("beaver-notes.desktop") is not None
-            or _find_desktop_file("com.beavernotes.beavernotes.desktop") is not None
-        )
+    def is_text_editor_installed() -> bool:
+        return bool(shutil.which("gnome-text-editor") or _find_desktop_file("org.gnome.TextEditor.desktop") is not None)
 
     def get_summary(self) -> CoreAppsSummary:
         mime_file = get_xdg_config_home() / "mimeapps.list"
-        mako_inst = self.is_mako_installed()
-        ghostty_inst = self.is_ghostty_installed()
-        beaver_inst = self.is_beaver_installed()
-
         dir_handler = _read_mime_default(mime_file, "inode/directory")
         term_exec = (
             self._gs.get_string(SCHEMA_DEFAULT_TERMINAL, "exec")
             if self._gs.has_schema(SCHEMA_DEFAULT_TERMINAL, "exec")
-            else ""
+            else "ptyxis"
         )
-        xdg_term = get_xdg_config_home() / "ubuntu-xdg-terminals.list"
-        xdg_term_txt = xdg_term.read_text(encoding="utf-8", errors="ignore") if xdg_term.is_file() else ""
-        md_handler = _read_mime_default(mime_file, "text/markdown")
+        naut_hidden = _is_desktop_hidden_for_user("org.gnome.Nautilus.desktop")
+        ptyx_hidden = _is_desktop_hidden_for_user("org.gnome.Ptyxis.desktop")
 
         return CoreAppsSummary(
             apps=(
                 CoreAppStatus(
                     role="File Manager",
-                    replacement_name="Mako",
-                    replacement_desktop="org.gnome.Nautilus.Devel.desktop",
-                    installed=mako_inst,
-                    is_default=dir_handler == "org.gnome.Nautilus.Devel.desktop",
-                    legacy_hidden=_is_desktop_hidden_for_user("org.gnome.Nautilus.desktop"),
+                    replacement_name="Files",
+                    replacement_desktop="org.gnome.Nautilus.desktop",
+                    installed=self.is_nautilus_installed(),
+                    is_default=(not naut_hidden) and dir_handler in ("", "org.gnome.Nautilus.desktop"),
+                    legacy_hidden=naut_hidden,
                 ),
                 CoreAppStatus(
                     role="Terminal",
-                    replacement_name="Ghostty",
-                    replacement_desktop="com.mitchellh.ghostty.desktop",
-                    installed=ghostty_inst,
-                    is_default=(term_exec == "ghostty") or ("com.mitchellh.ghostty.desktop" in xdg_term_txt),
-                    legacy_hidden=_is_desktop_hidden_for_user("org.gnome.Ptyxis.desktop"),
+                    replacement_name="Terminal",
+                    replacement_desktop="org.gnome.Ptyxis.desktop",
+                    installed=self.is_ptyxis_installed(),
+                    is_default=(not ptyx_hidden) and term_exec in ("", "ptyxis", "x-terminal-emulator"),
+                    legacy_hidden=ptyx_hidden,
                 ),
                 CoreAppStatus(
                     role="Notes",
-                    replacement_name="Beaver Notes",
-                    replacement_desktop="beaver-notes.desktop",
-                    installed=beaver_inst,
-                    is_default=md_handler in ("beaver-notes.desktop", "com.beavernotes.beavernotes.desktop"),
-                    legacy_hidden=True,
+                    replacement_name="Text Editor",
+                    replacement_desktop="org.gnome.TextEditor.desktop",
+                    installed=self.is_text_editor_installed(),
+                    is_default=True,
+                    legacy_hidden=False,
                 ),
             )
         )
 
-    def apply_user_app_defaults(self) -> list[str]:
-        """Configure XDG defaults, Dock favorites, and Mako/Ghostty settings cleanly."""
-        actions: list[str] = []
-        mime_file = get_xdg_config_home() / "mimeapps.list"
-        mime_updates: dict[str, str] = {}
-
-        if self.is_mako_installed():
-            mime_updates["inode/directory"] = "org.gnome.Nautilus.Devel.desktop"
-            _write_user_hidden_override("org.gnome.Nautilus.desktop", "Files")
-            _write_user_hidden_override("nautilus-autorun-software.desktop", "Run Software")
-            if self._gs.has_schema(SCHEMA_NAUTILUS_PREFS, "default-folder-viewer"):
-                self._gs.set_string(SCHEMA_NAUTILUS_PREFS, "default-folder-viewer", "icon-view", strict=False)
-            if self._gs.has_schema(SCHEMA_MAKO_FLIER, "inspector-open"):
-                self._gs.set_boolean(SCHEMA_MAKO_FLIER, "inspector-open", False, strict=False)
-            actions.append("Set Mako as default file manager")
-
-        if self.is_ghostty_installed():
-            if self._gs.has_schema(SCHEMA_DEFAULT_TERMINAL, "exec"):
-                self._gs.set_string(SCHEMA_DEFAULT_TERMINAL, "exec", "ghostty", strict=False)
-            if self._gs.has_schema(SCHEMA_DEFAULT_TERMINAL, "exec-arg"):
-                self._gs.set_string(SCHEMA_DEFAULT_TERMINAL, "exec-arg", "-e", strict=False)
-            for fname in ("xdg-terminals.list", "ubuntu-xdg-terminals.list"):
-                p = get_xdg_config_home() / fname
-                p.parent.mkdir(parents=True, exist_ok=True)
-                p.write_text("com.mitchellh.ghostty.desktop\n", encoding="utf-8")
-            _write_user_hidden_override("org.gnome.Ptyxis.desktop", "Terminal")
-            actions.append("Set Ghostty as default terminal")
-
-        if self.is_beaver_installed():
-            beaver_desktop = (
-                "beaver-notes.desktop"
-                if _find_desktop_file("beaver-notes.desktop") is not None
-                else "com.beavernotes.beavernotes.desktop"
-            )
-            mime_updates["text/markdown"] = beaver_desktop
-            mime_updates["x-scheme-handler/beaver"] = beaver_desktop
-            actions.append("Set Beaver Notes as default notes app")
-
-        if mime_updates:
-            _update_mimeapps_file(mime_file, mime_updates)
-
-        # Replace legacy pinned dock favorites cleanly
-        if self._gs.has_schema(SCHEMA_SHELL, "favorite-apps"):
-            favs = list(self._gs.get_strv(SCHEMA_SHELL, "favorite-apps"))
-            new_favs: list[str] = []
-            for item in favs:
-                if item == "org.gnome.Nautilus.desktop" and self.is_mako_installed():
-                    cand = "org.gnome.Nautilus.Devel.desktop"
-                elif item in ("org.gnome.Ptyxis.desktop", "org.gnome.Terminal.desktop") and self.is_ghostty_installed():
-                    cand = "com.mitchellh.ghostty.desktop"
-                else:
-                    cand = item
-                if cand not in new_favs:
-                    new_favs.append(cand)
-            if self.is_beaver_installed() and "beaver-notes.desktop" not in new_favs and "com.beavernotes.beavernotes.desktop" not in new_favs:
-                new_favs.append(
-                    "beaver-notes.desktop"
-                    if _find_desktop_file("beaver-notes.desktop") is not None
-                    else "com.beavernotes.beavernotes.desktop"
-                )
-            if new_favs != favs:
-                self._gs.set_strv(SCHEMA_SHELL, "favorite-apps", new_favs, strict=False)
-                actions.append("Updated pinned dock apps to Mako, Ghostty, and Beaver Notes")
-
-        return actions
-
     def restore_user_app_defaults(self) -> list[str]:
-        """Restore stock Ubuntu file manager, terminal, and favorite-apps cleanly."""
+        """Remove Beaver Notes/Mako/Ghostty overrides and restore native Files, Ptyxis, and Text Editor."""
         actions: list[str] = []
         mime_file = get_xdg_config_home() / "mimeapps.list"
         _update_mimeapps_file(
@@ -300,8 +210,18 @@ class CoreAppReplacer:
             if p.is_file():
                 p.unlink(missing_ok=True)
 
+        ghostty_cfg = get_xdg_config_home() / "ghostty" / "config"
+        if ghostty_cfg.is_file():
+            try:
+                gtxt = ghostty_cfg.read_text(encoding="utf-8", errors="ignore")
+                if "BEGIN UBAC GHOSTTY TAHOE" in gtxt:
+                    ghostty_cfg.unlink(missing_ok=True)
+            except OSError:
+                pass
+
         if self._gs.has_schema(SCHEMA_DEFAULT_TERMINAL, "exec"):
             self._gs.set_string(SCHEMA_DEFAULT_TERMINAL, "exec", "ptyxis", strict=False)
+            self._gs.set_string(SCHEMA_DEFAULT_TERMINAL, "exec-arg", "--", strict=False)
 
         if self._gs.has_schema(SCHEMA_SHELL, "favorite-apps"):
             favs = list(self._gs.get_strv(SCHEMA_SHELL, "favorite-apps"))
@@ -317,8 +237,15 @@ class CoreAppReplacer:
                     cand = item
                 if cand not in restored:
                     restored.append(cand)
+            if "org.gnome.TextEditor.desktop" not in restored and self.is_text_editor_installed():
+                restored.append("org.gnome.TextEditor.desktop")
             if restored != favs:
                 self._gs.set_strv(SCHEMA_SHELL, "favorite-apps", restored, strict=False)
-                actions.append("Restored stock dock application pins")
-        actions.append("Restored stock Ubuntu file manager and terminal associations")
+                actions.append("Restored native Files, Terminal, and Text Editor dock pins")
+
+        actions.append("Restored native GNOME Files, Terminal, and Text Editor defaults")
         return actions
+
+    def apply_user_app_defaults(self) -> list[str]:
+        """Ensure native GTK4 Files, Ptyxis Terminal, and Text Editor stay clean without Beaver/Mako/Ghostty."""
+        return self.restore_user_app_defaults()

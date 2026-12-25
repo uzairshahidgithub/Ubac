@@ -2,47 +2,68 @@
  * High-contrast accessible controls, squircle nav badges, frosted glass, and clean cards.
  */
 
-/* macOS 26 Tahoe Liquid Glass Sidebar: floating translucent card with rim highlight */
-.ubac-theme-light .navigation-sidebar {
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(242, 246, 252, 0.68) 100%);
-  border-radius: 14px;
-  margin: 4px 8px 8px 8px;
-  padding: 4px 0;
+/* macOS 26 Tahoe Liquid Glass Sidebar: single continuous floating rounded card */
+.ubac-theme-light {
+  --window-bg-color: #f4f7fc;
+  --view-bg-color: #f4f7fc;
+  --card-bg-color: #ffffff;
+}
+
+.ubac-theme-dark {
+  --window-bg-color: #1c1d21;
+  --view-bg-color: #1c1d21;
+  --card-bg-color: #26282e;
+  background-color: #1c1d21;
+}
+
+.ubac-theme-light .ubac-sidebar-pane {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, rgba(244, 247, 253, 0.80) 100%);
+  border-radius: 16px;
+  margin: 8px 4px 8px 8px;
   border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 4px 14px rgba(15, 23, 42, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 4px 18px rgba(15, 23, 42, 0.06);
 }
 
-.ubac-theme-light .navigation-sidebar row {
-  border-radius: 10px;
-  margin: 1px 6px;
+.ubac-theme-dark .ubac-sidebar-pane {
+  background-image: linear-gradient(180deg, rgba(45, 48, 56, 0.92) 0%, rgba(33, 35, 42, 0.86) 100%);
+  border-radius: 16px;
+  margin: 8px 4px 8px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13), 0 8px 24px rgba(0, 0, 0, 0.34);
 }
 
-.ubac-theme-light .navigation-sidebar row:selected {
-  background-color: #007aff;
-  background-image: linear-gradient(180deg, #1b88ff 0%, #006be6 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 2px 6px rgba(0, 107, 230, 0.24);
-  color: #ffffff;
-  font-weight: 600;
+.ubac-sidebar-pane headerbar,
+.ubac-sidebar-pane .top-bar,
+.ubac-content-header,
+.top-bar {
+  background-image: none;
+  background-color: transparent;
+  border-bottom: none;
+  box-shadow: none;
 }
 
+.ubac-theme-light .navigation-sidebar,
 .ubac-theme-dark .navigation-sidebar {
-  background-image: linear-gradient(180deg, rgba(38, 41, 50, 0.82) 0%, rgba(28, 30, 38, 0.74) 100%);
-  border-radius: 14px;
-  margin: 4px 8px 8px 8px;
-  padding: 4px 0;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 6px 18px rgba(0, 0, 0, 0.26);
+  background-image: none;
+  background-color: transparent;
+  margin: 0;
+  padding: 2px 0;
+  border: none;
+  box-shadow: none;
 }
 
+.ubac-theme-light .navigation-sidebar row,
 .ubac-theme-dark .navigation-sidebar row {
-  border-radius: 10px;
-  margin: 1px 6px;
+  border-radius: 9px;
+  margin: 1px 7px;
+  min-height: 32px;
 }
 
+.ubac-theme-light .navigation-sidebar row:selected,
 .ubac-theme-dark .navigation-sidebar row:selected {
-  background-color: rgba(255, 255, 255, 0.16);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.11) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 8px rgba(0, 0, 0, 0.22);
+  background-color: #0a84ff;
+  background-image: linear-gradient(180deg, #1b8eff 0%, #0072ea 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 2px 8px rgba(10, 120, 240, 0.28);
   color: #ffffff;
   font-weight: 600;
 }
@@ -161,9 +182,10 @@ button.ubac-btn-solid-primary:active {
 }
 
 button.ubac-btn-solid-primary:disabled {
-  background-color: #5a93d9;
-  color: #ffffff;
-  opacity: 0.85;
+  background-color: alpha(@window_fg_color, 0.10);
+  color: alpha(@window_fg_color, 0.45);
+  border: 1px solid alpha(@window_fg_color, 0.08);
+  opacity: 1.0;
 }
 
 button.ubac-btn-solid-danger {

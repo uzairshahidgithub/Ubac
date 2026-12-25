@@ -43,7 +43,6 @@ from system.gsettings_ctl import (  # noqa: E402
 )
 from system.privileged import (  # noqa: E402
     apply_system_setup_async,
-    install_core_apps_async,
     install_system_asset_async,
     needs_root_system_setup,
     schedule_package_uninstall_async,
@@ -162,7 +161,7 @@ class UbacMainWindow(Adw.ApplicationWindow):
 
         self._split.set_sidebar(self._build_sidebar())
         self._content_toolbar = Adw.ToolbarView()
-        self._content_header = Adw.HeaderBar()
+        self._content_header = Adw.HeaderBar(css_classes=["ubac-content-header"])
         self._content_title = Adw.WindowTitle(title="Appearance")
         self._content_header.set_title_widget(self._content_title)
         self._content_header.pack_start(self._sidebar_btn_closed)
@@ -229,7 +228,7 @@ class UbacMainWindow(Adw.ApplicationWindow):
             self.add_action(act)
 
     def _build_sidebar(self) -> Gtk.Widget:
-        tb = Adw.ToolbarView()
+        tb = Adw.ToolbarView(css_classes=["ubac-sidebar-pane"])
         hb = Adw.HeaderBar()
         hb.pack_start(self._sidebar_btn_open)
         hb.set_title_widget(Gtk.Label(label="Ubac", css_classes=["ubac-sidebar-header"]))
@@ -778,25 +777,6 @@ class UbacMainWindow(Adw.ApplicationWindow):
         analyzer_row_box.append(analyzer_btns)
         mode_group.add(Adw.PreferencesRow(activatable=False, child=analyzer_row_box))
 
-        # Recommended Core Applications Row (Mako, Ghostty, Beaver Notes)
-        apps_sum = self._ctl.apps.get_summary()
-        apps_sub_parts = [
-            f"{a.replacement_name} ({'Default' if a.is_default else ('Installed' if a.installed else 'Ready to install')})"
-            for a in apps_sum.apps
-        ]
-        apps_row = Adw.ActionRow(
-            title="Core macOS Apps",
-            subtitle=GLib.markup_escape_text(" · ".join(apps_sub_parts)),
-        )
-        apps_setup_btn = Gtk.Button(
-            label="Defaults Active" if (apps_sum.all_installed and apps_sum.all_defaults) else "Setup Default Apps",
-            valign=Gtk.Align.CENTER,
-            css_classes=["ubac-macos-btn"],
-        )
-        apps_setup_btn.connect("clicked", lambda _b: self._setup_core_apps_action())
-        apps_row.add_suffix(apps_setup_btn)
-        mode_group.add(apps_row)
-
         page.add(mode_group)
 
         # Wallpapers Section (macOS System Settings Style: Top Preview + Quick Grid + Show All)
@@ -983,7 +963,7 @@ class UbacMainWindow(Adw.ApplicationWindow):
                     self._toast(f"{msg} (applying user-scope settings)", timeout=4)
                 self._apply_full_suite_action(_skip_root=True)
 
-            apply_system_setup_async(_after_root, install_apps=not self._ctl.apps.get_summary().all_installed)
+            apply_system_setup_async(_after_root, install_apps=False)
             return
 
         was_first_time = self._ctl.prefs_store.get_onboarding_stage() == "wizard"
@@ -1693,30 +1673,6 @@ class UbacMainWindow(Adw.ApplicationWindow):
         tview.set_content(pref_page)
         pop.set_content(tview)
         pop.present()
-
-    def _setup_core_apps_action(self) -> None:
-        summary = self._ctl.apps.get_summary()
-        if summary.all_installed:
-            actions = self._ctl.apps.apply_user_app_defaults()
-            self._ctl.desktop_skin.sync_ghostty_config(
-                self._ctl.gsettings.get_string(SCHEMA_INTERFACE, "color-scheme") or "prefer-dark"
-            )
-            self._toast(actions[0] if actions else "Updated Mako, Ghostty, and Beaver Notes defaults", timeout=4)
-            self.switch_section("appearance")
-            return
-
-        self._toast("Requesting authorization to install Mako, Ghostty, and Beaver Notes...", timeout=6)
-
-        def _done(ok: bool, msg: str) -> None:
-            if ok:
-                self._ctl.apps.apply_user_app_defaults()
-                self._ctl.desktop_skin.sync_ghostty_config(
-                    self._ctl.gsettings.get_string(SCHEMA_INTERFACE, "color-scheme") or "prefer-dark"
-                )
-            self._toast(msg, timeout=5)
-            self.switch_section("appearance")
-
-        install_core_apps_async(_done)
 
     def _run_live_icon_analyzer(self) -> None:
         api_enabled, api_mode, _ = self._ctl.icons.get_icon_api_state()

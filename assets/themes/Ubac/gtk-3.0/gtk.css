@@ -25,7 +25,7 @@ window.background.csd > hdyleaflet > box.vertical > scrolledwindow.view,
 window.background.csd > box.horizontal > box.vertical > scrolledwindow.view, window.background.csd list.tweak-categories,
 window.background.csd > leaflet > box > scrolledwindow > viewport > list.navigation-sidebar {
   background-image: linear-gradient(to left, rgba(0, 0, 0, 0.06), transparent 6px);
-  background-color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 255, 255, 0.88);
   box-shadow: none;
   border: none;
 }
@@ -34,7 +34,7 @@ window.background.csd > leaflet > box > scrolledwindow > viewport > list.navigat
 window.background.csd > headerbar.titlebar > hdyleaflet > headerbar:first-child,
 window.background.csd > headerbar.titlebar > leaflet > headerbar:first-child, window.background.csd > box.titlebar.horizontal > headerbar:first-child, .titlebar > headerbar.titlebar.tweak-titlebar-left {
   background-image: linear-gradient(to left, rgba(0, 0, 0, 0.06), transparent 6px);
-  background-color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 255, 255, 0.88);
   box-shadow: inset 0 1px rgba(255, 255, 255, 0.1);
   border: none;
 }
@@ -52,7 +52,7 @@ window.background.csd > headerbar.titlebar > leaflet > headerbar:last-child, win
 window#GearyMainWindow.background.csd > overlay > box.vertical > paned > .sidebar > searchbar > revealer > box, window.background.csd > hdyleaflet > box.vertical > searchbar > revealer > box,
 window.background.csd > leaflet > box.vertical > searchbar > revealer > box,
 window.background.csd > box.horizontal > box.vertical > searchbar > revealer > box {
-  background-color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 255, 255, 0.88);
   background-image: linear-gradient(to left, rgba(0, 0, 0, 0.06), transparent 6px);
 }
 
@@ -2582,7 +2582,7 @@ menu {
 .background.csd > menu, .background.popup > menu {
   border: none;
   border-radius: 12px;
-  background-color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 255, 255, 0.88);
 }
 
 menu > separator {
@@ -2710,13 +2710,13 @@ popover.background {
   padding: 0;
   border-radius: 12px;
   background-clip: border-box;
-  background-color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 255, 255, 0.88);
   box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.65);
 }
 
 .csd popover.background, popover.background {
   border-radius: 12px;
-  border: 1px solid mix(white,rgba(255, 255, 255, 0.86),0.94);
+  border: 1px solid mix(white,rgba(255, 255, 255, 0.88),0.94);
 }
 
 popover.background separator, popover.background separator, .csd popover.background separator {
@@ -2729,7 +2729,7 @@ popover.background label.separator {
 }
 
 popover.background entry {
-  background-color: mix(#161b24,rgba(255, 255, 255, 0.86),0.95);
+  background-color: mix(#161b24,rgba(255, 255, 255, 0.88),0.95);
 }
 
 popover.background > list,
@@ -4151,7 +4151,7 @@ row spinbutton {
   padding: 6px 6px 6px 15px;
   margin: 6px 20px 24px 20px;
   color: #161b24;
-  background-color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 255, 255, 0.88);
   border-radius: 12px;
   border: none;
   box-shadow: 0 3px 10px 0 rgba(0, 0, 0, 0.15), inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.75);
@@ -4362,7 +4362,7 @@ messagedialog.csd.background, messagedialog.csd .titlebar {
 }
 
 .csd filechooser {
-  background-color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 255, 255, 0.88);
   border-radius: 0 0 24px 24px;
 }
 
@@ -4415,21 +4415,21 @@ filechooser > box.vertical > paned.horizontal > separator,
 filechooser > box.vertical > box.vertical > paned.horizontal > separator {
   border: none;
   min-width: 1px;
-  background-image: image(mix(black,rgba(255, 255, 255, 0.86),0.25));
+  background-image: image(mix(black,rgba(255, 255, 255, 0.88),0.25));
   background-color: transparent;
 }
 
 filechooser #pathbarbox {
-  border-bottom: 1px solid mix(black,rgba(255, 255, 255, 0.86),0.25);
+  border-bottom: 1px solid mix(black,rgba(255, 255, 255, 0.88),0.25);
 }
 
 stacksidebar.sidebar:dir(ltr) list, stacksidebar.sidebar.left list, stacksidebar.sidebar.left:dir(rtl) list, .sidebar:dir(ltr), .sidebar.left, .sidebar.left:dir(rtl) {
-  border-right: 1px solid mix(black,rgba(255, 255, 255, 0.86),0.25);
+  border-right: 1px solid mix(black,rgba(255, 255, 255, 0.88),0.25);
   border-left-style: none;
 }
 
 stacksidebar.sidebar:dir(rtl) list, stacksidebar.sidebar.right list, .sidebar:dir(rtl), .sidebar.right {
-  border-left: 1px solid mix(black,rgba(255, 255, 255, 0.86),0.25);
+  border-left: 1px solid mix(black,rgba(255, 255, 255, 0.88),0.25);
   border-right-style: none;
 }
 
@@ -5196,7 +5196,7 @@ window#ValaPanel.background button.flat.-panel-icon-button:active {
 
 .nautilus-window.background.csd {
   background-color: transparent;
-  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.86) 200px, mix(black,#f4f7fc,0.25) 200px, mix(black,#f4f7fc,0.25) 201px, #ffffff 201px, #ffffff 100%);
+  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.88) 200px, mix(black,#f4f7fc,0.25) 200px, mix(black,#f4f7fc,0.25) 201px, #ffffff 201px, #ffffff 100%);
   border-radius: 0 0 24px 24px;
 }
 
@@ -5223,7 +5223,7 @@ window#ValaPanel.background button.flat.-panel-icon-button:active {
 .nautilus-window.background.csd > headerbar.titlebar,
 .nautilus-window.background.csd > deck > box.vertical > headerbar.titlebar {
   background-color: transparent;
-  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.86) 200px, mix(black,#f4f7fc,0.25) 200px, mix(black,#f4f7fc,0.25) 201px, rgba(36, 36, 36, 0.96) 201px);
+  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.88) 200px, mix(black,#f4f7fc,0.25) 200px, mix(black,#f4f7fc,0.25) 201px, rgba(36, 36, 36, 0.96) 201px);
   border: none;
   background-clip: padding-box;
   border-bottom-width: 0;
@@ -6892,7 +6892,7 @@ window.background.org-gnome-Calendar .week-view weekgrid event.color-dark, windo
 }
 
 .polari-room-list .sidebar {
-  background-color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 255, 255, 0.88);
   border-bottom-left-radius: 24px;
 }
 
@@ -7130,7 +7130,7 @@ window.background > grid.vertical > box.vertical grid.math-buttons button:not(.s
 }
 
 window.background.csd > leaflet.unfolded > scrolledwindow > viewport.frame > list {
-  background-color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 255, 255, 0.88);
   border-bottom-left-radius: 24px;
 }
 
@@ -7311,7 +7311,7 @@ window#GearyMainWindow.background.csd paned.geary-sidebar-pane-separator > separ
 window#GearyMainWindow.background.csd paned.geary-sidebar-pane-separator statusbar {
   margin: -8px -12px;
   border: none;
-  background-color: alpha(rgba(255, 255, 255, 0.86),1);
+  background-color: alpha(rgba(255, 255, 255, 0.88),1);
   border-bottom-left-radius: 24px;
 }
 
@@ -7322,7 +7322,7 @@ window#GearyMainWindow.background.csd paned.geary-sidebar-pane-separator statusb
 
 .geary-main-window.background.csd paned.geary-sidebar-pane-separator frame.geary-conversation-frame,
 window#GearyMainWindow.background.csd paned.geary-sidebar-pane-separator frame.geary-conversation-frame {
-  background-color: alpha(rgba(255, 255, 255, 0.86),1);
+  background-color: alpha(rgba(255, 255, 255, 0.88),1);
 }
 
 .geary-main-window.background.csd paned.geary-sidebar-pane-separator frame.geary-conversation-frame > border,
@@ -7380,7 +7380,7 @@ window#GearyMainWindow.background.csd stack#conversation_viewer scrolledwindow.g
 .geary-main-window.background.csd stack#conversation_viewer searchbar > revealer > box,
 window#GearyMainWindow.background.csd stack#conversation_viewer searchbar > revealer > box {
   background-color: #ffffff;
-  border-color: mix(black,rgba(255, 255, 255, 0.86),0.25);
+  border-color: mix(black,rgba(255, 255, 255, 0.88),0.25);
 }
 
 .geary-main-window.background.csd.maximized > overlay > box.vertical > paned > .sidebar, .geary-main-window.background.csd.tiled > overlay > box.vertical > paned > .sidebar, .geary-main-window.background.csd.fullscreen > overlay > box.vertical > paned > .sidebar,
@@ -7528,14 +7528,14 @@ window#GearyMainWindow.background.csd.fullscreen paned.geary-sidebar-pane-separa
 
 .geary-main-window leaflet > leaflet > box.vertical searchbar > revealer > box {
   background-color: #ffffff;
-  border-color: mix(black,rgba(255, 255, 255, 0.86),0.25);
+  border-color: mix(black,rgba(255, 255, 255, 0.88),0.25);
 }
 
 .geary-main-window leaflet > leaflet > box.vertical > revealer > components-conversation-actions {
   margin-top: -1px;
   background-color: #ffffff;
   border-color: transparent;
-  box-shadow: inset 0 1px mix(black,rgba(255, 255, 255, 0.86),0.25);
+  box-shadow: inset 0 1px mix(black,rgba(255, 255, 255, 0.88),0.25);
 }
 
 .geary-main-window leaflet > leaflet > box.vertical > revealer > components-conversation-actions > .linked > button {
@@ -7544,7 +7544,7 @@ window#GearyMainWindow.background.csd.fullscreen paned.geary-sidebar-pane-separa
 }
 
 .geary-main-window separator.geary-sidebar-pane-separator {
-  background-color: mix(black,rgba(255, 255, 255, 0.86),0.25);
+  background-color: mix(black,rgba(255, 255, 255, 0.88),0.25);
 }
 
 .geary-main-window conversation-list list#conversation-list {
@@ -7618,7 +7618,7 @@ window#GearyMainWindow.background.csd.fullscreen paned.geary-sidebar-pane-separa
 
 .geary-main-window geary-conversation-viewer#conversation_viewer searchbar > revealer > box {
   background-color: #ffffff;
-  border-color: mix(black,rgba(255, 255, 255, 0.86),0.25);
+  border-color: mix(black,rgba(255, 255, 255, 0.88),0.25);
 }
 
 geary-composer-box.background.csd geary-composer-editor > box.background {
@@ -7908,7 +7908,7 @@ window.background:not(.csd):not(.popup) > widget > button > button label {
 
 window.background:not(.csd):not(.popup) > menu,
 window.background:not(.csd):not(.popup) > menu > menu {
-  background-color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 255, 255, 0.88);
 }
 
 window.background:not(.csd):not(.popup) > menu > menuitem {
@@ -7967,7 +7967,7 @@ window.background:not(.csd):not(.popup) > window > menu menuitem {
 
 #MozillaGtkWidget > window.background > menu {
   border: none;
-  background-color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 255, 255, 0.88);
   border-radius: 2px;
 }
 
@@ -7995,7 +7995,7 @@ window.background:not(.csd):not(.popup) > window > menu menuitem {
 }
 
 #MozillaGtkWidget > widget > scrolledwindow > textview {
-  background-color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 255, 255, 0.88);
 }
 
 #MozillaGtkWidget > widget > scrolledwindow > textview text {
@@ -8232,7 +8232,7 @@ widget > box.terminal-titlebar > button.image-button, widget > box.terminal-titl
 }
 
 list.tilix-session-sidebar {
-  background-image: image(rgba(255, 255, 255, 0.86));
+  background-image: image(rgba(255, 255, 255, 0.88));
   border-bottom-left-radius: 24px;
 }
 
@@ -8833,11 +8833,11 @@ MsdOsdWindow.background.osd .trough {
   background-color: transparent;
   background-image: none;
   box-shadow: none;
-  background-color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 255, 255, 0.88);
 }
 
 .raven button.linked:hover {
-  background-color: mix(currentColor,rgba(255, 255, 255, 0.86),0.95);
+  background-color: mix(currentColor,rgba(255, 255, 255, 0.88),0.95);
 }
 
 .raven button.linked:active, .raven button.linked:checked {
@@ -8875,9 +8875,9 @@ MsdOsdWindow.background.osd .trough {
 .budgie-popover.background {
   margin: 0;
   padding: 0;
-  border: 1px solid mix(currentColor,rgba(255, 255, 255, 0.86),0.94);
+  border: 1px solid mix(currentColor,rgba(255, 255, 255, 0.88),0.94);
   border-radius: 24px;
-  background-color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 255, 255, 0.88);
   background-clip: padding-box;
   box-shadow: 0 0 3px 0 rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.65);
 }
@@ -8991,7 +8991,7 @@ MsdOsdWindow.background.osd .trough {
   padding: 5px 10px;
   margin: 0 1px;
   border: none;
-  border-bottom: 1px solid mix(black,rgba(255, 255, 255, 0.86),0.25);
+  border-bottom: 1px solid mix(black,rgba(255, 255, 255, 0.88),0.25);
   border-radius: 0;
   box-shadow: none;
   font-size: 110%;
@@ -9086,7 +9086,7 @@ MsdOsdWindow.background.osd .trough {
 }
 
 .budgie-popover.background.budgie-menu .budgie-menu-footer {
-  border-top: 1px solid mix(black,rgba(255, 255, 255, 0.86),0.25);
+  border-top: 1px solid mix(black,rgba(255, 255, 255, 0.88),0.25);
   padding: 6px;
   margin: 0 1px;
 }
@@ -9722,7 +9722,7 @@ box:not(.unpinned):not(.pinned) > revealer > button.flat.launcher {
 }
 
 .raven {
-  background-color: alpha(rgba(255, 255, 255, 0.86),0.95);
+  background-color: alpha(rgba(255, 255, 255, 0.88),0.95);
   color: #161b24;
   box-shadow: 0 2px 3px 0 rgba(0, 0, 0, 0.2), 0 3px 5px 0 rgba(0, 0, 0, 0.15);
 }
@@ -9851,11 +9851,11 @@ box:not(.unpinned):not(.pinned) > revealer > button.flat.launcher {
   padding-top: 8px;
   padding-bottom: 8px;
   border-top: 1px solid rgba(0, 0, 0, 0.15);
-  background-color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 255, 255, 0.88);
 }
 
 .raven scrolledwindow > .frame .audio-widget stackswitcher.linked > button.text-button.radio:hover {
-  background-color: mix(currentColor,rgba(255, 255, 255, 0.86),0.95);
+  background-color: mix(currentColor,rgba(255, 255, 255, 0.88),0.95);
 }
 
 .raven scrolledwindow > .frame .audio-widget stackswitcher.linked > button.text-button.radio:active, .raven scrolledwindow > .frame .audio-widget stackswitcher.linked > button.text-button.radio:checked {
@@ -9972,17 +9972,17 @@ box:not(.unpinned):not(.pinned) > revealer > button.flat.launcher {
   border: none;
   margin: 3px;
   border-radius: 6px;
-  background-color: mix(#161b24,rgba(255, 255, 255, 0.86),0.95);
+  background-color: mix(#161b24,rgba(255, 255, 255, 0.88),0.95);
   box-shadow: 0 2px 3px rgba(0, 0, 0, 0.08);
 }
 
 .raven .raven-notifications-view > .raven-background > viewport.frame > list > row.activatable list > row.activatable:hover, .raven .raven-notifications-view > .raven-background > viewport.frame > list > row.activatable list > row.activatable:selected {
-  background-color: mix(black,rgba(255, 255, 255, 0.86),0.92);
+  background-color: mix(black,rgba(255, 255, 255, 0.88),0.92);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
 }
 
 .raven .raven-notifications-view > .raven-background > viewport.frame > list > row.activatable list > row.activatable:active {
-  background-color: mix(black,rgba(255, 255, 255, 0.86),0.9);
+  background-color: mix(black,rgba(255, 255, 255, 0.88),0.9);
   box-shadow: none;
 }
 
@@ -10122,7 +10122,7 @@ calendar.raven-calendar.highlight {
   padding: 6px;
   border-radius: 24px;
   box-shadow: 0 3px 3px 0 rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.75), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
-  background-color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 255, 255, 0.88);
 }
 
 .budgie-notification-window button.image-button {
@@ -10168,7 +10168,7 @@ window.budgie-switcher-window flowboxchild {
   padding: 6px;
   border-radius: 24px;
   box-shadow: 0 3px 3px 0 rgba(0, 0, 0, 0.2), 0 3px 8px 0 rgba(0, 0, 0, 0.2), 0 0 0 2px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.75), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
-  background-color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 255, 255, 0.88);
 }
 
 .drop-shadow .dim-label {
@@ -10495,7 +10495,7 @@ window#whiskermenu-window .title-area > .commands-area > button.flat.command-but
 
 window.background.csd.thunar > grid.horizontal > paned.horizontal > scrolledwindow.frame.sidebar.shortcuts-pane {
   border-bottom-left-radius: 24px;
-  background-color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 255, 255, 0.88);
 }
 
 window.background.csd.thunar > grid.horizontal > paned.horizontal > scrolledwindow.frame.sidebar.shortcuts-pane treeview.view:not(:hover):not(:selected) {
@@ -10508,11 +10508,11 @@ window.background.csd.thunar.maximized > grid.horizontal > paned.horizontal > sc
 
 window.thunar > grid.horizontal > paned.horizontal > scrolledwindow.frame.sidebar.shortcuts-pane {
   border-top: none;
-  background-color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 255, 255, 0.88);
 }
 
 window.thunar > grid.horizontal > paned.horizontal > scrolledwindow.frame.sidebar.shortcuts-pane treeview.view {
-  background-color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 255, 255, 0.88);
 }
 
 window.thunar > grid.horizontal > paned.horizontal > scrolledwindow.frame.sidebar.shortcuts-pane treeview.view:hover {
@@ -10653,7 +10653,7 @@ window.background.csd > box.vertical > notebook > stack > scrolledwindow.frame >
 
 .nemo-window.background .sidebar {
   color: #161b24;
-  background-color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 255, 255, 0.88);
 }
 
 .nemo-window.background .sidebar scrolledwindow.frame {
@@ -10921,7 +10921,7 @@ menu#selection menuitem,
 }
 
 .menubar.panel popover list row.activatable > widget > revealer > deck > overlay > grid {
-  background-color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 255, 255, 0.88);
   border-radius: 6px;
   box-shadow: 0 2px 3px rgba(0, 0, 0, 0.15), inset 0 1px #404040, 0 0 0 2px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.75);
 }
@@ -12113,15 +12113,15 @@ UnityPanelWidget:backdrop,
 /* UBAC-TAHOE-LIQUID-GLASS-BEGIN */
 window.background.csd,
 decoration {
-  border-radius: 18px;
-  box-shadow: 0 16px 42px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.08);
+  border-radius: 22px;
+  box-shadow: 0 18px 46px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.08);
 }
 
 list.navigation-sidebar,
 window.background.csd > leaflet > box > scrolledwindow > viewport > list.navigation-sidebar {
-  background-color: rgba(255, 255, 255, 0.82);
-  border-radius: 14px;
-  margin: 6px;
+  background-color: rgba(255, 255, 255, 0.84);
+  border-radius: 16px;
+  margin: 8px;
   border: 1px solid rgba(15, 23, 42, 0.08);
 }
 
@@ -12133,12 +12133,17 @@ button.suggested-action {
 popover.background,
 menu,
 .context-menu {
-  border-radius: 14px;
+  border-radius: 16px;
   background-color: rgba(252, 253, 255, 0.95);
   color: #161b24;
-  border: 1px solid rgba(15, 23, 42, 0.10);
+  border: 1px solid rgba(15, 23, 42, 0.09);
 }
 /* UBAC-TAHOE-LIQUID-GLASS-END */
+
+
+
+
+
 
 
 

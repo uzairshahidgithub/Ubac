@@ -293,7 +293,7 @@ class UbacController:
             steps.extend(skin_actions)
 
             if prof.touch_shell_extensions:
-                steps.extend(self.apps.apply_user_app_defaults())
+                steps.extend(self.apps.restore_user_app_defaults())
 
             self._install_ubac_cursors_if_available()
 

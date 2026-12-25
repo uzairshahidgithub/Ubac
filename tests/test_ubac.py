@@ -1290,7 +1290,7 @@ def test_v7_01_tahoe_skin_dock_blur_tiling_and_macos_icon_matcher(
     assert "UBAC-TAHOE-CORE-APPS-BEGIN" in gtk4_light
     assert "UBAC-TAHOE-CORE-APPS-BEGIN" in gtk4_dark
     assert "--window-bg-color: #f4f7fc;" in gtk4_light
-    assert "--window-bg-color: #1f222a;" in gtk4_dark
+    assert "--window-bg-color: #1c1d21;" in gtk4_dark
     assert gtk4_light != gtk4_dark
     assert "UBAC-TAHOE-LIQUID-GLASS-BEGIN" in gtk3_light
     assert "UBAC-TAHOE-SHELL-BEGIN" in shell_css
@@ -1329,7 +1329,7 @@ def test_v7_01_tahoe_skin_dock_blur_tiling_and_macos_icon_matcher(
     assert "gtk-application-prefer-dark-theme=0" in (cfg4 / "settings.ini").read_text(encoding="utf-8")
 
     sandbox_ctl.desktop_skin.sync_user_gtk_config("prefer-dark")
-    assert "--window-bg-color: #1f222a;" in (cfg4 / "gtk.css").read_text(encoding="utf-8", errors="ignore")
+    assert "--window-bg-color: #1c1d21;" in (cfg4 / "gtk.css").read_text(encoding="utf-8", errors="ignore")
     assert "gtk-application-prefer-dark-theme=1" in (cfg4 / "settings.ini").read_text(encoding="utf-8")
 
     removed_gtk = sandbox_ctl.desktop_skin.reset_user_gtk_config()
@@ -1375,35 +1375,36 @@ def test_v8_01_icon_api_popup_gating_and_core_apps_replacement(
     sandbox_ctl.icons.disable_icon_api()
     assert sandbox_ctl.icons.get_icon_api_state()[0] is False
 
-    # 2. CoreAppReplacer XDG mimeapps, terminal list, dock pins & Ghostty config sync
-    monkeypatch.setattr(sandbox_ctl.apps, "is_mako_installed", staticmethod(lambda: True))
-    monkeypatch.setattr(sandbox_ctl.apps, "is_ghostty_installed", staticmethod(lambda: True))
-    monkeypatch.setattr(sandbox_ctl.apps, "is_beaver_installed", staticmethod(lambda: True))
+    # 2. CoreAppReplacer strips Beaver Notes / Mako / Ghostty and restores native GTK4 defaults
+    monkeypatch.setattr(sandbox_ctl.apps, "is_nautilus_installed", staticmethod(lambda: True))
+    monkeypatch.setattr(sandbox_ctl.apps, "is_ptyxis_installed", staticmethod(lambda: True))
+    monkeypatch.setattr(sandbox_ctl.apps, "is_text_editor_installed", staticmethod(lambda: True))
     sandbox_ctl.gsettings.set_strv(
         "org.gnome.shell",
         "favorite-apps",
-        ["org.gnome.Nautilus.desktop", "org.gnome.Ptyxis.desktop", "firefox_firefox.desktop"],
+        [
+            "org.gnome.Nautilus.Devel.desktop",
+            "com.mitchellh.ghostty.desktop",
+            "beaver-notes.desktop",
+            "firefox_firefox.desktop",
+        ],
         strict=False,
     )
 
-    actions = sandbox_ctl.apps.apply_user_app_defaults()
+    actions = sandbox_ctl.apps.restore_user_app_defaults()
     assert actions
     summary = sandbox_ctl.apps.get_summary()
     assert summary.all_installed and summary.all_defaults
     favs = sandbox_ctl.gsettings.get_strv("org.gnome.shell", "favorite-apps")
-    assert "org.gnome.Nautilus.Devel.desktop" in favs
-    assert "com.mitchellh.ghostty.desktop" in favs
-    assert "beaver-notes.desktop" in favs or "com.beavernotes.beavernotes.desktop" in favs
-    assert "org.gnome.Nautilus.desktop" not in favs
+    assert "org.gnome.Nautilus.desktop" in favs
+    assert "org.gnome.Ptyxis.desktop" in favs
+    assert "org.gnome.TextEditor.desktop" in favs
+    assert "org.gnome.Nautilus.Devel.desktop" not in favs
+    assert "com.mitchellh.ghostty.desktop" not in favs
+    assert "beaver-notes.desktop" not in favs
 
-    ghostty_cfg_path = sandbox_ctl.desktop_skin.sync_ghostty_config("prefer-dark")
-    assert ghostty_cfg_path and Path(ghostty_cfg_path).is_file()
-    assert "font-family = SF Mono" in Path(ghostty_cfg_path).read_text(encoding="utf-8")
-
-    sandbox_ctl.apps.restore_user_app_defaults()
-    restored_favs = sandbox_ctl.gsettings.get_strv("org.gnome.shell", "favorite-apps")
-    assert "org.gnome.Nautilus.desktop" in restored_favs
-    assert "org.gnome.Ptyxis.desktop" in restored_favs
+    ptyxis_actions = sandbox_ctl.desktop_skin.sync_ptyxis_and_editor_style("prefer-dark")
+    assert isinstance(ptyxis_actions, list)
 
     # Polkit popup guards & privileged helper syntax check
     from system.privileged import is_privileged_popup_enabled, needs_root_system_setup

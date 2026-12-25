@@ -451,7 +451,7 @@ class UbacWizardWindow(Adw.Window):
             self._set_status("Requesting administrator permission...", 0.96)
             apply_system_setup_async(
                 lambda _ok, _msg: _finish_logout_flow(),
-                install_apps=not self._ctl.apps.get_summary().all_installed,
+                install_apps=False,
             )
             return GLib.SOURCE_REMOVE
 

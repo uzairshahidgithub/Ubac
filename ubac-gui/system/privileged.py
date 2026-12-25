@@ -49,19 +49,19 @@ def system_fontconfig_needs_sync(user_conf: Path | None = None) -> bool:
 
 
 def needs_root_system_setup() -> bool:
-    """Return True when system-wide Ubac paths or core app replacements still need root setup."""
+    """Return True when system-wide Ubac paths or stale app overrides need root synchronization."""
     if not is_privileged_popup_enabled():
         return False
     checks = (
         Path("/usr/share/themes/Ubac/index.theme"),
         Path("/usr/share/icons/Ubac-Icons-Dark/index.theme"),
         Path("/usr/share/icons/Ubac-Icons-Light/index.theme"),
-        Path("/opt/mako/bin/nautilus"),
-        Path("/opt/beaver-notes/bin/beaver-notes"),
     )
     if any(not p.is_file() for p in checks):
         return True
-    if not shutil.which("ghostty"):
+    if Path("/opt/beaver-notes").exists() or Path("/opt/mako").exists() or shutil.which("ghostty"):
+        return True
+    if not shutil.which("ptyxis"):
         return True
     if system_fontconfig_needs_sync():
         return True
@@ -220,20 +220,6 @@ def apply_system_setup_async(
     if install_apps:
         extra.append("--install-apps")
     _run_helper_action_async(extra, "Applied system-wide Ubac integration.", on_complete)
-
-
-def install_core_apps_async(
-    on_complete: Callable[[bool, str], None],
-    mako_deb: str = "",
-    beaver_tar: str = "",
-) -> None:
-    """Install Mako, Ghostty, and Beaver Notes system-wide and replace legacy defaults via Polkit."""
-    extra = ["--action", "install-core-apps"]
-    if mako_deb:
-        extra.extend(["--mako-deb", mako_deb])
-    if beaver_tar:
-        extra.extend(["--beaver-tar", beaver_tar])
-    _run_helper_action_async(extra, "Installed Mako, Ghostty, and Beaver Notes.", on_complete)
 
 
 def restore_core_apps_async(

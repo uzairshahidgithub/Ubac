@@ -40,8 +40,8 @@ SCHEMA_SNAPTILE = "org.gnome.shell.extensions.snaptile"
 SCHEMA_TILING = "org.gnome.shell.extensions.tiling-assistant"
 SCHEMA_MUTTER = "org.gnome.mutter"
 
-_GHOSTTY_BEGIN = "# BEGIN UBAC GHOSTTY TAHOE"
-_GHOSTTY_END = "# END UBAC GHOSTTY TAHOE"
+SCHEMA_PTYXIS = "org.gnome.Ptyxis"
+SCHEMA_TEXT_EDITOR = "org.gnome.TextEditor"
 
 _UBAC_MARKER_COMMENT = "/* UBAC-MANAGED-GTK-SKIN */"
 
@@ -230,72 +230,20 @@ class DesktopSkinManager:
             if d.is_symlink():
                 d.unlink(missing_ok=True)
                 removed.append(str(d))
-        ghostty_cfg = cfg_root / "ghostty" / "config"
-        if ghostty_cfg.is_file():
-            try:
-                gtxt = ghostty_cfg.read_text(encoding="utf-8", errors="ignore")
-                if _GHOSTTY_BEGIN in gtxt and _GHOSTTY_END in gtxt:
-                    pre = gtxt.split(_GHOSTTY_BEGIN, 1)[0].rstrip()
-                    post = gtxt.split(_GHOSTTY_END, 1)[1].lstrip()
-                    merged = "\n".join(part for part in (pre, post) if part)
-                    if merged:
-                        ghostty_cfg.write_text(merged + "\n", encoding="utf-8")
-                    else:
-                        ghostty_cfg.unlink(missing_ok=True)
-                    removed.append(str(ghostty_cfg))
-            except OSError:
-                pass
         return removed
 
-    def sync_ghostty_config(self, color_scheme: str) -> str | None:
-        """Apply macOS 26 Tahoe translucent terminal styling to Ghostty cleanly."""
-        cfg_file = get_xdg_config_home() / "ghostty" / "config"
-        cfg_file.parent.mkdir(parents=True, exist_ok=True)
-        is_dark = color_scheme != "prefer-light"
-        if is_dark:
-            block = (
-                f"{_GHOSTTY_BEGIN}\n"
-                "font-family = SF Mono\n"
-                "font-size = 13\n"
-                "theme = macOS Dark\n"
-                "background = #16181f\n"
-                "foreground = #f2f4f8\n"
-                "background-opacity = 0.88\n"
-                "background-blur = 28\n"
-                "window-padding-x = 14\n"
-                "window-padding-y = 12\n"
-                "window-decoration = auto\n"
-                "macos-titlebar-style = tabs\n"
-                "cursor-style = bar\n"
-                f"{_GHOSTTY_END}\n"
-            )
-        else:
-            block = (
-                f"{_GHOSTTY_BEGIN}\n"
-                "font-family = SF Mono\n"
-                "font-size = 13\n"
-                "theme = macOS Light\n"
-                "background = #f5f7fb\n"
-                "foreground = #16181e\n"
-                "background-opacity = 0.88\n"
-                "background-blur = 28\n"
-                "window-padding-x = 14\n"
-                "window-padding-y = 12\n"
-                "window-decoration = auto\n"
-                "macos-titlebar-style = tabs\n"
-                "cursor-style = bar\n"
-                f"{_GHOSTTY_END}\n"
-            )
-        existing = cfg_file.read_text(encoding="utf-8", errors="ignore") if cfg_file.is_file() else ""
-        if _GHOSTTY_BEGIN in existing and _GHOSTTY_END in existing:
-            pre = existing.split(_GHOSTTY_BEGIN, 1)[0].rstrip()
-            post = existing.split(_GHOSTTY_END, 1)[1].lstrip()
-            parts = [p for p in (pre, block.rstrip(), post) if p]
-            cfg_file.write_text("\n\n".join(parts) + "\n", encoding="utf-8")
-        else:
-            prefix = (existing.rstrip() + "\n\n") if existing.strip() else ""
-            cfg_file.write_text(prefix + block, encoding="utf-8")
-        return str(cfg_file)
+    def sync_ptyxis_and_editor_style(self, color_scheme: str) -> list[str]:
+        """Synchronize native Ptyxis Terminal & GNOME Text Editor Light/Dark settings to match Ubac."""
+        actions: list[str] = []
+        if self._gs.has_schema(SCHEMA_PTYXIS, "interface-style"):
+            val = "dark" if color_scheme == "prefer-dark" else ("light" if color_scheme == "prefer-light" else "system")
+            self._gs.set_string(SCHEMA_PTYXIS, "interface-style", val, strict=False)
+            actions.append(f"Set Ptyxis interface-style to {val}")
+        if self._gs.has_schema(SCHEMA_TEXT_EDITOR, "style-variant"):
+            val = "dark" if color_scheme == "prefer-dark" else ("light" if color_scheme == "prefer-light" else "follow")
+            self._gs.set_string(SCHEMA_TEXT_EDITOR, "style-variant", val, strict=False)
+            actions.append(f"Set Text Editor style-variant to {val}")
+        return actions
 
     def configure_dock(self, is_dark: bool, enable_blur: bool = True) -> None:
         """Configure Niro Dock (and dash-to-dock fallback) with macOS 26 Tahoe proportions and Liquid Glass."""
@@ -303,9 +251,9 @@ class DesktopSkinManager:
         if self._gs.has_schema(SCHEMA_NIRO_DOCK):
             self._safe_set_int(SCHEMA_NIRO_DOCK, "dock-style", 0)
             self._safe_set_int(SCHEMA_NIRO_DOCK, "dock-position", 0)
-            self._safe_set_int(SCHEMA_NIRO_DOCK, "icon-size", 48)
+            self._safe_set_int(SCHEMA_NIRO_DOCK, "icon-size", 46)
             self._safe_set_int(SCHEMA_NIRO_DOCK, "icon-spacing", 3)
-            self._safe_set_int(SCHEMA_NIRO_DOCK, "dock-padding", 10)
+            self._safe_set_int(SCHEMA_NIRO_DOCK, "dock-padding", 7)
             self._safe_set_bool(SCHEMA_NIRO_DOCK, "magnification-enabled", True)
             self._safe_set_double(SCHEMA_NIRO_DOCK, "magnification-scale", 1.36)
             self._safe_set_bool(SCHEMA_NIRO_DOCK, "running-indicators", True)
@@ -320,15 +268,17 @@ class DesktopSkinManager:
             self._safe_set_int(SCHEMA_NIRO_DOCK, "dock-border-radius", 22)
             self._safe_set_bool(SCHEMA_NIRO_DOCK, "dock-blur-enabled", enable_blur)
             self._safe_set_str(SCHEMA_NIRO_DOCK, "dock-background-color", "#1b1d24" if is_dark else "#f4f7fb")
-            self._safe_set_int(SCHEMA_NIRO_DOCK, "dock-opacity", 62 if is_dark else 42)
+            self._safe_set_int(SCHEMA_NIRO_DOCK, "dock-opacity", 52 if is_dark else 36)
             dock_custom_css = (
-                ".dock-bg { border: 1px solid rgba(255, 255, 255, 0.24); "
-                "box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.35); }\n"
-                ".dock-indicator-dot { background-color: rgba(255, 255, 255, 0.85); }"
+                ".dock-bg { border: 1px solid rgba(255, 255, 255, 0.22); "
+                "box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.32); }\n"
+                ".dock-indicator-dot, .dock-icon:checked .dock-indicator-dot { "
+                "width: 4.5px; height: 4.5px; border-radius: 99px; background-color: rgba(255, 255, 255, 0.92); }"
                 if is_dark
-                else ".dock-bg { border: 1px solid rgba(255, 255, 255, 0.72); "
-                "box-shadow: 0 10px 28px rgba(15, 24, 38, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.90); }\n"
-                ".dock-indicator-dot { background-color: rgba(16, 18, 24, 0.72); }"
+                else ".dock-bg { border: 1px solid rgba(255, 255, 255, 0.76); "
+                "box-shadow: 0 10px 28px rgba(15, 24, 38, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.92); }\n"
+                ".dock-indicator-dot, .dock-icon:checked .dock-indicator-dot { "
+                "width: 4.5px; height: 4.5px; border-radius: 99px; background-color: rgba(16, 18, 24, 0.80); }"
             )
             self._safe_set_str(SCHEMA_NIRO_DOCK, "custom-css", dock_custom_css)
 
@@ -409,7 +359,7 @@ class DesktopSkinManager:
         self._safe_set_str(SCHEMA_BMS_APPFOLDER, "pipeline-dark", "pipeline_default")
         self._safe_set_int(SCHEMA_BMS_APPFOLDER, "sigma", 5)
 
-        # Quick Settings / Control Center, Menus, Calendar, OSD popups
+        # Quick Settings / Menus / OSD popups: let MacOs-CC draw its own Liquid Glass Control Center & Notifications
         self._safe_set_bool(SCHEMA_BMS_POPUP, "blur", enable_blur)
         self._safe_set_bool(SCHEMA_BMS_POPUP, "override-background", True)
         self._safe_set_bool(SCHEMA_BMS_POPUP, "preserve-shell-theme", False)
@@ -417,17 +367,17 @@ class DesktopSkinManager:
         self._safe_set_bool(SCHEMA_BMS_POPUP, "pipeline-auto-mode", True)
         self._safe_set_str(SCHEMA_BMS_POPUP, "pipeline-light", "pipeline_default_light")
         self._safe_set_str(SCHEMA_BMS_POPUP, "pipeline-dark", "pipeline_default")
-        for pkey in (
-            "blur-quick-settings",
-            "blur-menus",
-            "blur-calendar",
-            "blur-notifications",
-            "blur-osds",
-            "blur-dialogs",
-            "blur-submenus",
-            "blur-behind-dialogs",
+        for pkey, bval in (
+            ("blur-quick-settings", False),
+            ("blur-menus", enable_blur),
+            ("blur-calendar", enable_blur),
+            ("blur-notifications", False),
+            ("blur-osds", enable_blur),
+            ("blur-dialogs", enable_blur),
+            ("blur-submenus", enable_blur),
+            ("blur-behind-dialogs", enable_blur),
         ):
-            self._safe_set_bool(SCHEMA_BMS_POPUP, pkey, enable_blur)
+            self._safe_set_bool(SCHEMA_BMS_POPUP, pkey, bval)
         self._safe_set_int(SCHEMA_BMS_POPUP, "quick-settings-corner-radius", 28)
         self._safe_set_int(SCHEMA_BMS_POPUP, "menu-corner-radius", 16)
         self._safe_set_int(SCHEMA_BMS_POPUP, "calendar-corner-radius", 24)
@@ -458,7 +408,7 @@ class DesktopSkinManager:
         self._safe_set_str(SCHEMA_MACOS_CC, "clock-time-format", "12h")
         self._safe_set_bool(SCHEMA_MACOS_CC, "notifications-enabled", True)
         self._safe_set_bool(SCHEMA_MACOS_CC, "notifications-glass", enable_blur)
-        # Keep Ubac GTK4/3 traffic lights authoritative so MacOs-CC does not overwrite ~/.config/gtk-4.0/gtk.css
+        # Keep right-side traffic lights (:minimize,maximize,close) authoritative
         self._safe_set_bool(SCHEMA_MACOS_CC, "window-buttons-enabled", False)
         self._safe_set_str(SCHEMA_MACOS_CC, "light-gtk-theme", "Ubac")
         self._safe_set_str(SCHEMA_MACOS_CC, "dark-gtk-theme", "Ubac")
@@ -466,7 +416,14 @@ class DesktopSkinManager:
         self._safe_set_str(SCHEMA_MACOS_CC, "dark-shell-theme", "Ubac")
         self._safe_set_str(SCHEMA_MACOS_CC, "light-icon-theme", "Ubac-Icons-Light")
         self._safe_set_str(SCHEMA_MACOS_CC, "dark-icon-theme", "Ubac-Icons-Dark")
-        self._safe_set_bool(SCHEMA_MACOS_CC_GLASS, "follow-bms", enable_blur)
+        # Enable MacOs-CC real GLSL Liquid Glass shader for Control Center, Spotlight & Notifications,
+        # while Blur my Shell owns #niroDock blur to avoid double-blur.
+        self._safe_set_bool(SCHEMA_MACOS_CC_GLASS, "follow-bms", False)
+        self._safe_set_bool(SCHEMA_MACOS_CC_GLASS, "dock-glass", False)
+        self._safe_set_double(SCHEMA_MACOS_CC_GLASS, "menu-blur", 14.0 if enable_blur else 4.0)
+        self._safe_set_double(SCHEMA_MACOS_CC_GLASS, "menu-tint", 0.08)
+        self._safe_set_double(SCHEMA_MACOS_CC_GLASS, "corner-smoothing", 1.0)
+        self._safe_set_double(SCHEMA_MACOS_CC_GLASS, "glass-displacement-scale", 22.0 if enable_blur else 0.0)
 
         # 2. Kiwi (is not Apple) - harmonious macOS polish without overriding Niro Dock or Ubac GTK
         self._safe_set_bool(SCHEMA_KIWI_MAIN, "hide-activities-button", True)
@@ -516,12 +473,10 @@ class DesktopSkinManager:
         enable_blur: bool = True,
         touch_extensions: bool = True,
     ) -> list[str]:
-        """Apply GTK, Ghostty, Dock, Control Center, Kiwi, Blur, and Window Tiling spacing consistently."""
+        """Apply GTK, Ptyxis/TextEditor, Dock, Control Center, Kiwi, Blur, and Window Tiling consistently."""
         is_dark = color_scheme == "prefer-dark"
         actions = self.sync_user_gtk_config(color_scheme)
-        ghostty_path = self.sync_ghostty_config(color_scheme)
-        if ghostty_path:
-            actions.append(f"Synced Ghostty Tahoe theme at {ghostty_path}")
+        actions.extend(self.sync_ptyxis_and_editor_style(color_scheme))
         if touch_extensions:
             self.configure_dock(is_dark=is_dark, enable_blur=enable_blur)
             self.configure_blur_my_shell(enable_blur=enable_blur)

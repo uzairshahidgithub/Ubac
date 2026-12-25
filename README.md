@@ -19,8 +19,8 @@
 * Writes directly to GNOME GSettings and dconf so native Settings always stays in sync
 * Live preview Typography and Emoji Studio with an all-in-one Ubuntu font compiler for Latin, Urdu (Nastaliq), Arabic, Indic, CJK, and Cyrillic scripts
 * Bundled macOS 26 light and dark wallpapers, folder import, and desktop slideshows
-* Built-in Extensions & Desktop Features tab for MacOs-CC-Gnome Control Center, Niro Dock, Blur My Shell, Kiwi, Clipboard Indicator, System Monitor, SnapTile, and Emoji Copy
-* Core macOS-inspired app defaults for Files (**Mako**), Terminal (**Ghostty**), and Notes (**Beaver Notes**)
+* Built-in Extensions tab for MacOs-CC-Gnome Control Center, Niro Dock, Blur My Shell, Kiwi, Clipboard Indicator, System Monitor, SnapTile, and Emoji Copy
+* Styled native GTK4 GNOME Files (`Nautilus`), Terminal (`Ptyxis`), and `Text Editor` with the macOS 26 Tahoe Light/Dark skin
 * Live Icon Analyzer with API verification popup (`macosicons.com` key or built-in lookup) and frosted macOS 26 Tahoe Light/Dark themes
 * Balanced, Maximum Speed, and Minimal profiles that let you undo individual tweaks anytime
 * About tab showing Mac-style system specs, GitHub update checks, and developer support links
@@ -31,7 +31,7 @@
 * Upgraded Font Library & Picker with live upright Pango typography and emoji specimen previews across world scripts
 * Compiled custom per-language font fallbacks into unified `Ubac Sans`, `Ubac Serif`, and `Ubac Mono` system fonts so browsers and desktop apps stay consistent
 * Updated Extensions with GNOME 50-ready picks: MacOs-CC-Gnome, Niro Dock (with Blur My Shell dock hooks), Kiwi, Clipboard Indicator, official GNOME System Monitor, SnapTile, and Emoji Copy
-* Replaced default Files, Terminal, and Notes entries with Mako, Ghostty, and Beaver Notes styled for Tahoe Light and Dark
+* Styled native GTK4 GNOME Files, Terminal (Ptyxis), and Text Editor with frosted macOS 26 Tahoe Light/Dark visuals without third-party Electron replacements
 * Added Live Icon Analyzer (`Analyze & Match Icons`) gated behind a dedicated API verification popup and Polkit authentication for system-wide font and app changes
 * Added the About tab with Mac-style hardware specs, GitHub update checking, and developer support links
 * Eliminated embedded web views and localhost ports so Ubac launches strictly as a native GNOME desktop app

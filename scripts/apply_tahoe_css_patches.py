@@ -4,7 +4,7 @@
 - `assets/themes/Ubac/gtk-3.0/{gtk.css,gtk-dark.css}`
 - `assets/themes/Ubac/gnome-shell/gnome-shell.css`
 - `assets/extensions/blur-my-shell@aunetx/stylesheet.css`
-- `assets/extensions/ubuntu-dock@ubuntu.com/stylesheet.css`
+- `assets/extensions/dock@niro.local/stylesheet.css`
 """
 
 from __future__ import annotations
@@ -22,12 +22,21 @@ GTK_BEGIN = "/* UBAC-TAHOE-LIQUID-GLASS-BEGIN */"
 GTK_END = "/* UBAC-TAHOE-LIQUID-GLASS-END */"
 SHELL_BEGIN = "/* UBAC-TAHOE-SHELL-BEGIN */"
 SHELL_END = "/* UBAC-TAHOE-SHELL-END */"
-DOCK_BEGIN = "/* UBAC-TAHOE-DOCK-BEGIN */"
-DOCK_END = "/* UBAC-TAHOE-DOCK-END */"
+DOCK_BEGIN = "/* >>> UBAC-TAHOE-DOCK-BEGIN */"
+DOCK_END = "/* <<< UBAC-TAHOE-DOCK-END */"
+APPS_BEGIN = "/* >>> UBAC-TAHOE-CORE-APPS-BEGIN */"
+APPS_END = "/* <<< UBAC-TAHOE-CORE-APPS-END */"
 
 
 def _replace_or_append_block(path: Path, begin: str, end: str, body: str) -> None:
     txt = path.read_text(encoding="utf-8", errors="ignore")
+    # Clean older un-arrowed dock markers if present
+    txt = re.sub(
+        r"/\* UBAC-TAHOE-DOCK-BEGIN \*/.*?/\* UBAC-TAHOE-DOCK-END \*/\s*",
+        "",
+        txt,
+        flags=re.DOTALL,
+    )
     pattern = re.compile(re.escape(begin) + r".*?" + re.escape(end), re.DOTALL)
     block = f"{begin}\n{body.strip()}\n{end}\n"
     if pattern.search(txt):
@@ -43,25 +52,34 @@ _GTK4_TAHOE_LIGHT = r"""
 :root {
   --window-bg-color: #f4f7fc;
   --window-fg-color: #161b24;
-  --view-bg-color: #ffffff;
+  --view-bg-color: #f4f7fc;
   --view-fg-color: #161b24;
-  --headerbar-bg-color: rgba(249, 251, 255, 0.84);
+  --headerbar-bg-color: transparent;
   --headerbar-fg-color: #161b24;
-  --sidebar-bg-color: rgba(255, 255, 255, 0.72);
+  --headerbar-backdrop-color: transparent;
+  --headerbar-shade-color: transparent;
+  --sidebar-bg-color: rgba(255, 255, 255, 0.80);
   --sidebar-fg-color: #161b24;
-  --sidebar-backdrop-color: rgba(246, 248, 252, 0.78);
+  --sidebar-backdrop-color: rgba(246, 248, 252, 0.82);
   --secondary-sidebar-bg-color: #ffffff;
-  --card-bg-color: rgba(255, 255, 255, 0.84);
-  --popover-bg-color: rgba(252, 253, 255, 0.92);
-  --window-radius: 18px;
+  --card-bg-color: #ffffff;
+  --popover-bg-color: rgba(252, 253, 255, 0.94);
+  --window-radius: 22px;
 }
+
+@define-color window_bg_color #f4f7fc;
+@define-color view_bg_color #f4f7fc;
+@define-color card_bg_color #ffffff;
+@define-color headerbar_bg_color transparent;
+@define-color headerbar_border_color transparent;
 
 window.csd,
 window.background.csd {
-  border-radius: var(--window-radius, 18px);
-  box-shadow: 0 18px 46px rgba(15, 23, 42, 0.18),
-              0 0 0 1px rgba(15, 23, 42, 0.10),
-              inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  border-radius: var(--window-radius, 22px);
+  background-color: #f4f7fc;
+  box-shadow: 0 20px 52px rgba(15, 23, 42, 0.16),
+              0 0 0 1px rgba(15, 23, 42, 0.09),
+              inset 0 1px 0 rgba(255, 255, 255, 0.94);
 }
 
 window.csd.maximized,
@@ -76,62 +94,108 @@ window.csd.tiled-top,
 window.csd.tiled-bottom,
 window.csd.tiled-left,
 window.csd.tiled-right {
-  --window-radius: 16px;
-  border-radius: 16px;
+  --window-radius: 18px;
+  border-radius: 18px;
 }
 
-/* Floating frosted Tahoe sidebar container inside windows */
-window.background.csd list.navigation-sidebar,
-window.background.csd .sidebar-pane scrolledwindow > viewport > list,
-window.background.csd overlay-split-view > widget > toolbarview,
+/* Seamless headerbar without hard bar split over right pane */
+headerbar,
+window.background.csd headerbar,
+window.background.csd > contents > headerbar,
+overlay-split-view > widget > toolbarview > .top-bar,
+toolbarview > .top-bar,
+toolbarview > .top-bar > headerbar,
+adw-toolbar-view > .top-bar,
+.top-bar.raised {
+  background-image: none;
+  background-color: transparent;
+  border-bottom: none;
+  box-shadow: none;
+}
+
+window.background > contents > toastoverlay > leaflet > box + separator,
+.titlebar:not(headerbar) > separator,
+overlay-split-view > separator {
+  background-color: transparent;
+  background-image: none;
+}
+
+/* Floating Tahoe frosted sidebar card */
+overlay-split-view > widget.sidebar-pane,
+.sidebar-pane,
+.sidebar-pane > toolbarview,
 window.background.csd leaflet > box > scrolledwindow > viewport > list.navigation-sidebar {
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.84) 0%, rgba(242, 246, 252, 0.74) 100%);
-  border-radius: 14px;
-  margin: 6px 6px 8px 8px;
-  padding: 4px 0;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, rgba(244, 247, 253, 0.80) 100%);
+  border-radius: 16px;
+  margin: 8px 4px 8px 8px;
   border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 4px 16px rgba(15, 23, 42, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 4px 18px rgba(15, 23, 42, 0.06);
+}
+
+.sidebar-pane > toolbarview,
+.sidebar-pane > toolbarview > .top-bar,
+.sidebar-pane list.navigation-sidebar,
+.sidebar-pane scrolledwindow {
+  margin: 0;
+  background-image: none;
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+list.navigation-sidebar {
+  background-color: transparent;
+  background-image: none;
+  padding: 4px 0;
 }
 
 list.navigation-sidebar > row {
-  border-radius: 10px;
-  margin: 1px 6px;
+  border-radius: 9px;
+  margin: 1px 7px;
+  min-height: 32px;
 }
 
 list.navigation-sidebar > row:selected {
-  background-image: linear-gradient(180deg, color-mix(in srgb, #ffffff 14%, @accent_bg_color), @accent_bg_color);
+  background-image: linear-gradient(180deg, color-mix(in srgb, #ffffff 12%, @accent_bg_color), @accent_bg_color);
   color: #ffffff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 2px 6px alpha(@accent_bg_color, 0.25);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 2px 6px alpha(@accent_bg_color, 0.24);
 }
 
-/* Frosted Liquid Glass headerbar, linked clusters, and buttons */
-headerbar {
-  background-image: linear-gradient(180deg, rgba(253, 254, 255, 0.88) 0%, rgba(240, 244, 250, 0.78) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+/* Grouped boxed lists */
+list.boxed-list {
+  border-radius: 12px;
+  background-color: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 }
 
+list.boxed-list > row {
+  background-color: transparent;
+}
+
+/* Liquid Glass headerbar capsules and pill buttons */
 headerbar button:not(.suggested-action):not(.destructive-action):not(.close):not(.maximize):not(.minimize),
 button.pill:not(.suggested-action):not(.destructive-action),
 .toolbar button:not(.suggested-action):not(.destructive-action) {
   border-radius: 999px;
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(238, 242, 248, 0.76) 100%);
-  border: 1px solid rgba(15, 23, 42, 0.11);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 3px rgba(15, 23, 42, 0.06);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(242, 245, 251, 0.80) 100%);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 1px 4px rgba(15, 23, 42, 0.06);
   color: #161b24;
 }
 
 headerbar button:not(.suggested-action):not(.destructive-action):not(.close):not(.maximize):not(.minimize):hover,
 button.pill:not(.suggested-action):not(.destructive-action):hover {
-  background-image: linear-gradient(180deg, #ffffff 0%, rgba(232, 238, 248, 0.92) 100%);
-  border-color: rgba(15, 23, 42, 0.18);
+  background-image: linear-gradient(180deg, #ffffff 0%, rgba(235, 240, 249, 0.94) 100%);
+  border-color: rgba(15, 23, 42, 0.16);
 }
 
 headerbar .linked {
   border-radius: 999px;
   padding: 2px;
-  background-color: rgba(255, 255, 255, 0.56);
+  background-color: rgba(255, 255, 255, 0.68);
   border: 1px solid rgba(15, 23, 42, 0.10);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 1px 4px rgba(15, 23, 42, 0.05);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 2px 6px rgba(15, 23, 42, 0.05);
 }
 
 headerbar .linked > button {
@@ -144,46 +208,64 @@ headerbar .linked > button {
 
 headerbar .linked > button:checked,
 headerbar .linked > button:hover {
-  background-color: rgba(255, 255, 255, 0.86);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 2px rgba(15, 23, 42, 0.07);
+  background-color: rgba(255, 255, 255, 0.92);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 1px 3px rgba(15, 23, 42, 0.07);
 }
 
 button.suggested-action {
-  background-image: linear-gradient(180deg, color-mix(in srgb, #ffffff 16%, @accent_bg_color), @accent_bg_color);
+  border-radius: 999px;
+  background-image: linear-gradient(180deg, color-mix(in srgb, #ffffff 14%, @accent_bg_color), @accent_bg_color);
   border: 1px solid rgba(255, 255, 255, 0.28);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 3px 10px alpha(@accent_bg_color, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 3px 10px alpha(@accent_bg_color, 0.26);
 }
 
 popover > contents {
-  border-radius: 14px;
-  background-color: rgba(252, 253, 255, 0.94);
-  border: 1px solid rgba(15, 23, 42, 0.10);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94), 0 12px 32px rgba(15, 23, 42, 0.16);
+  border-radius: 16px;
+  background-color: rgba(252, 253, 255, 0.95);
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 14px 36px rgba(15, 23, 42, 0.16);
 }
 """
 
 _GTK4_TAHOE_DARK = r"""
 :root {
-  --window-bg-color: #1f222a;
-  --window-fg-color: #edf1f8;
-  --view-bg-color: #191c23;
-  --view-fg-color: #edf1f8;
-  --headerbar-bg-color: rgba(34, 37, 45, 0.84);
-  --headerbar-fg-color: #f3f6fc;
-  --sidebar-bg-color: rgba(36, 39, 48, 0.82);
-  --sidebar-fg-color: #edf1f8;
-  --sidebar-backdrop-color: rgba(30, 33, 40, 0.82);
-  --secondary-sidebar-bg-color: #191c23;
-  --card-bg-color: rgba(42, 46, 56, 0.72);
-  --popover-bg-color: rgba(34, 37, 46, 0.92);
-  --window-radius: 18px;
+  --window-bg-color: #1c1d21;
+  --window-fg-color: #f2f4f8;
+  --view-bg-color: #1c1d21;
+  --view-fg-color: #f2f4f8;
+  --headerbar-bg-color: transparent;
+  --headerbar-fg-color: #f5f7fb;
+  --headerbar-backdrop-color: transparent;
+  --headerbar-shade-color: transparent;
+  --sidebar-bg-color: rgba(42, 44, 52, 0.86);
+  --sidebar-fg-color: #f2f4f8;
+  --sidebar-backdrop-color: rgba(34, 36, 42, 0.86);
+  --secondary-sidebar-bg-color: #191a1e;
+  --card-bg-color: #26282e;
+  --popover-bg-color: rgba(34, 36, 44, 0.94);
+  --window-radius: 22px;
+}
+
+@define-color window_bg_color #1c1d21;
+@define-color view_bg_color #1c1d21;
+@define-color card_bg_color #26282e;
+@define-color headerbar_bg_color transparent;
+@define-color headerbar_border_color transparent;
+@define-color dialog_bg_color #22242a;
+@define-color popover_bg_color rgba(34, 36, 44, 0.94);
+
+window.csd,
+window.background.csd,
+.background,
+.background.view {
+  background-color: #1c1d21;
 }
 
 window.csd,
 window.background.csd {
-  border-radius: var(--window-radius, 18px);
-  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.45),
-              0 0 0 1px rgba(255, 255, 255, 0.10),
+  border-radius: var(--window-radius, 22px);
+  box-shadow: 0 22px 58px rgba(0, 0, 0, 0.56),
+              0 0 0 1px rgba(255, 255, 255, 0.11),
               inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
@@ -199,53 +281,104 @@ window.csd.tiled-top,
 window.csd.tiled-bottom,
 window.csd.tiled-left,
 window.csd.tiled-right {
-  --window-radius: 16px;
-  border-radius: 16px;
+  --window-radius: 18px;
+  border-radius: 18px;
 }
 
-/* Floating frosted Tahoe sidebar container inside dark windows */
-window.background.csd list.navigation-sidebar,
-window.background.csd .sidebar-pane scrolledwindow > viewport > list,
-window.background.csd overlay-split-view > widget > toolbarview,
+/* Seamless headerbar without horizontal divider cutting across detail pane */
+headerbar,
+window.background.csd headerbar,
+window.background.csd > contents > headerbar,
+window.background.csd > dialog-host > widget > widget > box > leaflet > headerbar.titlebar.tweak-titlebar-right,
+window.background.csd > contents > leaflet.unfolded > box > stack > widget > box > widget > headerbar,
+overlay-split-view > widget > toolbarview > .top-bar,
+toolbarview > .top-bar,
+toolbarview > .top-bar > headerbar,
+adw-toolbar-view > .top-bar,
+.top-bar.raised {
+  background-image: none;
+  background-color: transparent;
+  border-bottom: none;
+  box-shadow: none;
+}
+
+window.background > contents > toastoverlay > leaflet > box + separator,
+.titlebar:not(headerbar) > separator,
+overlay-split-view > separator {
+  background-color: transparent;
+  background-image: none;
+}
+
+/* Floating frosted Tahoe 26 sidebar card */
+overlay-split-view > widget.sidebar-pane,
+.sidebar-pane,
+.sidebar-pane > toolbarview,
+window.background.csd > dialog-host > widget > widget > box > leaflet list.navigation-sidebar,
 window.background.csd leaflet > box > scrolledwindow > viewport > list.navigation-sidebar {
-  background-image: linear-gradient(180deg, rgba(44, 48, 58, 0.84) 0%, rgba(30, 33, 41, 0.78) 100%);
-  border-radius: 14px;
-  margin: 6px 6px 8px 8px;
+  background-image: linear-gradient(180deg, rgba(45, 48, 56, 0.92) 0%, rgba(33, 35, 42, 0.86) 100%);
+  border-radius: 16px;
+  margin: 8px 4px 8px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13), 0 8px 24px rgba(0, 0, 0, 0.34);
+}
+
+.sidebar-pane > toolbarview,
+.sidebar-pane > toolbarview > .top-bar,
+.sidebar-pane list.navigation-sidebar,
+.sidebar-pane scrolledwindow {
+  margin: 0;
+  background-image: none;
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+list.navigation-sidebar {
+  background-color: transparent;
+  background-image: none;
   padding: 4px 0;
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 18px rgba(0, 0, 0, 0.28);
 }
 
 list.navigation-sidebar > row {
-  border-radius: 10px;
-  margin: 1px 6px;
+  border-radius: 9px;
+  margin: 1px 7px;
+  min-height: 32px;
 }
 
 list.navigation-sidebar > row:selected {
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.12) 100%);
+  background-image: linear-gradient(180deg, #1b88ff 0%, #0a78f0 100%);
   color: #ffffff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 8px rgba(0, 0, 0, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 2px 8px rgba(10, 120, 240, 0.30);
 }
 
-headerbar {
-  background-image: linear-gradient(180deg, rgba(42, 46, 56, 0.88) 0%, rgba(30, 33, 41, 0.80) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+/* Grouped boxed lists matching macOS Tahoe 26 Settings rows */
+list.boxed-list {
+  border-radius: 12px;
+  background-color: #26282e;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
+list.boxed-list > row {
+  background-color: transparent;
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+}
+
+/* Liquid Glass headerbar capsules and pill action buttons */
 headerbar button:not(.suggested-action):not(.destructive-action):not(.close):not(.maximize):not(.minimize),
 button.pill:not(.suggested-action):not(.destructive-action),
 .toolbar button:not(.suggested-action):not(.destructive-action) {
   border-radius: 999px;
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.07) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.06) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 6px rgba(0, 0, 0, 0.22);
-  color: #f3f6fc;
+  color: #f4f6fb;
 }
 
 headerbar button:not(.suggested-action):not(.destructive-action):not(.close):not(.maximize):not(.minimize):hover,
 button.pill:not(.suggested-action):not(.destructive-action):hover {
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.12) 100%);
-  border-color: rgba(255, 255, 255, 0.24);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.19) 0%, rgba(255, 255, 255, 0.10) 100%);
+  border-color: rgba(255, 255, 255, 0.22);
 }
 
 headerbar .linked {
@@ -253,7 +386,7 @@ headerbar .linked {
   padding: 2px;
   background-color: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.20);
 }
 
 headerbar .linked > button {
@@ -270,24 +403,40 @@ headerbar .linked > button:hover {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
+/* Native macOS Tahoe dark row/dialog action buttons ("Update Tonight" / "Update Now") */
+button.text-button:not(.flat):not(.suggested-action):not(.destructive-action):not(.close):not(.maximize):not(.minimize):not(.ubac-mode-card):not(.ubac-wallpaper-quick-tile):not(.ubac-swatch-btn):not(.ubac-glass-btn):not(.ubac-star-border-btn) {
+  border-radius: 9px;
+  background-image: none;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  color: #f4f6fb;
+}
+
+button.text-button:not(.flat):not(.suggested-action):not(.destructive-action):not(.close):not(.maximize):not(.minimize):not(.ubac-mode-card):not(.ubac-wallpaper-quick-tile):not(.ubac-swatch-btn):not(.ubac-glass-btn):not(.ubac-star-border-btn):hover {
+  background-color: rgba(255, 255, 255, 0.18);
+}
+
 button.suggested-action {
+  border-radius: 999px;
   background-image: linear-gradient(180deg, color-mix(in srgb, #ffffff 14%, @accent_bg_color), @accent_bg_color);
   border: 1px solid rgba(255, 255, 255, 0.24);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 3px 12px alpha(@accent_bg_color, 0.36);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 3px 12px alpha(@accent_bg_color, 0.34);
 }
 
 popover > contents {
-  border-radius: 14px;
-  background-color: rgba(34, 37, 46, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 14px 36px rgba(0, 0, 0, 0.42);
+  border-radius: 16px;
+  background-color: rgba(34, 36, 44, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13), 0 16px 40px rgba(0, 0, 0, 0.46);
 }
 """
 
 _GTK3_TAHOE_EXTRA_DARK = r"""
 window.background.csd,
 decoration {
-  border-radius: 18px;
+  border-radius: 22px;
+  background-color: #1c1d21;
 }
 
 headerbar button:not(.suggested-action):not(.destructive-action):not(.titlebutton),
@@ -298,7 +447,8 @@ button.suggested-action {
 popover.background,
 menu,
 .context-menu {
-  border-radius: 14px;
+  border-radius: 16px;
+  background-color: rgba(34, 36, 44, 0.94);
 }
 """
 
@@ -310,7 +460,7 @@ _SHELL_TAHOE_BLOCK = r"""
   background-color: transparent !important;
   box-shadow: none !important;
   border: none !important;
-  height: 28px !important;
+  height: 26px !important;
   font-size: 13px !important;
   font-weight: 500 !important;
 }
@@ -415,10 +565,10 @@ _SHELL_TAHOE_BLOCK = r"""
 }
 
 .app-folder-dialog {
-  background-color: rgba(34, 37, 46, 0.36);
+  background-color: rgba(30, 32, 40, 0.38);
   border-radius: 28px !important;
   border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 20px 52px rgba(0, 0, 0, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 20px 52px rgba(0, 0, 0, 0.34);
 }
 
 /* 4. Control Center (Quick Settings), Popups & Liquid Glass Buttons */
@@ -447,7 +597,7 @@ _SHELL_TAHOE_BLOCK = r"""
 
 /* 5. Parallel Tiled Previews & Window Spread / Minimized Captions */
 .tile-preview {
-  border-radius: 20px !important;
+  border-radius: 22px !important;
   background-color: st-transparentize(-st-accent-color, 0.80) !important;
   border: 1.5px solid st-transparentize(-st-accent-color, 0.20) !important;
 }
@@ -467,10 +617,10 @@ _BMS_TAHOE_ADDITION = r"""
 #dash.light-dash .dash-background,
 .light-dash .multimonitor-dock .dash-background,
 .multimonitor-dock.light-dash .dash-background {
-    background: rgba(255, 255, 255, 0.20) !important;
-    background-color: rgba(255, 255, 255, 0.20) !important;
-    border: 1px solid rgba(255, 255, 255, 0.56) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 10px 30px rgba(0, 0, 0, 0.14) !important;
+    background: rgba(255, 255, 255, 0.22) !important;
+    background-color: rgba(255, 255, 255, 0.22) !important;
+    border: 1px solid rgba(255, 255, 255, 0.62) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 10px 30px rgba(0, 0, 0, 0.14) !important;
     border-radius: 22px !important;
 }
 
@@ -495,31 +645,31 @@ _BMS_TAHOE_ADDITION = r"""
 #dash.dark-dash .dash-background,
 .dark-dash .multimonitor-dock .dash-background,
 .multimonitor-dock.dark-dash .dash-background {
-    background: rgba(22, 24, 32, 0.40) !important;
-    background-color: rgba(22, 24, 32, 0.40) !important;
-    border: 1px solid rgba(255, 255, 255, 0.18) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 12px 32px rgba(0, 0, 0, 0.38) !important;
+    background: rgba(24, 26, 34, 0.44) !important;
+    background-color: rgba(24, 26, 34, 0.44) !important;
+    border: 1px solid rgba(255, 255, 255, 0.20) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 34px rgba(0, 0, 0, 0.40) !important;
     border-radius: 22px !important;
 }
 
 .dark-dash .dash-separator,
 #dash.dark-dash .dash-separator,
 .multimonitor-dock.dark-dash .dash-separator {
-    background-color: rgba(255, 255, 255, 0.22) !important;
+    background-color: rgba(255, 255, 255, 0.24) !important;
 }
 
 /* App Folder Light & Dark Blur + Text Color Clarity */
 .app-folder-dialog.appfolder-dialogs-light {
     color: rgba(15, 20, 30, 0.94) !important;
-    background-color: rgba(255, 255, 255, 0.34) !important;
-    border: 1px solid rgba(255, 255, 255, 0.64) !important;
+    background-color: rgba(255, 255, 255, 0.36) !important;
+    border: 1px solid rgba(255, 255, 255, 0.66) !important;
     border-radius: 28px !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 18px 48px rgba(0, 0, 0, 0.16) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.80), 0 18px 48px rgba(0, 0, 0, 0.16) !important;
 }
 
 .app-folder-dialog.appfolder-dialogs-dark {
     color: rgba(255, 255, 255, 0.94) !important;
-    background-color: rgba(26, 28, 36, 0.42) !important;
+    background-color: rgba(24, 26, 34, 0.44) !important;
     border: 1px solid rgba(255, 255, 255, 0.18) !important;
     border-radius: 28px !important;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 20px 52px rgba(0, 0, 0, 0.42) !important;
@@ -532,9 +682,9 @@ _BMS_TAHOE_ADDITION = r"""
 .bms-popup-background-light .message,
 .bms-popup-surface-light .popup-menu-content,
 .bms-popup-surface-light .quick-settings {
-    background: rgba(255, 255, 255, 0.34) !important;
-    border: 1px solid rgba(255, 255, 255, 0.60) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 16px 40px rgba(0, 0, 0, 0.14) !important;
+    background: rgba(255, 255, 255, 0.36) !important;
+    border: 1px solid rgba(255, 255, 255, 0.62) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.80), 0 16px 40px rgba(0, 0, 0, 0.14) !important;
     color: rgba(15, 20, 30, 0.92) !important;
 }
 
@@ -542,7 +692,7 @@ _BMS_TAHOE_ADDITION = r"""
 .bms-popup-background-light .quick-toggle-has-menu .quick-toggle-menu-button,
 .bms-popup-background-light .icon-button,
 .bms-popup-background-light .button {
-    background-color: rgba(255, 255, 255, 0.46) !important;
+    background-color: rgba(255, 255, 255, 0.48) !important;
     border: 1px solid rgba(255, 255, 255, 0.64) !important;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2px 6px rgba(15, 23, 42, 0.06) !important;
     color: rgba(15, 20, 30, 0.92) !important;
@@ -560,9 +710,9 @@ _BMS_TAHOE_ADDITION = r"""
 .bms-popup-background-dark .message,
 .bms-popup-surface-dark .popup-menu-content,
 .bms-popup-surface-dark .quick-settings {
-    background: rgba(26, 28, 36, 0.44) !important;
+    background: rgba(24, 26, 34, 0.46) !important;
     border: 1px solid rgba(255, 255, 255, 0.16) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 18px 44px rgba(0, 0, 0, 0.42) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 18px 44px rgba(0, 0, 0, 0.44) !important;
     color: rgba(248, 250, 255, 0.94) !important;
 }
 
@@ -610,12 +760,6 @@ _UBUNTU_DOCK_TAHOE = r"""
 }
 """
 
-
-DOCK_BEGIN = "/* >>> UBAC-TAHOE-DOCK-BEGIN */"
-DOCK_END = "/* <<< UBAC-TAHOE-DOCK-END */"
-APPS_BEGIN = "/* >>> UBAC-TAHOE-CORE-APPS-BEGIN */"
-APPS_END = "/* <<< UBAC-TAHOE-CORE-APPS-END */"
-
 _NIRO_DOCK_TAHOE = r"""
 #niroDock {
   margin-bottom: 8px;
@@ -624,97 +768,133 @@ _NIRO_DOCK_TAHOE = r"""
 .dock-bg {
   border-radius: 22px;
   border: 1px solid rgba(255, 255, 255, 0.24);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 12px 32px rgba(0, 0, 0, 0.30);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 12px 32px rgba(0, 0, 0, 0.32);
 }
 
 .dock-separator {
+  width: 1px;
+  height: 30px;
   background-color: rgba(255, 255, 255, 0.26);
   margin: 0 5px;
 }
 
-.dock-indicator-dot {
-  width: 4px;
-  height: 4px;
-  border-radius: 99px;
+.dock-indicator-dot,
+.dock-icon:checked .dock-indicator-dot {
+  width: 4.5px !important;
+  height: 4.5px !important;
+  border-radius: 99px !important;
+  background-color: rgba(255, 255, 255, 0.92) !important;
+}
+
+.dock-notification-badge {
+  background-color: #ff3b30 !important;
+}
+
+.dock-preview-focused {
+  border: 2px solid #0a84ff !important;
 }
 """
 
 _CORE_APPS_TAHOE_LIGHT = r"""
-/* Mako File Manager (org.gnome.Nautilus.Devel) Finder-grade Split & Miller Columns */
-window.nautilus-window.csd,
-window.nautilus-window .sidebar-pane,
-window.nautilus-window splitview > .sidebar-pane {
-  border-radius: 18px;
+/* Native GNOME Files (Finder Tahoe Light) */
+window.nautilus-window.csd {
+  border-radius: 22px;
+  background-color: #f4f7fc;
 }
 
 window.nautilus-window .navigation-sidebar,
-window.nautilus-window columnview,
-window.nautilus-window .miller-columns {
+window.nautilus-window placessidebar,
+window.nautilus-window placessidebar > viewport > list {
+  background-color: transparent;
+  background-image: none;
+}
+
+window.nautilus-window .nautilus-path-bar,
+window.nautilus-window .path-bar-box {
+  border-radius: 999px;
   background-color: rgba(255, 255, 255, 0.78);
-  border-radius: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
 
 window.nautilus-window .floating-bar {
-  background-color: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(15, 23, 42, 0.10);
+  background-color: rgba(255, 255, 255, 0.90);
+  border: 1px solid rgba(15, 23, 42, 0.09);
   border-radius: 999px;
   padding: 4px 12px;
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10);
 }
 
-/* Ghostty Terminal (com.mitchellh.ghostty) Liquid Glass Tab Bar & Window */
-window.ghostty-window.csd,
-window.ghostty-window headerbar {
-  background-color: rgba(246, 248, 252, 0.84);
-  border-radius: 18px;
+/* Native GNOME Ptyxis Terminal (Tahoe Light) */
+window.ptyxis-window.csd {
+  border-radius: 22px;
 }
 
-window.ghostty-window tabbar .tab {
+window.ptyxis-window tabbar .tab {
   border-radius: 999px;
   margin: 3px 2px;
+}
+
+/* Native GNOME Text Editor / Notes (Tahoe Light) */
+window.org-gnome-TextEditor.csd,
+window.text-editor.csd {
+  border-radius: 22px;
+  background-color: #ffffff;
 }
 """
 
 _CORE_APPS_TAHOE_DARK = r"""
-/* Mako File Manager (org.gnome.Nautilus.Devel) Finder-grade Split & Miller Columns */
-window.nautilus-window.csd,
-window.nautilus-window .sidebar-pane,
-window.nautilus-window splitview > .sidebar-pane {
-  border-radius: 18px;
+/* Native GNOME Files (Finder Tahoe Dark matching screenshot) */
+window.nautilus-window.csd {
+  border-radius: 22px;
+  background-color: #1c1d21;
 }
 
 window.nautilus-window .navigation-sidebar,
-window.nautilus-window columnview,
-window.nautilus-window .miller-columns {
-  background-color: rgba(28, 30, 38, 0.72);
-  border-radius: 14px;
+window.nautilus-window placessidebar,
+window.nautilus-window placessidebar > viewport > list {
+  background-color: transparent;
+  background-image: none;
+}
+
+window.nautilus-window .nautilus-path-bar,
+window.nautilus-window .path-bar-box {
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
 }
 
 window.nautilus-window .floating-bar {
-  background-color: rgba(34, 37, 46, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background-color: rgba(34, 36, 44, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 999px;
   padding: 4px 12px;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.36);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36);
 }
 
-/* Ghostty Terminal (com.mitchellh.ghostty) Liquid Glass Tab Bar & Window */
-window.ghostty-window.csd,
-window.ghostty-window headerbar {
-  background-color: rgba(24, 26, 34, 0.84);
-  border-radius: 18px;
+/* Native GNOME Ptyxis Terminal (Tahoe Dark) */
+window.ptyxis-window.csd {
+  border-radius: 22px;
+  background-color: #16181e;
 }
 
-window.ghostty-window tabbar .tab {
+window.ptyxis-window tabbar .tab {
   border-radius: 999px;
   margin: 3px 2px;
+}
+
+/* Native GNOME Text Editor / Notes (Tahoe Dark) */
+window.org-gnome-TextEditor.csd,
+window.text-editor.csd {
+  border-radius: 22px;
+  background-color: #1c1d21;
 }
 """
 
 
 def _build_light_gtk3_css(dark_gtk3_path: Path, light_gtk3_path: Path) -> None:
     raw = dark_gtk3_path.read_text(encoding="utf-8", errors="ignore")
-    # Convert base dark surface tokens cleanly into macOS Light Mode surface tokens
     replacements = [
         ("#333333", "#f4f7fc"),
         ("#242424", "#ffffff"),
@@ -725,7 +905,7 @@ def _build_light_gtk3_css(dark_gtk3_path: Path, light_gtk3_path: Path) -> None:
         ("#3c3c3c", "#e7ecf4"),
         ("#dedede", "#161b24"),
         ("#dadada", "#161b24"),
-        ("rgba(51, 51, 51, 0.96)", "rgba(255, 255, 255, 0.86)"),
+        ("rgba(51, 51, 51, 0.96)", "rgba(255, 255, 255, 0.88)"),
         ("rgba(222, 222, 222, 0.35)", "rgba(22, 27, 36, 0.42)"),
     ]
     light_txt = raw
@@ -739,15 +919,15 @@ def _build_light_gtk3_css(dark_gtk3_path: Path, light_gtk3_path: Path) -> None:
         """
 window.background.csd,
 decoration {
-  border-radius: 18px;
-  box-shadow: 0 16px 42px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.08);
+  border-radius: 22px;
+  box-shadow: 0 18px 46px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.08);
 }
 
 list.navigation-sidebar,
 window.background.csd > leaflet > box > scrolledwindow > viewport > list.navigation-sidebar {
-  background-color: rgba(255, 255, 255, 0.82);
-  border-radius: 14px;
-  margin: 6px;
+  background-color: rgba(255, 255, 255, 0.84);
+  border-radius: 16px;
+  margin: 8px;
   border: 1px solid rgba(15, 23, 42, 0.08);
 }
 
@@ -759,25 +939,22 @@ button.suggested-action {
 popover.background,
 menu,
 .context-menu {
-  border-radius: 14px;
+  border-radius: 16px;
   background-color: rgba(252, 253, 255, 0.95);
   color: #161b24;
-  border: 1px solid rgba(15, 23, 42, 0.10);
+  border: 1px solid rgba(15, 23, 42, 0.09);
 }
 """,
     )
 
 
 def apply_all() -> None:
-    # 1. GTK 4.0 Light + Dark
     gtk4_light = THEME_ROOT / "gtk-4.0" / "gtk.css"
     gtk4_dark = THEME_ROOT / "gtk-4.0" / "gtk-dark.css"
     backup_light = BACKUP_GTK4 / "gtk-Light.css"
     if backup_light.is_file():
         shutil.copy2(backup_light, gtk4_light)
     if gtk4_light.is_file():
-        import re
-
         txt4 = gtk4_light.read_text(encoding="utf-8", errors="ignore")
         txt4_fixed = re.sub(
             r"color-mix\(([^)]*?%\s+)(#[0-9A-Fa-f]{3,8})\)",
@@ -791,23 +968,19 @@ def apply_all() -> None:
     _replace_or_append_block(gtk4_dark, GTK_BEGIN, GTK_END, _GTK4_TAHOE_DARK)
     _replace_or_append_block(gtk4_dark, APPS_BEGIN, APPS_END, _CORE_APPS_TAHOE_DARK)
 
-    # 2. GTK 3.0 Light + Dark
     gtk3_light = THEME_ROOT / "gtk-3.0" / "gtk.css"
     gtk3_dark = THEME_ROOT / "gtk-3.0" / "gtk-dark.css"
     if gtk3_dark.is_file():
         _replace_or_append_block(gtk3_dark, GTK_BEGIN, GTK_END, _GTK3_TAHOE_EXTRA_DARK)
         _build_light_gtk3_css(gtk3_dark, gtk3_light)
 
-    # 3. GNOME Shell Theme
     shell_css = THEME_ROOT / "gnome-shell" / "gnome-shell.css"
     if shell_css.is_file():
         _replace_or_append_block(shell_css, SHELL_BEGIN, SHELL_END, _SHELL_TAHOE_BLOCK)
 
-    # 4. Blur my Shell Stylesheet (fix typo line 3882 + Tahoe Light/Dark glass)
     bms_css = EXT_ROOT / "blur-my-shell@aunetx" / "stylesheet.css"
     if bms_css.is_file():
         txt = bms_css.read_text(encoding="utf-8", errors="ignore")
-        # Fix upstream selector typo inside appfolder-dialogs-light block
         txt = txt.replace(
             ".appfolder-dialogs-dark .edit-folder-button:focus,\n"
             ".appfolder-dialogs-dark .icon-button:focus,\n"
@@ -821,7 +994,6 @@ def apply_all() -> None:
         bms_css.write_text(txt, encoding="utf-8")
         _replace_or_append_block(bms_css, SHELL_BEGIN, SHELL_END, _BMS_TAHOE_ADDITION)
 
-    # 5. Niro Dock & Fallback Ubuntu Dock Stylesheet
     niro_dock_css = EXT_ROOT / "dock@niro.local" / "stylesheet.css"
     if niro_dock_css.is_file():
         _replace_or_append_block(niro_dock_css, DOCK_BEGIN, DOCK_END, _NIRO_DOCK_TAHOE)
