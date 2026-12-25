@@ -1,5 +1,13 @@
 ubac-gui usr/share/ubac
 assets usr/share/ubac
+assets/extensions/blur-my-shell@aunetx usr/share/gnome-shell/extensions
+assets/extensions/clipboard-indicator@tudmotu.com usr/share/gnome-shell/extensions
+assets/extensions/dock@niro.local usr/share/gnome-shell/extensions
+assets/extensions/emoji-copy@felipeftn usr/share/gnome-shell/extensions
+assets/extensions/kiwi@kemma usr/share/gnome-shell/extensions
+assets/extensions/macos-control-center@keyunge.dev usr/share/gnome-shell/extensions
+assets/extensions/snaptile@muse83 usr/share/gnome-shell/extensions
+assets/extensions/system-monitor@gnome-shell-extensions.gcampax.github.com usr/share/gnome-shell/extensions
 assets/wallpapers/macos26/* usr/share/ubac/wallpapers/macos26
 system-integration/ubac usr/bin
 system-integration/ubac-privileged-helper usr/libexec/ubac

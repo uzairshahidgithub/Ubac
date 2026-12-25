@@ -969,19 +969,144 @@ class ModePreviewArtwork(Gtk.DrawingArea):
         cr.restore()
 
 
-def make_sidebar_icon_badge(slug: str, icon_name: str) -> Gtk.Widget:
-    """Return official full-color macOS System Settings/app icon for sidebar tabs."""
-    png_path = resolve_sidebar_macos_icon(slug)
-    if png_path is not None and png_path.is_file():
-        img = Gtk.Image.new_from_file(str(png_path))
-        img.set_pixel_size(22)
-        img.set_halign(Gtk.Align.START)
-        img.set_valign(Gtk.Align.CENTER)
-        return img
+class IconStylePreviewArtwork(Gtk.DrawingArea):
+    """macOS Tahoe Weather app icon preview card across Default, Dark, Clear, Tinted."""
 
+    def __init__(
+        self,
+        style_slug: str,
+        accent_hex: str = "#007aff",
+        width: int = 44,
+        height: int = 38,
+    ) -> None:
+        super().__init__(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+        self._style = style_slug  # "default" | "dark" | "clear" | "tinted"
+        self._accent = _hex_to_rgb_floats(accent_hex)
+        self.set_content_width(width)
+        self.set_content_height(height)
+        self.set_draw_func(self._on_draw)
+
+    def _on_draw(self, _area: Gtk.DrawingArea, cr: object, width: int, height: int) -> None:
+        w = float(width)
+        h = float(height)
+        if w <= 4.0 or h <= 4.0:
+            return
+        import cairo
+
+        ar, ag, ab = self._accent
+        side = min(w - 4.0, h - 4.0)
+        ix = (w - side) * 0.5
+        iy = (h - side) * 0.5
+
+        cr.save()
+        _cairo_rounded_rect(cr, ix, iy, side, side, side * 0.24)
+        cr.clip()
+
+        # 1. Squircle Background Gradient matching macOS Weather (Default, Dark, Clear, Tinted)
+        pat = cairo.LinearGradient(ix, iy, ix, iy + side)
+        if self._style == "default":
+            pat.add_color_stop_rgb(0.0, 0.14, 0.49, 0.96)
+            pat.add_color_stop_rgb(1.0, 0.36, 0.72, 0.99)
+        elif self._style == "dark":
+            pat.add_color_stop_rgb(0.0, 0.17, 0.18, 0.22)
+            pat.add_color_stop_rgb(1.0, 0.08, 0.09, 0.11)
+        elif self._style == "clear":
+            pat.add_color_stop_rgba(0.0, 0.76, 0.80, 0.86, 0.85)
+            pat.add_color_stop_rgba(1.0, 0.56, 0.61, 0.69, 0.78)
+        else:  # tinted
+            pat.add_color_stop_rgb(0.0, min(1.0, ar * 1.15), min(1.0, ag * 1.15), min(1.0, ab * 1.15))
+            pat.add_color_stop_rgb(1.0, max(0.0, ar * 0.72), max(0.0, ag * 0.72), max(0.0, ab * 0.72))
+        cr.set_source(pat)
+        cr.rectangle(ix, iy, side, side)
+        cr.fill()
+
+        # 2. Glowing Weather Sun behind upper-right/top-center of cloud
+        sx = ix + side * 0.60
+        sy = iy + side * 0.40
+        sr = side * 0.20
+        if self._style in ("default", "dark"):
+            sun_glow = cairo.RadialGradient(sx, sy, sr * 0.2, sx, sy, sr * 1.7)
+            sun_glow.add_color_stop_rgba(0.0, 1.0, 0.84, 0.10, 0.42)
+            sun_glow.add_color_stop_rgba(1.0, 1.0, 0.84, 0.10, 0.0)
+            cr.set_source(sun_glow)
+            cr.arc(sx, sy, sr * 1.7, 0.0, 2.0 * math.pi)
+            cr.fill()
+            sun_pat = cairo.LinearGradient(sx, sy - sr, sx, sy + sr)
+            sun_pat.add_color_stop_rgb(0.0, 1.0, 0.90, 0.22)
+            sun_pat.add_color_stop_rgb(1.0, 1.0, 0.66, 0.05)
+            cr.set_source(sun_pat)
+        elif self._style == "clear":
+            cr.set_source_rgba(1.0, 1.0, 1.0, 0.62)
+        else:
+            cr.set_source_rgba(1.0, 1.0, 1.0, 0.72)
+        cr.arc(sx, sy, sr, 0.0, 2.0 * math.pi)
+        cr.fill()
+
+        # 3. Sculpted Apple Weather Cloud foreground
+        cx = ix + side * 0.46
+        cy = iy + side * 0.60
+        if self._style == "default":
+            cr.set_source_rgba(1.0, 1.0, 1.0, 0.97)
+        elif self._style == "dark":
+            cr.set_source_rgba(0.38, 0.41, 0.48, 0.94)
+        elif self._style == "clear":
+            cr.set_source_rgba(1.0, 1.0, 1.0, 0.88)
+        else:
+            cr.set_source_rgba(1.0, 1.0, 1.0, 0.92)
+
+        # Multi-lobe cloud silhouette + flat rounded base
+        cr.arc(cx - side * 0.11, cy - side * 0.02, side * 0.14, 0.0, 2.0 * math.pi)
+        cr.arc(cx + side * 0.04, cy - side * 0.08, side * 0.16, 0.0, 2.0 * math.pi)
+        cr.arc(cx + side * 0.16, cy + side * 0.01, side * 0.11, 0.0, 2.0 * math.pi)
+        _cairo_rounded_rect(
+            cr,
+            cx - side * 0.25,
+            cy - side * 0.02,
+            side * 0.52,
+            side * 0.14,
+            side * 0.07,
+        )
+        cr.fill()
+        cr.restore()
+
+        # Outer specular bezel for Dark / Clear / Tinted squircles
+        cr.save()
+        _cairo_rounded_rect(cr, ix + 0.5, iy + 0.5, side - 1.0, side - 1.0, side * 0.24)
+        if self._style == "dark":
+            cr.set_source_rgba(1.0, 1.0, 1.0, 0.18)
+        elif self._style == "clear":
+            cr.set_source_rgba(1.0, 1.0, 1.0, 0.72)
+        elif self._style == "tinted":
+            cr.set_source_rgba(1.0, 1.0, 1.0, 0.36)
+        else:
+            cr.set_source_rgba(1.0, 1.0, 1.0, 0.24)
+        cr.set_line_width(1.0)
+        cr.stroke()
+        cr.restore()
+
+
+def make_sidebar_icon_badge(slug: str, icon_name: str) -> Gtk.Widget:
+    """Return vibrant macOS System Settings colored squircle housing a crisp white SF Symbol."""
+    badge = Gtk.Box(
+        halign=Gtk.Align.START,
+        valign=Gtk.Align.CENTER,
+        hexpand=False,
+        css_classes=["ubac-nav-badge", f"ubac-nav-badge-{slug}"],
+    )
+    badge.set_size_request(22, 22)
     img = Gtk.Image.new_from_icon_name(sf_icon_name(icon_name))
-    img.set_pixel_size(18)
-    img.set_halign(Gtk.Align.START)
+    img.set_pixel_size(13)
+    img.set_halign(Gtk.Align.CENTER)
     img.set_valign(Gtk.Align.CENTER)
-    return img
+    img.set_hexpand(True)
+    img.add_css_class("ubac-nav-glyph")
+    # Prevent hexpand bubbling up to Gtk.Box parent in GTK4 row allocation
+    outer = Gtk.Box(
+        halign=Gtk.Align.START,
+        valign=Gtk.Align.CENTER,
+        hexpand=False,
+    )
+    outer.append(badge)
+    badge.append(img)
+    return outer
 

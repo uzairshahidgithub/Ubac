@@ -38,6 +38,7 @@ import { SQLite } from "./handlers/sql.js";
 
 export default class EmojiCopy extends Extension {
   async enable() {
+    this._destroyed = false;
     this.timeoutSourceId = null;
     this._settings = this.getSettings();
     this.position = this._settings.get_string("position");
@@ -48,6 +49,9 @@ export default class EmojiCopy extends Extension {
 
     this.sqlite = new SQLite();
     await this.sqlite.initializeDB(this.path);
+    if (this._destroyed || !this._settings) {
+      return;
+    }
 
     this.super_btn = new PanelMenu.Button(0.0, _("Emoji Copy"), false);
     let box = new St.BoxLayout();
@@ -148,12 +152,17 @@ export default class EmojiCopy extends Extension {
   }
 
   disable() {
+    this._destroyed = true;
     // Don't lose emojis collected in a menu that is still open, and keep
     // its picks in "recently used". Persist only: the menu is going away.
-    this.flushPendingClipboard();
-    this.searchItem?.commitPendingRecents(false);
+    try {
+      this.flushPendingClipboard?.();
+      this.searchItem?.commitPendingRecents?.(false);
+    } catch (_e) {
+      // Ignore partial teardown errors if disabled during async init.
+    }
 
-    if (this._settings.get_boolean("active-keybind")) {
+    if (this._settings?.get_boolean("active-keybind")) {
       Main.wm.removeKeybinding("emoji-keybind");
     }
 
@@ -163,24 +172,24 @@ export default class EmojiCopy extends Extension {
       this._cursorAnchor = null;
     }
 
-    this._settings.disconnectObject(this);
-    this.super_btn.menu.disconnectObject(this);
+    this._settings?.disconnectObject(this);
+    this.super_btn?.menu?.disconnectObject(this);
 
     if (this.timeoutSourceId) {
       GLib.Source.remove(this.timeoutSourceId);
       this.timeoutSourceId = null;
     }
 
-    this.sqlite.destroy();
-    this.searchItem.destroy();
+    this.sqlite?.destroy();
+    this.searchItem?.destroy();
     // Disconnects the categories' settings handlers; leaving them connected
     // would fire _onFilterChanged on destroyed items after re-enable.
-    this.emojiCategories.forEach((c) => c.destroy());
+    this.emojiCategories?.forEach((c) => c.destroy());
     EmojiButton.destroyTooltip();
-    this._buttonMenuItem.destroy();
+    this._buttonMenuItem?.destroy();
     // Destroys the menu and all its remaining children (the categories'
     // items); below we only drop our references.
-    this.super_btn.destroy();
+    this.super_btn?.destroy();
     this.searchItem = null;
     this._settings = null;
     this.super_btn = null;

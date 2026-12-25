@@ -24,7 +24,18 @@ DEST_ROOTS = {
     "theme": Path("/usr/share/themes"),
     "icon": Path("/usr/share/icons"),
     "font": Path("/usr/share/fonts/truetype/ubac"),
+    "extension": Path("/usr/share/gnome-shell/extensions"),
 }
+STANDALONE_SYSTEM_EXTENSIONS = (
+    "blur-my-shell@aunetx",
+    "clipboard-indicator@tudmotu.com",
+    "dock@niro.local",
+    "emoji-copy@felipeftn",
+    "kiwi@kemma",
+    "macos-control-center@keyunge.dev",
+    "snaptile@muse83",
+    "system-monitor@gnome-shell-extensions.gcampax.github.com",
+)
 SYSTEM_FONTCONFIG_FILE = Path("/etc/fonts/conf.d/90-ubac-fonts.conf")
 
 
@@ -265,6 +276,19 @@ def _apply_system_setup(assets_root_str: str = "", fontconfig_str: str = "", ins
         fonts_src = assets_root / "fonts" / "ubac-compiled"
         if fonts_src.is_dir() and any(fonts_src.glob("*.ttf")):
             _copy_system_asset_dir("font", fonts_src, "ubac-compiled")
+        ext_root = assets_root / "extensions"
+        sys_ext_dest = DEST_ROOTS["extension"]
+        sys_ext_dest.mkdir(parents=True, exist_ok=True)
+        for ext_uuid in STANDALONE_SYSTEM_EXTENSIONS:
+            esrc = ext_root / ext_uuid
+            if esrc.is_dir() and (esrc / "metadata.json").is_file():
+                staging = sys_ext_dest / f".ubac-ext-{ext_uuid}-{uuid.uuid4().hex[:8]}"
+                final_ext = sys_ext_dest / ext_uuid
+                shutil.copytree(esrc, staging, symlinks=True)
+                _normalize_permissions(staging)
+                if final_ext.exists():
+                    shutil.rmtree(final_ext, ignore_errors=True)
+                os.replace(staging, final_ext)
 
     if fontconfig_str and Path(fontconfig_str).is_file():
         rc = _install_fontconfig(Path(fontconfig_str))

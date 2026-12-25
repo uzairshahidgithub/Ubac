@@ -123,7 +123,43 @@ class UbacApplication(Adw.Application):
                     provider,
                     Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
                 )
+            self._theme_css_provider = Gtk.CssProvider()
+            Gtk.StyleContext.add_provider_for_display(
+                display,
+                self._theme_css_provider,
+                Gtk.STYLE_PROVIDER_PRIORITY_THEME + 5,
+            )
+            self._sync_applied_gtk_theme_css()
+            self._controller.theming.subscribe(
+                lambda: GLib.idle_add(lambda: (self._sync_applied_gtk_theme_css(), GLib.SOURCE_REMOVE)[1])
+            )
             self._css_loaded = True
+
+    def _sync_applied_gtk_theme_css(self) -> None:
+        """Ensure Ubac follows the currently applied GNOME gtk-theme and color-scheme live."""
+        prov = getattr(self, "_theme_css_provider", None)
+        if prov is None:
+            return
+        gtk_theme = self._controller.gsettings.get_string("org.gnome.desktop.interface", "gtk-theme", "")
+        is_dark = self._controller.theming.is_dark_mode()
+        css_file: Path | None = None
+        if gtk_theme and gtk_theme not in ("Adwaita", "Yaru"):
+            from prefs import get_xdg_data_home, resolve_assets_root
+
+            sub = "gtk-dark.css" if is_dark else "gtk.css"
+            for cand in (
+                get_xdg_data_home() / "themes" / gtk_theme / "gtk-4.0" / sub,
+                resolve_assets_root() / "themes" / gtk_theme / "gtk-4.0" / sub,
+                Path.home() / ".themes" / gtk_theme / "gtk-4.0" / sub,
+                Path("/usr/share/themes") / gtk_theme / "gtk-4.0" / sub,
+            ):
+                if cand.is_file():
+                    css_file = cand
+                    break
+        if css_file is not None:
+            prov.load_from_path(str(css_file))
+        else:
+            prov.load_from_data(b"")
 
     def _sync_adw_color_scheme(self, force_dark: bool = False) -> None:
         mgr = Adw.StyleManager.get_default()

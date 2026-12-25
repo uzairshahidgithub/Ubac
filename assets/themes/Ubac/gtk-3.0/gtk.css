@@ -12119,10 +12119,10 @@ decoration {
 
 list.navigation-sidebar,
 window.background.csd > leaflet > box > scrolledwindow > viewport > list.navigation-sidebar {
-  background-color: rgba(255, 255, 255, 0.84);
-  border-radius: 16px;
-  margin: 8px;
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  background-color: rgba(235, 244, 250, 0.94);
+  border-radius: 0;
+  margin: 0;
+  border-right: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 headerbar button:not(.suggested-action):not(.destructive-action):not(.titlebutton),
@@ -12139,6 +12139,9 @@ menu,
   border: 1px solid rgba(15, 23, 42, 0.09);
 }
 /* UBAC-TAHOE-LIQUID-GLASS-END */
+
+
+
 
 
 

@@ -12113,8 +12113,20 @@ UnityPanelWidget:backdrop,
 /* UBAC-TAHOE-LIQUID-GLASS-BEGIN */
 window.background.csd,
 decoration {
-  border-radius: 22px;
+  border-radius: 24px;
   background-color: #1c1d21;
+}
+
+headerbar button.titlebutton.close {
+  background-color: #fd5f51;
+}
+
+headerbar button.titlebutton.minimize {
+  background-color: #fdbe04;
+}
+
+headerbar button.titlebutton.maximize {
+  background-color: #38c76a;
 }
 
 headerbar button:not(.suggested-action):not(.destructive-action):not(.titlebutton),
@@ -12129,6 +12141,9 @@ menu,
   background-color: rgba(34, 36, 44, 0.94);
 }
 /* UBAC-TAHOE-LIQUID-GLASS-END */
+
+
+
 
 
 

@@ -54,9 +54,8 @@ from views.about_view import AboutModuleView  # noqa: E402
 from views.fonts_view import FontsModuleView  # noqa: E402
 from widgets.status_widgets import (  # noqa: E402
     AnimatedSidebarIcon,
-    AnimatedUpwardArrowIcon,
     BlueCircleTickWidget,
-    FrostedGlassBox,
+    IconStylePreviewArtwork,
     ModePreviewArtwork,
     make_sidebar_icon_badge,
 )
@@ -110,14 +109,17 @@ class UbacMainWindow(Adw.ApplicationWindow):
             resizable=True,
         )
         self.set_size_request(380, 420)
+        self.set_overflow(Gtk.Overflow.HIDDEN)
         self._ctl = controller
         self._on_launch_wizard = on_launch_wizard
         self._reapply_callback: Callable[[], None] | None = None
         self._updating_controls = False
         self._active_section = "appearance"
+        self._nav_history: list[str] = ["appearance"]
+        self._nav_history_pos = 0
+        self._nav_from_history = False
+        self._icon_style_choice = ""
         self._ext_filter = "All"
-        self._hero_actions_expanded = False
-        self._hero_hovered = False
         self._section_anim: Adw.TimedAnimation | None = None
 
         bp = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 680sp"))
@@ -161,11 +163,54 @@ class UbacMainWindow(Adw.ApplicationWindow):
 
         self._split.set_sidebar(self._build_sidebar())
         self._content_toolbar = Adw.ToolbarView()
-        self._content_header = Adw.HeaderBar(css_classes=["ubac-content-header"])
+        self._content_header = Adw.HeaderBar(
+            show_start_title_buttons=False,
+            show_end_title_buttons=False,
+            show_title=False,
+            css_classes=["ubac-content-header"],
+        )
         self._content_title = Adw.WindowTitle(title="Appearance")
-        self._content_header.set_title_widget(self._content_title)
+        self._content_title_lbl = Gtk.Label(
+            label="Appearance",
+            xalign=0,
+            margin_start=6,
+            css_classes=["ubac-content-nav-title"],
+        )
+
+        self.nav_back_button = Gtk.Button(
+            icon_name=sf_icon_name("chevron-left"),
+            tooltip_text="Back",
+            sensitive=False,
+            css_classes=["flat"],
+        )
+        self.nav_back_button.update_property([Gtk.AccessibleProperty.LABEL], ["Navigate Back"])
+        self.nav_back_button.connect("clicked", lambda _b: self._navigate_history(-1))
+
+        self.nav_forward_button = Gtk.Button(
+            icon_name=sf_icon_name("chevron-right"),
+            tooltip_text="Forward",
+            sensitive=False,
+            css_classes=["flat"],
+        )
+        self.nav_forward_button.update_property([Gtk.AccessibleProperty.LABEL], ["Navigate Forward"])
+        self.nav_forward_button.connect("clicked", lambda _b: self._navigate_history(1))
+
+        nav_chevrons = Gtk.Box(
+            orientation=Gtk.Orientation.HORIZONTAL,
+            spacing=0,
+            valign=Gtk.Align.CENTER,
+            css_classes=["linked", "ubac-nav-chevrons"],
+        )
+        nav_chevrons.append(self.nav_back_button)
+        nav_chevrons.append(self.nav_forward_button)
+
         self._content_header.pack_start(self._sidebar_btn_closed)
+        self._content_header.pack_start(nav_chevrons)
+        self._content_header.pack_start(self._content_title_lbl)
+
         self._header_actions_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self._content_header.pack_end(self._build_window_menu_button())
+        self._content_header.pack_end(self._sidebar_btn_open)
         self._content_header.pack_end(self._header_actions_box)
         self._content_toolbar.add_top_bar(self._content_header)
 
@@ -180,11 +225,40 @@ class UbacMainWindow(Adw.ApplicationWindow):
         style_mgr = Adw.StyleManager.get_default()
         self._apply_window_theme_classes(style_mgr)
         style_mgr.connect("notify::dark", lambda mgr, _p: self._apply_window_theme_classes(mgr))
+        self._theming_unsub = self._ctl.theming.subscribe(
+            lambda: GLib.idle_add(lambda: (self._apply_window_theme_classes(style_mgr), GLib.SOURCE_REMOVE)[1])
+        )
 
         self.switch_section("appearance")
 
     def _apply_window_theme_classes(self, mgr: Adw.StyleManager) -> None:
-        if mgr.get_dark():
+        scheme = self._ctl.gsettings.get_string(SCHEMA_INTERFACE, "color-scheme", "default")
+        if scheme == "prefer-dark":
+            mgr.set_color_scheme(Adw.ColorScheme.FORCE_DARK)
+            is_dark = True
+        elif scheme == "prefer-light":
+            mgr.set_color_scheme(Adw.ColorScheme.FORCE_LIGHT)
+            is_dark = False
+        else:
+            mgr.set_color_scheme(Adw.ColorScheme.DEFAULT)
+            is_dark = bool(mgr.get_dark())
+        accent_hex = self._ctl.theming.resolve_accent_gradient_pair().color_1_hex
+        disp = self.get_display()
+        if disp is not None:
+            if not hasattr(self, "_accent_css_provider"):
+                self._accent_css_provider = Gtk.CssProvider()
+                Gtk.StyleContext.add_provider_for_display(
+                    disp,
+                    self._accent_css_provider,
+                    Gtk.STYLE_PROVIDER_PRIORITY_USER,
+                )
+            accent_css = (
+                f":root {{ --accent-bg-color: {accent_hex}; --accent-color: {accent_hex}; }}\n"
+                f"@define-color accent_bg_color {accent_hex};\n"
+                f"@define-color accent_color {accent_hex};\n"
+            )
+            self._accent_css_provider.load_from_data(accent_css.encode("utf-8"))
+        if is_dark:
             self.add_css_class("ubac-theme-dark")
             self.remove_css_class("ubac-theme-light")
         else:
@@ -227,24 +301,27 @@ class UbacMainWindow(Adw.ApplicationWindow):
             act.connect("activate", lambda _a, _p, fn=cb: fn())
             self.add_action(act)
 
-    def _build_sidebar(self) -> Gtk.Widget:
-        tb = Adw.ToolbarView(css_classes=["ubac-sidebar-pane"])
-        hb = Adw.HeaderBar()
-        hb.pack_start(self._sidebar_btn_open)
-        hb.set_title_widget(Gtk.Label(label="Ubac", css_classes=["ubac-sidebar-header"]))
-
+    def _build_window_menu_button(self) -> Gtk.MenuButton:
         menu = Gio.Menu()
         menu.append("Refresh from GNOME Settings", "win.refresh")
         menu.append("Re-run Setup Wizard...", "win.rerun-wizard")
         menu.append("Preferences...", "win.preferences")
         menu.append("About Ubac", "win.about")
-
-        menu_btn = Gtk.MenuButton(
+        return Gtk.MenuButton(
             icon_name=sf_icon_name("more"),
             menu_model=menu,
             tooltip_text="Menu",
+            css_classes=["flat"],
         )
-        hb.pack_end(menu_btn)
+
+    def _build_sidebar(self) -> Gtk.Widget:
+        tb = Adw.ToolbarView(css_classes=["ubac-sidebar-pane"])
+        hb = Adw.HeaderBar(
+            show_start_title_buttons=True,
+            show_end_title_buttons=False,
+            show_title=False,
+            decoration_layout="close,minimize,maximize:",
+        )
         tb.add_top_bar(hb)
 
         sidebar_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, vexpand=True)
@@ -252,8 +329,8 @@ class UbacMainWindow(Adw.ApplicationWindow):
             placeholder_text="Search",
             margin_start=10,
             margin_end=10,
-            margin_top=2,
-            margin_bottom=2,
+            margin_top=0,
+            margin_bottom=4,
             css_classes=["ubac-sidebar-search"],
         )
         sidebar_box.append(self._sidebar_search)
@@ -263,16 +340,18 @@ class UbacMainWindow(Adw.ApplicationWindow):
             css_classes=["navigation-sidebar"],
         )
         for slug, label, icon_name in NAV_ITEMS:
-            row = Gtk.ListBoxRow()
+            row = Gtk.ListBoxRow(halign=Gtk.Align.FILL, hexpand=True)
             row._ubac_slug = slug  # type: ignore[attr-defined]
             row._ubac_label = label.lower()  # type: ignore[attr-defined]
             hbox = Gtk.Box(
                 orientation=Gtk.Orientation.HORIZONTAL,
-                spacing=11,
-                margin_top=6,
-                margin_bottom=6,
-                margin_start=8,
+                spacing=10,
+                margin_top=4,
+                margin_bottom=4,
+                margin_start=6,
                 margin_end=8,
+                halign=Gtk.Align.FILL,
+                hexpand=True,
             )
             hbox.append(make_sidebar_icon_badge(slug, icon_name))
             hbox.append(
@@ -306,25 +385,23 @@ class UbacMainWindow(Adw.ApplicationWindow):
         )
         sidebar_box.append(scroller)
         tb.set_content(sidebar_box)
-
-        sidebar_footer = Gtk.Box(
-            orientation=Gtk.Orientation.HORIZONTAL,
-            spacing=8,
-            css_classes=["ubac-sidebar-footer"],
-        )
-        sys_rep = probe_system(self._ctl.dbus)
-        sess_lbl = sys_rep.session_type.capitalize() if sys_rep.session_type != "unknown" else "Linux"
-        sidebar_footer.append(
-            Gtk.Label(
-                label=f"Ubac 1.0 · GNOME {sys_rep.gnome_version} · {sess_lbl}",
-                xalign=0,
-                hexpand=True,
-                ellipsize=3,
-                css_classes=["caption", "dim-label"],
-            )
-        )
-        tb.add_bottom_bar(sidebar_footer)
         return tb
+
+    def _navigate_history(self, delta: int) -> None:
+        nxt = self._nav_history_pos + delta
+        if 0 <= nxt < len(self._nav_history):
+            self._nav_history_pos = nxt
+            self._nav_from_history = True
+            try:
+                self.switch_section(self._nav_history[nxt])
+            finally:
+                self._nav_from_history = False
+
+    def _sync_nav_history_buttons(self) -> None:
+        if hasattr(self, "nav_back_button"):
+            self.nav_back_button.set_sensitive(self._nav_history_pos > 0)
+        if hasattr(self, "nav_forward_button"):
+            self.nav_forward_button.set_sensitive(self._nav_history_pos + 1 < len(self._nav_history))
 
     def _on_nav_row_selected(self, _lb: Gtk.ListBox, row: Gtk.ListBoxRow | None) -> None:
         if row is None:
@@ -341,6 +418,10 @@ class UbacMainWindow(Adw.ApplicationWindow):
 
     def switch_section(self, slug: str) -> None:
         """Tear down previous view and mount the requested module."""
+        if not self._nav_from_history and self._nav_history[self._nav_history_pos] != slug:
+            self._nav_history = self._nav_history[: self._nav_history_pos + 1]
+            self._nav_history.append(slug)
+            self._nav_history_pos = len(self._nav_history) - 1
         self._active_section = slug
         for idx, (nav_slug, _lbl, _ic) in enumerate(NAV_ITEMS):
             if nav_slug == slug:
@@ -361,6 +442,8 @@ class UbacMainWindow(Adw.ApplicationWindow):
         }
         title, builder = builders.get(slug, builders["appearance"])
         self._content_title.set_title(title)
+        self._content_title_lbl.set_label(title)
+        self._sync_nav_history_buttons()
         mounted = builder()
         self._content_toolbar.set_content(mounted)
         if self._section_anim is not None:
@@ -422,151 +505,24 @@ class UbacMainWindow(Adw.ApplicationWindow):
         return GLib.SOURCE_REMOVE
 
     # ==================================================================
-    # 1. Appearance Module (Glass Hero Tile + Theme Mode + Icons + Wallpapers)
+    # 1. Appearance Module (Authentic macOS Settings Layout & Wallpaper)
     # ==================================================================
+    def _apply_icon_style_choice(self, style_slug: str) -> None:
+        self._icon_style_choice = style_slug
+        target_pack = "Ubac-Icons-Dark" if style_slug in ("dark", "tinted") else "Ubac-Icons-Light"
+        packs = {p.internal_name: p for p in self._ctl.icons.list_ubac_icon_packs()}
+        chosen = packs.get(target_pack)
+        if chosen is not None:
+            self._apply_icon_action(chosen)
+
     def _build_appearance_view(self) -> Gtk.Widget:
         live = self._ctl.gsettings.snapshot_live_appearance()
         suite_status = self._ctl.get_suite_modification_status()
         page = Adw.PreferencesPage()
-
-        # Hover-Expandable Frosty Glass Plate ("Ubac" + Right Arrow -> expands smoothly)
-        hero_group = Adw.PreferencesGroup()
-        self.hero_tile = FrostedGlassBox(
-            self._ctl.theming,
-            orientation=Gtk.Orientation.VERTICAL,
-            spacing=0,
-        )
-        self.hero_backdrop = self.hero_tile
-
-        # Always visible header strip: ONLY "Ubac" on left and Arrow on right when collapsed
-        hero_header = Gtk.Box(
-            orientation=Gtk.Orientation.HORIZONTAL,
-            spacing=12,
-            margin_top=16,
-            margin_bottom=16,
-            margin_start=24,
-            margin_end=22,
-        )
-        hero_header.append(
-            Gtk.Label(
-                label="Ubac",
-                xalign=0,
-                hexpand=True,
-                valign=Gtk.Align.CENTER,
-                css_classes=["ubac-suite-title"],
-            )
-        )
-        self.hero_more_arrow = AnimatedUpwardArrowIcon(
-            expanded=self._hero_actions_expanded or self._hero_hovered,
-            size=18,
-        )
-        self.hero_more_button = Gtk.Button(
-            child=self.hero_more_arrow,
-            halign=Gtk.Align.END,
-            valign=Gtk.Align.CENTER,
-            css_classes=["ubac-glass-btn", "ubac-glass-corner-btn"],
-            tooltip_text="Hide details" if self._hero_actions_expanded else "Show details",
-        )
-        self.hero_more_button.update_property(
-            [Gtk.AccessibleProperty.LABEL],
-            ["Toggle Ubac details"],
-        )
-        self.hero_more_button.connect("clicked", lambda _b: self._toggle_hero_actions())
-        hero_header.append(self.hero_more_button)
-        self.hero_tile.append(hero_header)
-
-        # Smoothly revealed drawer containing checklist ticks, status label, and glass actions
-        self.hero_details_revealer = Gtk.Revealer(
-            transition_type=Gtk.RevealerTransitionType.SLIDE_DOWN,
-            transition_duration=240,
-            reveal_child=self._hero_actions_expanded or self._hero_hovered,
-        )
-        drawer_box = Gtk.Box(
-            orientation=Gtk.Orientation.HORIZONTAL,
-            spacing=20,
-            margin_top=0,
-            margin_bottom=20,
-            margin_start=24,
-            margin_end=22,
-        )
-        checklist = Gtk.Grid(
-            column_spacing=22,
-            row_spacing=6,
-            hexpand=True,
-            valign=Gtk.Align.CENTER,
-        )
-        for idx, mod in enumerate(suite_status.items):
-            mrow = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-            mrow.append(BlueCircleTickWidget(size=18, checked=mod.applied))
-            mrow.append(
-                Gtk.Label(
-                    label=mod.label,
-                    xalign=0,
-                    css_classes=["ubac-checklist-label"],
-                )
-            )
-            checklist.attach(mrow, idx % 2, idx // 2, 1, 1)
-        drawer_box.append(checklist)
-
-        right_col = Gtk.Box(
-            orientation=Gtk.Orientation.VERTICAL,
-            spacing=10,
-            halign=Gtk.Align.END,
-            valign=Gtk.Align.END,
-        )
-        status_pill = Gtk.Label(
-            label="Applied" if suite_status.core_applied else "Ready",
-            halign=Gtk.Align.END,
-            css_classes=["ubac-glass-pill"],
-        )
-        right_col.append(status_pill)
-
-        self.hero_actions_revealer = Gtk.Revealer(
-            transition_type=Gtk.RevealerTransitionType.SLIDE_DOWN,
-            transition_duration=240,
-            reveal_child=self._hero_actions_expanded or self._hero_hovered,
-            halign=Gtk.Align.END,
-            valign=Gtk.Align.END,
-        )
-        action_box = Gtk.Box(
-            orientation=Gtk.Orientation.HORIZONTAL,
-            spacing=10,
-            halign=Gtk.Align.END,
-        )
-        self.hero_apply_button = Gtk.Button(
-            label="Reapply" if suite_status.core_applied else "Apply",
-            width_request=108,
-            css_classes=["ubac-glass-btn"],
-        )
-        self.hero_apply_button.connect("clicked", lambda _b: self._apply_full_suite_action())
-        action_box.append(self.hero_apply_button)
-
-        self.hero_remove_button = Gtk.Button(
-            label="Remove",
-            width_request=108,
-            css_classes=["ubac-glass-btn"],
-            tooltip_text="Restore Ubuntu defaults, uninstall Ubac, and log out",
-        )
-        self.hero_remove_button.connect("clicked", lambda _b: self._confirm_remove_ubac())
-        action_box.append(self.hero_remove_button)
-        self.hero_actions_revealer.set_child(action_box)
-        right_col.append(self.hero_actions_revealer)
-        drawer_box.append(right_col)
-
-        self.hero_details_revealer.set_child(drawer_box)
-        self.hero_tile.append(self.hero_details_revealer)
-
-        hero_motion = Gtk.EventControllerMotion()
-        hero_motion.connect("notify::contains-pointer", self._on_hero_hover_changed)
-        self.hero_tile.add_controller(hero_motion)
-
-        hero_group.add(self.hero_tile)
-        page.add(hero_group)
-
-        # macOS System Settings Grouped Appearance Card (Auto/Light/Dark + Accent Color + Icon Style)
-        mode_group = Adw.PreferencesGroup(title="Appearance")
         accent_hex = ACCENT_HEX_LOOKUP.get(live["accent_color"], "#007aff")
 
+        # 1. Appearance Mode Selector Row (Auto / Light / Dark)
+        appearance_group = Adw.PreferencesGroup()
         appearance_row_box = Gtk.Box(
             orientation=Gtk.Orientation.HORIZONTAL,
             spacing=12,
@@ -596,14 +552,18 @@ class UbacMainWindow(Adw.ApplicationWindow):
                 tooltip_text=f"Switch appearance to {lbl}",
             )
             cbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, halign=Gtk.Align.CENTER)
-            cbox.append(ModePreviewArtwork(val, accent_hex=accent_hex, width=74, height=48))
+            cbox.append(ModePreviewArtwork(val, accent_hex=accent_hex, width=72, height=46))
             cbox.append(Gtk.Label(label=lbl, css_classes=["ubac-mode-caption"]))
             card_btn.set_child(cbox)
             card_btn.update_property([Gtk.AccessibleProperty.LABEL], [f"{lbl} appearance mode"])
             card_btn.connect("clicked", lambda _b, s=val: self._apply_color_scheme_action(s))
             mode_strip.append(card_btn)
         appearance_row_box.append(mode_strip)
-        mode_group.add(Adw.PreferencesRow(activatable=False, child=appearance_row_box))
+        appearance_group.add(Adw.PreferencesRow(activatable=False, child=appearance_row_box))
+        page.add(appearance_group)
+
+        # 2. Theme Group: Colour Swatches (starting with Multicolour), 4-Style Icon Selector, Icon Analyzer
+        mode_group = Adw.PreferencesGroup(title="Theme")
 
         accent_container = Gtk.Box(
             orientation=Gtk.Orientation.HORIZONTAL,
@@ -615,7 +575,7 @@ class UbacMainWindow(Adw.ApplicationWindow):
         )
         accent_container.append(
             Gtk.Label(
-                label="Accent color",
+                label="Colour",
                 xalign=0,
                 hexpand=True,
                 valign=Gtk.Align.CENTER,
@@ -631,9 +591,38 @@ class UbacMainWindow(Adw.ApplicationWindow):
         )
         allowed_accents = set(self._ctl.gsettings.supported_accent_colors())
         first_sw: Gtk.ToggleButton | None = None
+
+        multi_is_active = live["accent_color"] not in allowed_accents or live["accent_color"] == "default"
+        multi_sw = Gtk.ToggleButton(
+            tooltip_text="Multicolour",
+            css_classes=["flat", "circular", "ubac-swatch-btn"],
+        )
+        multi_dot = Gtk.Box(
+            halign=Gtk.Align.CENTER,
+            valign=Gtk.Align.CENTER,
+            css_classes=["ubac-swatch-dot", "ubac-swatch-multicolour"],
+        )
+        multi_core = Gtk.Box(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, css_classes=["ubac-swatch-core"])
+        multi_core.set_visible(multi_is_active)
+        multi_dot.append(multi_core)
+        multi_sw.set_child(multi_dot)
+        multi_sw.update_property([Gtk.AccessibleProperty.LABEL], ["Multicolour accent colour"])
+        multi_sw.set_active(multi_is_active)
+        first_sw = multi_sw
+
+        def _on_multi(b: Gtk.ToggleButton, c: Gtk.Box = multi_core) -> None:
+            c.set_visible(b.get_active())
+            if not b.get_active() or self._updating_controls:
+                return
+            self._apply_accent_action("blue")
+
+        multi_sw.connect("toggled", _on_multi)
+        swatch_flow.append(multi_sw)
+
         for slug, title, _hex in STANDARD_ACCENT_PALETTE:
             if allowed_accents and slug not in allowed_accents:
                 continue
+            is_cur_acc = live["accent_color"] == slug
             sw = Gtk.ToggleButton(
                 tooltip_text=title,
                 css_classes=["flat", "circular", "ubac-swatch-btn"],
@@ -643,22 +632,22 @@ class UbacMainWindow(Adw.ApplicationWindow):
                 valign=Gtk.Align.CENTER,
                 css_classes=["ubac-swatch-dot", f"ubac-swatch-{slug}"],
             )
-            chk = Gtk.Image.new_from_icon_name(sf_icon_name("check"))
-            chk.set_pixel_size(12)
-            chk.set_hexpand(True)
-            chk.set_vexpand(True)
-            chk.set_visible(live["accent_color"] == slug)
-            dot.append(chk)
+            core = Gtk.Box(
+                halign=Gtk.Align.CENTER,
+                valign=Gtk.Align.CENTER,
+                hexpand=True,
+                vexpand=True,
+                css_classes=["ubac-swatch-core"],
+            )
+            core.set_visible(is_cur_acc)
+            dot.append(core)
             sw.set_child(dot)
-            sw.update_property([Gtk.AccessibleProperty.LABEL], [f"{title} accent color"])
-            if first_sw is not None:
-                sw.set_group(first_sw)
-            else:
-                first_sw = sw
-            sw.set_active(live["accent_color"] == slug)
+            sw.update_property([Gtk.AccessibleProperty.LABEL], [f"{title} accent colour"])
+            sw.set_group(first_sw)
+            sw.set_active(is_cur_acc)
 
-            def _on_sw(b: Gtk.ToggleButton, s: str = slug, icon: Gtk.Image = chk) -> None:
-                icon.set_visible(b.get_active())
+            def _on_sw(b: Gtk.ToggleButton, s: str = slug, c: Gtk.Box = core) -> None:
+                c.set_visible(b.get_active())
                 if not b.get_active() or self._updating_controls:
                     return
                 self._apply_accent_action(s)
@@ -668,7 +657,7 @@ class UbacMainWindow(Adw.ApplicationWindow):
         accent_container.append(swatch_flow)
         mode_group.add(Adw.PreferencesRow(activatable=False, child=accent_container))
 
-        # Icons Style Row inside Appearance Group (Compact Tiles + Restore button)
+        # Four macOS Tahoe App Icon & Widget Previews: Default, Dark, Clear, Tinted
         icons_row_box = Gtk.Box(
             orientation=Gtk.Orientation.HORIZONTAL,
             spacing=12,
@@ -678,7 +667,7 @@ class UbacMainWindow(Adw.ApplicationWindow):
             margin_end=14,
         )
         icons_lbl_col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, hexpand=True, valign=Gtk.Align.CENTER)
-        icons_lbl_col.append(Gtk.Label(label="Icon style", xalign=0, css_classes=["heading"]))
+        icons_lbl_col.append(Gtk.Label(label="Icon and widget style", xalign=0, css_classes=["heading"]))
         prev_icon_rp = self._ctl.backup.get_previous_icon_restore_point()
         if prev_icon_rp is not None:
             prev_name = prev_icon_rp.icon_state.get("previous_icon_theme", "previous")
@@ -695,35 +684,26 @@ class UbacMainWindow(Adw.ApplicationWindow):
             icons_lbl_col.append(restore_btn)
         icons_row_box.append(icons_lbl_col)
 
+        active_icon_style = self._icon_style_choice or (
+            "dark" if live["icon_theme"] == "Ubac-Icons-Dark" else "default"
+        )
         icon_tiles_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8, valign=Gtk.Align.CENTER)
-        for pack in self._ctl.icons.list_ubac_icon_packs():
-            is_pack_active = live["icon_theme"] == pack.internal_name
-            is_dark_pack = pack.internal_name.endswith("Dark")
-            pack_label = "Dark" if is_dark_pack else (
-                "Light" if pack.internal_name.endswith("Light") else pack.internal_name
-            )
+        for style_slug, style_lbl in (
+            ("default", "Default"),
+            ("dark", "Dark"),
+            ("clear", "Clear"),
+            ("tinted", "Tinted"),
+        ):
+            is_style_active = active_icon_style == style_slug
             tile_btn = Gtk.Button(
-                tooltip_text=f"Apply {pack.internal_name} icons",
-                css_classes=["ubac-mode-card", "ubac-mode-card-active"] if is_pack_active else ["ubac-mode-card"],
+                tooltip_text=f"{style_lbl} icon and widget style",
+                css_classes=["ubac-mode-card", "ubac-mode-card-active"] if is_style_active else ["ubac-mode-card"],
             )
             tbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, halign=Gtk.Align.CENTER)
-            tray = Gtk.Box(
-                orientation=Gtk.Orientation.HORIZONTAL,
-                spacing=6,
-                halign=Gtk.Align.CENTER,
-                css_classes=["ubac-icon-shelf-dark" if is_dark_pack else "ubac-icon-shelf-light"],
-            )
-            previews = self._ctl.icons.resolve_preview_icons(pack)
-            for ic_key in PREVIEW_ICON_NAMES[:2]:
-                fpath = previews.get(ic_key)
-                img = Gtk.Image.new_from_file(str(fpath)) if (fpath and fpath.is_file()) else Gtk.Image.new_from_icon_name(ic_key)
-                img.set_pixel_size(22)
-                img.set_valign(Gtk.Align.CENTER)
-                tray.append(img)
-            tbox.append(tray)
-            tbox.append(Gtk.Label(label=pack_label, css_classes=["ubac-mode-caption"]))
+            tbox.append(IconStylePreviewArtwork(style_slug, accent_hex=accent_hex, width=44, height=34))
+            tbox.append(Gtk.Label(label=style_lbl, css_classes=["ubac-mode-caption"]))
             tile_btn.set_child(tbox)
-            tile_btn.connect("clicked", lambda _b, item=pack: self._apply_icon_action(item))
+            tile_btn.connect("clicked", lambda _b, s=style_slug: self._apply_icon_style_choice(s))
             icon_tiles_box.append(tile_btn)
         icons_row_box.append(icon_tiles_box)
         mode_group.add(Adw.PreferencesRow(activatable=False, child=icons_row_box))
@@ -762,13 +742,13 @@ class UbacMainWindow(Adw.ApplicationWindow):
             label="Analyze & Match Icons",
             sensitive=api_enabled,
             tooltip_text="Scan installed apps and upgrade missing icons using the confirmed API",
-            css_classes=self._ctl.theming.button_classes("primary"),
+            css_classes=["ubac-macos-btn"],
         )
         self._icon_analyze_btn.connect("clicked", lambda _b: self._run_live_icon_analyzer())
         analyzer_btns.append(self._icon_analyze_btn)
 
         self._icon_api_btn = Gtk.Button(
-            label="API · Active" if api_enabled else "API",
+            label="API · Active" if api_enabled else "API...",
             tooltip_text="Configure Free API or enter your macosicons.com API key",
             css_classes=["ubac-macos-btn"],
         )
@@ -838,7 +818,16 @@ class UbacMainWindow(Adw.ApplicationWindow):
 
         wp_ctrl_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8, margin_top=4)
         cur_opt = self._ctl.wallpapers.get_picture_options()
-        opt_dd = Gtk.DropDown(model=Gtk.StringList.new(list(PICTURE_OPTIONS)), valign=Gtk.Align.CENTER)
+        opt_label_map = {
+            "zoom": "Fill Screen",
+            "scaled": "Fit to Screen",
+            "stretched": "Stretch to Fill",
+            "centered": "Center",
+            "wallpaper": "Tile",
+            "spanned": "Span Displays",
+        }
+        opt_labels = [opt_label_map.get(o, o.title()) for o in PICTURE_OPTIONS]
+        opt_dd = Gtk.DropDown(model=Gtk.StringList.new(opt_labels), valign=Gtk.Align.CENTER)
         if cur_opt in PICTURE_OPTIONS:
             opt_dd.set_selected(PICTURE_OPTIONS.index(cur_opt))
 
@@ -847,7 +836,7 @@ class UbacMainWindow(Adw.ApplicationWindow):
             if 0 <= idx < len(PICTURE_OPTIONS):
                 wr = self._ctl.wallpapers.set_picture_options(PICTURE_OPTIONS[idx])
                 self._check_warnings_and_mismatch([wr.warning] if not wr.matched else [])
-                self._toast(f"Fill style set to {wr.actual}")
+                self._toast(f"Fill style set to {opt_label_map.get(wr.actual, wr.actual)}")
 
         opt_dd.connect("notify::selected", _on_pic_opt)
         wp_ctrl_bar.append(opt_dd)
@@ -855,18 +844,10 @@ class UbacMainWindow(Adw.ApplicationWindow):
         add_photo_btn = Gtk.Button(
             label="Add Photo...",
             valign=Gtk.Align.CENTER,
-            css_classes=self._ctl.theming.button_classes("secondary"),
+            css_classes=["ubac-macos-btn"],
         )
         add_photo_btn.connect("clicked", lambda _b: self._add_wallpaper_dialog())
         wp_ctrl_bar.append(add_photo_btn)
-
-        gallery_btn = Gtk.Button(
-            label="Gallery...",
-            valign=Gtk.Align.CENTER,
-            css_classes=self._ctl.theming.button_classes("secondary"),
-        )
-        gallery_btn.connect("clicked", lambda _b: self._open_wallpaper_selector_dialog())
-        wp_ctrl_bar.append(gallery_btn)
         wp_info_col.append(wp_ctrl_bar)
         wp_hero_row.append(wp_info_col)
         wp_group.add(Adw.PreferencesRow(activatable=False, child=wp_hero_row))
@@ -937,22 +918,35 @@ class UbacMainWindow(Adw.ApplicationWindow):
             wp_group.add(Adw.PreferencesRow(activatable=False, child=strip_box))
 
         page.add(wp_group)
+
+        # Compact native Ubac Desktop Suite management group at bottom (no oversized hero banner)
+        suite_group = Adw.PreferencesGroup(title="Ubac Desktop")
+        suite_summary = ", ".join(
+            f"{m.label} {'Ready' if m.applied else 'Pending'}" for m in suite_status.items
+        )
+        suite_row = Adw.ActionRow(
+            title="Active Modules" if suite_status.core_applied else "Desktop Suite",
+            subtitle=GLib.markup_escape_text(suite_summary),
+        )
+        self.hero_apply_button = Gtk.Button(
+            label="Reapply" if suite_status.core_applied else "Apply",
+            valign=Gtk.Align.CENTER,
+            css_classes=["ubac-macos-btn"],
+        )
+        self.hero_apply_button.connect("clicked", lambda _b: self._apply_full_suite_action())
+        suite_row.add_suffix(self.hero_apply_button)
+
+        self.hero_remove_button = Gtk.Button(
+            label="Remove",
+            valign=Gtk.Align.CENTER,
+            css_classes=["ubac-macos-btn"],
+            tooltip_text="Restore Ubuntu defaults, uninstall Ubac, and log out",
+        )
+        self.hero_remove_button.connect("clicked", lambda _b: self._confirm_remove_ubac())
+        suite_row.add_suffix(self.hero_remove_button)
+        suite_group.add(suite_row)
+        page.add(suite_group)
         return page
-
-    def _sync_hero_expansion(self) -> None:
-        expanded = bool(self._hero_hovered or self._hero_actions_expanded)
-        self.hero_details_revealer.set_reveal_child(expanded)
-        self.hero_actions_revealer.set_reveal_child(expanded)
-        self.hero_more_arrow.set_expanded(expanded, animate=True)
-        self.hero_more_button.set_tooltip_text("Hide details" if expanded else "Show details")
-
-    def _on_hero_hover_changed(self, ctrl: Gtk.EventControllerMotion, _pspec: object) -> None:
-        self._hero_hovered = bool(ctrl.contains_pointer())
-        self._sync_hero_expansion()
-
-    def _toggle_hero_actions(self) -> None:
-        self._hero_actions_expanded = not self._hero_actions_expanded
-        self._sync_hero_expansion()
 
     def _apply_full_suite_action(self, *, _skip_root: bool = False) -> None:
         if not _skip_root and needs_root_system_setup():
@@ -1823,6 +1817,31 @@ class UbacMainWindow(Adw.ApplicationWindow):
 
         page = Adw.PreferencesPage()
 
+        relogin_needed = any(s.runtime_state == "relogin_required" for s in states)
+        error_exts = [s for s in states if s.runtime_state == "error"]
+        if relogin_needed or error_exts:
+            notice_group = Adw.PreferencesGroup()
+            if relogin_needed:
+                n_row = Adw.ActionRow(
+                    title="Log Out & Sign Back In to Activate New Extensions",
+                    subtitle="Wayland GNOME Shell loads newly staged extensions on your next sign-in.",
+                )
+                logout_btn = Gtk.Button(
+                    label="Log Out...",
+                    valign=Gtk.Align.CENTER,
+                    css_classes=["ubac-macos-btn"],
+                )
+                logout_btn.connect("clicked", lambda _b: request_session_logout(delay_ms=250))
+                n_row.add_suffix(logout_btn)
+                notice_group.add(n_row)
+            for err_st in error_exts:
+                e_row = Adw.ActionRow(
+                    title=GLib.markup_escape_text(f"{err_st.spec.display_name} reported a Shell error"),
+                    subtitle=GLib.markup_escape_text(err_st.runtime_error or err_st.spec.uuid),
+                )
+                notice_group.add(e_row)
+            page.add(notice_group)
+
         # Summary & Category Filter Chips
         summary_group = Adw.PreferencesGroup()
         sum_box = Gtk.Box(
@@ -1876,10 +1895,12 @@ class UbacMainWindow(Adw.ApplicationWindow):
 
     def _build_extension_row(self, st: UbacExtensionState) -> Gtk.Widget:
         cat = _EXT_CATEGORY_MAP.get(st.spec.uuid, "Appearance")
+        ver = f" v{st.version_label}" if st.version_label else ""
+        desc = st.description or st.spec.role
         exp = Adw.ExpanderRow(
-            title=GLib.markup_escape_text(st.spec.display_name),
-            subtitle=GLib.markup_escape_text(f"{cat} · {st.spec.role}"),
-            tooltip_text=st.spec.uuid,
+            title=GLib.markup_escape_text(f"{st.spec.display_name}{ver}"),
+            subtitle=GLib.markup_escape_text(f"{cat} · {desc}"),
+            tooltip_text=st.runtime_error or st.spec.uuid,
             enable_expansion=st.installed,
         )
 
@@ -1892,10 +1913,24 @@ class UbacMainWindow(Adw.ApplicationWindow):
             inst_btn.connect("clicked", lambda _b, uid=st.spec.uuid: self._install_single_extension(uid))
             exp.add_suffix(inst_btn)
         else:
-            if st.keys:
+            state_map = {
+                "relogin_required": ("Relogin", "ubac-pill-amber"),
+                "error": ("Error", "ubac-pill-red"),
+                "active": (f"{len(st.keys)} opts" if st.keys else "Active", "ubac-pill"),
+            }
+            if st.runtime_state in state_map:
+                lbl_txt, pill_cls = state_map[st.runtime_state]
                 exp.add_suffix(
                     Gtk.Label(
-                        label=f"Options ({len(st.keys)})",
+                        label=lbl_txt,
+                        valign=Gtk.Align.CENTER,
+                        css_classes=[pill_cls] if pill_cls != "ubac-pill" else ["caption", "dim-label"],
+                    )
+                )
+            elif st.keys:
+                exp.add_suffix(
+                    Gtk.Label(
+                        label=f"{len(st.keys)} opts",
                         valign=Gtk.Align.CENTER,
                         css_classes=["caption", "dim-label"],
                     )

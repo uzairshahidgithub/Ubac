@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -79,7 +80,14 @@ UBAC_REQUIRED_EXTENSIONS: tuple[UbacExtensionSpec, ...] = (
         uuid="blur-my-shell@aunetx",
         display_name="Blur my Shell",
         role="Frosted Liquid Glass blur behind panel, Control Center, folders, and Dock.",
-        schema_candidates=("org.gnome.shell.extensions.blur-my-shell",),
+        schema_candidates=(
+            "org.gnome.shell.extensions.blur-my-shell",
+            "org.gnome.shell.extensions.blur-my-shell.panel",
+            "org.gnome.shell.extensions.blur-my-shell.dash-to-dock",
+            "org.gnome.shell.extensions.blur-my-shell.appfolder",
+            "org.gnome.shell.extensions.blur-my-shell.popup",
+            "org.gnome.shell.extensions.blur-my-shell.applications",
+        ),
     ),
     UbacExtensionSpec(
         uuid="ubuntu-appindicators@ubuntu.com",
@@ -97,15 +105,91 @@ UBAC_REQUIRED_EXTENSIONS: tuple[UbacExtensionSpec, ...] = (
 
 UBAC_OBSOLETE_EXTENSIONS: tuple[str, ...] = (
     "ubuntu-dock@ubuntu.com",
+    "ding@rastersoft.com",
+    "tiling-assistant@ubuntu.com",
     "gnome-clipboard@b00f.github.io",
     "notification-banner-re-reloaded@chrhuang",
     "grid-desktop@pelach.github.com",
     "just-perfection-desktop@just-perfection",
     "global-menu@unmade.space",
+    "globalmenu@ShiroOSL.github.io",
     "ripple@nick-redwill",
     "kiwimenu@kemma",
-    "tiling-assistant@ubuntu.com",
+    "liquidglass-widgets@local",
+    "spotlight@nin",
+    "search-light@icedman.github.com",
+    "dash2dock-lite@icedman.github.com",
+    "silver-dock@simonlinuxcraft.github.io",
+    "rounded-windows@marcosgt.github.io",
+    "Rounded_Corners@lennart-k",
+    "copyous@boerdereinar.dev",
+    "BinaryClock@zdyb.tk",
+    "updateindicator@aegirxx.googlemail.com",
+    "gnomeglass-lockscreen@gnomeglass",
+    "burn-my-windows@schneegans.github.com",
+    "compiz-windows-effect@hermes83.github.com",
+    "compiz-alike-magic-lamp-effect@hermes83.github.com",
+    "disable-unredirect@exeos",
+    "appindicatorsupport@rgcjonas.gmail.com",
+    "display-color-correct@antoniopicone.it",
+    "active-app-indicator@morhenac",
 )
+
+# Extensions shipped by Ubuntu packages in /usr/share/gnome-shell/extensions whose
+# stale copies in ~/.local/share/gnome-shell/extensions cause runtime version errors.
+_SYSTEM_SHADOWED_EXTENSIONS: tuple[str, ...] = (
+    "ubuntu-appindicators@ubuntu.com",
+    "user-theme@gnome-shell-extensions.gcampax.github.com",
+)
+
+_OBSOLETE_USER_SCHEMA_FILES: tuple[str, ...] = (
+    "org.gnome.shell.extensions.global-menu.gschema.xml",
+    "org.gnome.shell.extensions.grid-desktop.gschema.xml",
+    "org.gnome.shell.extensions.just-perfection.gschema.xml",
+    "org.gnome.shell.extensions.kiwimenu.gschema.xml",
+    "org.gnome.shell.extensions.notification-banner-re-reloaded.gschema.xml",
+    "org.gnome.shell.extensions.ripple.gschema.xml",
+    "org.gnome.shell.extensions.dash-to-dock.gschema.xml",
+    "org.gnome.shell.extensions.blur-my-shell.gschema.xml",
+    "org.gnome.shell.extensions.appindicator.gschema.xml",
+    "org.gnome.shell.extensions.user-theme.gschema.xml",
+)
+
+_INTERNAL_EXTENSION_KEYS: frozenset[str] = frozenset({
+    "preview-name",
+    "widgets",
+    "settings-version",
+    "grid-migrated-v2",
+    "rounded-blur-notice-dismissed",
+    "adopted-toggles",
+    "custom-layout",
+    "hidden-builtins",
+    "builtin-control-sizes",
+    "disabled-system-docks",
+    "custom-css",
+    "places",
+    "recently-used",
+    "import-history-from",
+    "clear-history",
+    "prev-entry",
+    "next-entry",
+    "toggle-menu",
+    "private-mode-binding",
+    "emoji-keybind",
+    "excluded-apps",
+    "whitelist",
+    "blacklist",
+    "debug",
+})
+
+_SUBSCHEMA_PREFIX: dict[str, str] = {
+    "org.gnome.shell.extensions.macos-control-center.glass": "Glass",
+    "org.gnome.shell.extensions.blur-my-shell.panel": "Panel",
+    "org.gnome.shell.extensions.blur-my-shell.dash-to-dock": "Dock",
+    "org.gnome.shell.extensions.blur-my-shell.appfolder": "Folders",
+    "org.gnome.shell.extensions.blur-my-shell.popup": "Popups",
+    "org.gnome.shell.extensions.blur-my-shell.applications": "Windows",
+}
 
 UBAC_EXTENSION_BY_UUID: dict[str, UbacExtensionSpec] = {
     spec.uuid: spec for spec in UBAC_REQUIRED_EXTENSIONS
@@ -134,6 +218,10 @@ class UbacExtensionState:
     schema_id: str
     keys: list[ExtensionSchemaKey] = field(default_factory=list)
     available_ripple_effects: list[str] = field(default_factory=list)
+    runtime_state: str = "active"  # "active" | "relogin_required" | "error" | "disabled" | "missing"
+    runtime_error: str = ""
+    version_label: str = ""
+    description: str = ""
 
 
 @dataclass
@@ -164,17 +252,19 @@ class ExtensionsManager:
         return get_xdg_data_home() / "gnome-shell" / "extensions"
 
     def _find_extension_dir(self, uuid: str) -> Path | None:
+        sys_ext = Path(os.environ.get("UBAC_SYSTEM_EXTENSIONS_DIR") or "/usr/share/gnome-shell/extensions")
         for root in (
             self.user_extensions_dir,
-            Path("/usr/share/gnome-shell/extensions"),
+            sys_ext,
         ):
             cand = root / uuid
             if cand.is_dir():
                 return cand
         return None
 
-    def _resolve_schema_id(self, spec: UbacExtensionSpec, ext_dir: Path | None) -> str:
-        # 1. Read metadata.json settings-schema if installed
+    def _resolve_schema_ids(self, spec: UbacExtensionSpec, ext_dir: Path | None) -> list[str]:
+        found_ids: list[str] = []
+        seen: set[str] = set()
         if ext_dir is not None:
             meta_file = ext_dir / "metadata.json"
             if meta_file.is_file():
@@ -182,14 +272,20 @@ class ExtensionsManager:
                     meta = json.loads(meta_file.read_text(encoding="utf-8"))
                     declared = str(meta.get("settings-schema", "")).strip()
                     if declared and self._gs.has_schema(declared):
-                        return declared
+                        found_ids.append(declared)
+                        seen.add(declared)
                 except (OSError, json.JSONDecodeError):
                     pass
 
         for sid in spec.schema_candidates:
-            if self._gs.has_schema(sid):
-                return sid
-        return ""
+            if sid not in seen and self._gs.has_schema(sid):
+                found_ids.append(sid)
+                seen.add(sid)
+        return found_ids
+
+    def _resolve_schema_id(self, spec: UbacExtensionSpec, ext_dir: Path | None) -> str:
+        ids = self._resolve_schema_ids(spec, ext_dir)
+        return ids[0] if ids else ""
 
     def _read_schema_keys(self, schema_id: str) -> list[ExtensionSchemaKey]:
         if not schema_id:
@@ -200,10 +296,10 @@ class ExtensionsManager:
         schema, _src = found
         settings = Gio.Settings.new_full(schema, None, None)
 
+        prefix = _SUBSCHEMA_PREFIX.get(schema_id, "")
         keys: list[ExtensionSchemaKey] = []
         for key_name in sorted(schema.list_keys()):
-            # Skip internal scratch keys or multi-KB JSON widget blobs not meant for direct row edit
-            if key_name in ("preview-name", "widgets", "settings-version", "grid-migrated-v2"):
+            if key_name in _INTERNAL_EXTENSION_KEYS or key_name.startswith("focus-app-"):
                 continue
             skey = schema.get_key(key_name)
             vtype = skey.get_value_type().dup_string()
@@ -211,7 +307,8 @@ class ExtensionsManager:
                 continue
 
             rng_kind, rng_vals = skey.get_range().unpack()
-            summary = (skey.get_summary() or key_name.replace("-", " ").title()).strip()
+            raw_summary = (skey.get_summary() or key_name.replace("-", " ").title()).strip()
+            summary = f"{prefix} · {raw_summary}" if prefix else raw_summary
             desc = (skey.get_description() or "").strip()
 
             if vtype == "b":
@@ -239,6 +336,21 @@ class ExtensionsManager:
             )
         return keys
 
+    def _read_extension_metadata(self, ext_dir: Path | None) -> tuple[str, str]:
+        if ext_dir is None:
+            return "", ""
+        meta_file = ext_dir / "metadata.json"
+        if not meta_file.is_file():
+            return "", ""
+        try:
+            meta = json.loads(meta_file.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return "", ""
+        ver = str(meta.get("version-name") or meta.get("version") or "").strip()
+        raw_desc = str(meta.get("description") or "").replace("\r", " ").strip()
+        first_line = next((ln.strip() for ln in raw_desc.splitlines() if ln.strip()), "")
+        return ver, first_line[:130]
+
     @staticmethod
     def _discover_ripple_effects(ext_dir: Path | None) -> list[str]:
         names: set[str] = set()
@@ -262,21 +374,47 @@ class ExtensionsManager:
             if self._gs.has_schema(SCHEMA_SHELL, "enabled-extensions")
             else set()
         )
+        shell_reachable = self._dbus.is_shell_reachable()
 
         states: list[UbacExtensionState] = []
         for spec in UBAC_REQUIRED_EXTENSIONS:
             ext_dir = self._find_extension_dir(spec.uuid)
             d_info = dbus_exts.get(spec.uuid, {})
             installed = bool(ext_dir is not None or d_info)
+            runtime_err = str(d_info.get("error", "") or "") if d_info else ""
             if d_info:
-                enabled = d_info.get("state") == 1
+                state_code = int(d_info.get("state", 0) or 0)
+                enabled = state_code == 1 or spec.uuid in enabled_strv
                 has_prefs = bool(d_info.get("hasPrefs", False))
-            else:
+                if state_code == 3:
+                    runtime_state = "error"
+                elif state_code == 1:
+                    runtime_state = "active"
+                elif spec.uuid in enabled_strv:
+                    runtime_state = "disabled"
+                else:
+                    runtime_state = "disabled"
+            elif installed:
                 enabled = spec.uuid in enabled_strv
                 has_prefs = bool(ext_dir is not None and (ext_dir / "prefs.js").is_file())
+                if not enabled:
+                    runtime_state = "disabled"
+                elif shell_reachable:
+                    runtime_state = "relogin_required"
+                else:
+                    runtime_state = "active"
+            else:
+                enabled = False
+                has_prefs = False
+                runtime_state = "missing"
 
-            schema_id = self._resolve_schema_id(spec, ext_dir)
-            keys = self._read_schema_keys(schema_id) if (include_schema_keys and schema_id) else []
+            schema_ids = self._resolve_schema_ids(spec, ext_dir)
+            schema_id = schema_ids[0] if schema_ids else ""
+            keys: list[ExtensionSchemaKey] = []
+            if include_schema_keys and schema_ids:
+                for sid in schema_ids:
+                    keys.extend(self._read_schema_keys(sid))
+            ver_lbl, meta_desc = self._read_extension_metadata(ext_dir)
             states.append(
                 UbacExtensionState(
                     spec=spec,
@@ -287,6 +425,10 @@ class ExtensionsManager:
                     schema_id=schema_id,
                     keys=keys,
                     available_ripple_effects=[],
+                    runtime_state=runtime_state,
+                    runtime_error=runtime_err,
+                    version_label=ver_lbl,
+                    description=meta_desc or spec.role,
                 )
             )
         return states
@@ -340,7 +482,7 @@ class ExtensionsManager:
         return False, f"Extension '{uuid}' is not bundled and remote install failed ({msg})."
 
     def cleanup_replaced_extensions(self) -> int:
-        """Disable and remove superseded extensions so recommended picks never conflict."""
+        """Disable and remove superseded extensions, stale user shadows, and legacy user schemas."""
         cleaned = 0
         for old_uuid in UBAC_OBSOLETE_EXTENSIONS:
             self._dbus.disable_extension(old_uuid, self._gs)
@@ -348,6 +490,36 @@ class ExtensionsManager:
             if user_old.exists():
                 shutil.rmtree(user_old, ignore_errors=True)
                 cleaned += 1
+
+        sys_root = Path("/usr/share/gnome-shell/extensions")
+        for shadow_uuid in _SYSTEM_SHADOWED_EXTENSIONS:
+            if (sys_root / shadow_uuid).is_dir():
+                user_shadow = self.user_extensions_dir / shadow_uuid
+                if user_shadow.exists():
+                    shutil.rmtree(user_shadow, ignore_errors=True)
+                    cleaned += 1
+
+        user_schemas_dir = get_xdg_data_home() / "glib-2.0" / "schemas"
+        if user_schemas_dir.is_dir():
+            removed_schema = False
+            for xml_name in _OBSOLETE_USER_SCHEMA_FILES:
+                cand = user_schemas_dir / xml_name
+                if cand.is_file():
+                    cand.unlink(missing_ok=True)
+                    removed_schema = True
+            if removed_schema:
+                compiled = user_schemas_dir / "gschemas.compiled"
+                if any(user_schemas_dir.glob("*.gschema.xml")):
+                    glib_compile = shutil.which("glib-compile-schemas")
+                    if glib_compile:
+                        subprocess.run([glib_compile, str(user_schemas_dir)], check=False, capture_output=True, timeout=10)
+                else:
+                    compiled.unlink(missing_ok=True)
+
+        if self._gs.has_schema(SCHEMA_SHELL, "disable-user-extensions"):
+            self._gs.set_boolean(SCHEMA_SHELL, "disable-user-extensions", False, strict=False)
+        if self._gs.has_schema(SCHEMA_SHELL, "disable-extension-version-validation"):
+            self._gs.set_boolean(SCHEMA_SHELL, "disable-extension-version-validation", True, strict=False)
         return cleaned
 
     def install_missing_ubac_extensions(self) -> tuple[int, list[str]]:

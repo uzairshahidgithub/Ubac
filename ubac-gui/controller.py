@@ -185,7 +185,7 @@ class UbacController:
 
         if prof.touch_window_buttons:
             plan.append(
-                f"{step_n}. gsettings set {SCHEMA_WM_PREFS} button-layout ':minimize,maximize,close'"
+                f"{step_n}. gsettings set {SCHEMA_WM_PREFS} button-layout 'close,minimize,maximize:'"
             )
 
         return plan
@@ -228,8 +228,6 @@ class UbacController:
                 installed_cnt, _msgs = self.extensions.install_missing_ubac_extensions()
                 if installed_cnt:
                     steps.append(f"Installed {installed_cnt} Ubac GNOME extension(s)")
-                if (Path("/usr/share/gnome-shell/extensions/tiling-assistant@ubuntu.com")).is_dir():
-                    self.dbus.enable_extension("tiling-assistant@ubuntu.com", self.gsettings)
 
             _emit(0.46, f"Installing and applying Ubac theme '{theme_name}'…")
             th_res = self.themes.apply_theme(
@@ -346,7 +344,7 @@ class UbacController:
         ext_states = self.extensions.list_ubac_extensions(include_schema_keys=False)
         exts_ok = bool(ext_states) and all(s.installed and s.enabled for s in ext_states)
 
-        layout_ok = live.get("button_layout", "") == ":minimize,maximize,close"
+        layout_ok = live.get("button_layout", "") == "close,minimize,maximize:"
         wp_uri = live.get("picture_uri", "")
         wp_ok = (
             self.wallpapers.find_active_wallpaper() is not None

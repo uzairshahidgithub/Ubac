@@ -56,6 +56,8 @@ def needs_root_system_setup() -> bool:
         Path("/usr/share/themes/Ubac/index.theme"),
         Path("/usr/share/icons/Ubac-Icons-Dark/index.theme"),
         Path("/usr/share/icons/Ubac-Icons-Light/index.theme"),
+        Path("/usr/share/gnome-shell/extensions/dock@niro.local/metadata.json"),
+        Path("/usr/share/gnome-shell/extensions/macos-control-center@keyunge.dev/metadata.json"),
     )
     if any(not p.is_file() for p in checks):
         return True

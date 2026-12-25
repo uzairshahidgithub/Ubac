@@ -9,5 +9,5 @@ GtkTheme=Ubac
 MetacityTheme=Ubac
 IconTheme=Ubac-Icons-Dark
 CursorTheme=Ubac-Cursors
-ButtonLayout=:minimize,maximize,close
+ButtonLayout=close,minimize,maximize:
 

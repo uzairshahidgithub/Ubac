@@ -234,13 +234,13 @@ class PerformanceManager:
         # 2. macOS window control button layout (untouched on Minimal)
         if prof.touch_window_buttons and self._gs.has_schema(SCHEMA_WM_PREFS, "button-layout"):
             prev_layout = self._gs.get_string(SCHEMA_WM_PREFS, "button-layout")
-            mac_layout = ":minimize,maximize,close"
+            mac_layout = "close,minimize,maximize:"
             if prev_layout != mac_layout:
                 wr = self._gs.set_string(SCHEMA_WM_PREFS, "button-layout", mac_layout)
                 entry = self._record_entry(
                     action_type="button_layout",
                     target=f"{SCHEMA_WM_PREFS}:button-layout",
-                    label="Set macOS window button order (:minimize,maximize,close)",
+                    label="Set macOS window button order (close,minimize,maximize:)",
                     previous_value=prev_layout,
                     new_value=mac_layout,
                 )

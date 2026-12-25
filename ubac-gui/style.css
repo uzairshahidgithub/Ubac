@@ -2,7 +2,7 @@
  * High-contrast accessible controls, squircle nav badges, frosted glass, and clean cards.
  */
 
-/* macOS 26 Tahoe Liquid Glass Sidebar: single continuous floating rounded card */
+/* macOS 26 Tahoe Liquid Glass Sidebar: seamless full-height translucent layer */
 .ubac-theme-light {
   --window-bg-color: #f4f7fc;
   --view-bg-color: #f4f7fc;
@@ -17,19 +17,19 @@
 }
 
 .ubac-theme-light .ubac-sidebar-pane {
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, rgba(244, 247, 253, 0.80) 100%);
-  border-radius: 16px;
-  margin: 8px 4px 8px 8px;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 4px 18px rgba(15, 23, 42, 0.06);
+  background-image: linear-gradient(180deg, rgba(235, 244, 250, 0.94) 0%, rgba(226, 238, 247, 0.90) 100%);
+  border-radius: 0;
+  margin: 0;
+  border-right: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.72);
 }
 
 .ubac-theme-dark .ubac-sidebar-pane {
-  background-image: linear-gradient(180deg, rgba(45, 48, 56, 0.92) 0%, rgba(33, 35, 42, 0.86) 100%);
-  border-radius: 16px;
-  margin: 8px 4px 8px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13), 0 8px 24px rgba(0, 0, 0, 0.34);
+  background-image: linear-gradient(180deg, rgba(40, 42, 48, 0.96) 0%, rgba(32, 34, 40, 0.94) 100%);
+  border-radius: 0;
+  margin: 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.04);
 }
 
 .ubac-sidebar-pane headerbar,
@@ -54,63 +54,72 @@
 
 .ubac-theme-light .navigation-sidebar row,
 .ubac-theme-dark .navigation-sidebar row {
-  border-radius: 9px;
-  margin: 1px 7px;
-  min-height: 32px;
+  border-radius: 8px;
+  margin: 1px 8px;
+  min-height: 29px;
 }
 
 .ubac-theme-light .navigation-sidebar row:selected,
 .ubac-theme-dark .navigation-sidebar row:selected {
-  background-color: #0a84ff;
-  background-image: linear-gradient(180deg, #1b8eff 0%, #0072ea 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 2px 8px rgba(10, 120, 240, 0.28);
+  background-color: @accent_bg_color;
+  background-image: linear-gradient(180deg, color-mix(in srgb, #ffffff 14%, @accent_bg_color) 0%, @accent_bg_color 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 1px 4px alpha(@accent_bg_color, 0.28);
   color: #ffffff;
   font-weight: 600;
 }
 
 .ubac-sidebar-search {
-  min-height: 30px;
+  min-height: 28px;
   border-radius: 999px;
 }
 
 .ubac-theme-light .ubac-sidebar-search {
   background-color: rgba(255, 255, 255, 0.72);
   border: 1px solid rgba(15, 23, 42, 0.10);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 1px 4px rgba(0, 0, 0, 0.04);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
 .ubac-theme-dark .ubac-sidebar-search {
   background-color: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-.ubac-sidebar-header {
+.ubac-content-nav-title {
   font-weight: 700;
-  font-size: 1.04em;
+  font-size: 1.06em;
   letter-spacing: -0.015em;
 }
 
-/* macOS System Settings style colored squircle sidebar badges */
-.ubac-nav-badge {
-  min-width: 26px;
+.ubac-nav-chevrons {
+  border-radius: 999px;
+}
+
+.ubac-nav-chevrons > button {
+  min-width: 28px;
   min-height: 26px;
-  border-radius: 7px;
+  padding: 2px 6px;
+}
+
+/* macOS System Settings style vibrant full-bleed colored squircles with pure white glyphs */
+.ubac-nav-badge {
+  min-width: 22px;
+  min-height: 22px;
+  border-radius: 6px;
   color: #ffffff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 2px rgba(0, 0, 0, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 1px 2px rgba(0, 0, 0, 0.16);
 }
 
-.ubac-nav-badge-appearance  { background-image: linear-gradient(180deg, #2d9cff 0%, #0062d1 100%); }
-.ubac-nav-badge-fonts       { background-image: linear-gradient(180deg, #9b6dff 0%, #5e35b1 100%); }
-.ubac-nav-badge-extensions  { background-image: linear-gradient(180deg, #32b8cb 0%, #007c91 100%); }
-.ubac-nav-badge-performance { background-image: linear-gradient(180deg, #38c962 0%, #19873b 100%); }
-.ubac-nav-badge-restore     { background-image: linear-gradient(180deg, #ff9d3b 0%, #c96a00 100%); }
-.ubac-nav-badge-about       { background-image: linear-gradient(180deg, #8e96a4 0%, #585f6d 100%); }
-
-.ubac-sidebar-footer {
-  padding: 10px 14px 12px 14px;
-  border-top: 1px solid alpha(@borders, 0.45);
+.ubac-nav-glyph {
+  color: #ffffff;
 }
+
+.ubac-nav-badge-appearance  { background-image: linear-gradient(180deg, #3294ff 0%, #0066dc 100%); }
+.ubac-nav-badge-fonts       { background-image: linear-gradient(180deg, #9d68ff 0%, #6435c9 100%); }
+.ubac-nav-badge-extensions  { background-image: linear-gradient(180deg, #36c0d6 0%, #00859c 100%); }
+.ubac-nav-badge-performance { background-image: linear-gradient(180deg, #3ccf68 0%, #1c8f40 100%); }
+.ubac-nav-badge-restore     { background-image: linear-gradient(180deg, #ffa038 0%, #cf6d00 100%); }
+.ubac-nav-badge-about       { background-image: linear-gradient(180deg, #9097a4 0%, #5c6370 100%); }
 
 .ubac-pill {
   padding: 3px 10px;
@@ -359,8 +368,8 @@ button.ubac-mode-card:hover {
 }
 
 button.ubac-mode-card-active {
-  border-color: #007aff;
-  background-color: alpha(#007aff, 0.08);
+  border-color: @accent_bg_color;
+  background-color: alpha(@accent_bg_color, 0.10);
 }
 
 .ubac-mode-caption {
@@ -397,8 +406,8 @@ button.ubac-wallpaper-quick-tile:hover {
 }
 
 button.ubac-wallpaper-quick-tile-active {
-  border-color: #007aff;
-  background-color: alpha(#007aff, 0.08);
+  border-color: @accent_bg_color;
+  background-color: alpha(@accent_bg_color, 0.10);
 }
 
 button.ubac-wallpaper-add-tile {
@@ -426,7 +435,7 @@ button.ubac-filter-chip:hover {
 
 button.ubac-filter-chip-active,
 button.ubac-filter-chip:checked {
-  background-color: #0062d1;
+  background-color: @accent_bg_color;
   color: #ffffff;
   border-color: transparent;
 }
@@ -520,13 +529,13 @@ button.ubac-mac-cta:active {
   opacity: 0.88;
 }
 
-/* Accent Color Swatches */
+/* Accent Color Swatches: clean concentric center dot & Multicolour rainbow ring */
 button.ubac-swatch-btn,
 button.ubac-swatch-btn:hover,
 button.ubac-swatch-btn:checked {
-  min-width: 28px;
-  min-height: 28px;
-  padding: 2px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 1px;
   border-radius: 999px;
   background: transparent;
   background-image: none;
@@ -535,13 +544,20 @@ button.ubac-swatch-btn:checked {
 }
 
 .ubac-swatch-dot {
-  min-width: 22px;
-  min-height: 22px;
+  min-width: 20px;
+  min-height: 20px;
   border-radius: 999px;
-  border: 1px solid alpha(#ffffff, 0.28);
-  color: #ffffff;
+  border: 1px solid alpha(@window_fg_color, 0.14);
   transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
               box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ubac-swatch-core {
+  min-width: 7px;
+  min-height: 7px;
+  border-radius: 999px;
+  background-color: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
 }
 
 button.ubac-swatch-btn:hover .ubac-swatch-dot {
@@ -549,20 +565,23 @@ button.ubac-swatch-btn:hover .ubac-swatch-dot {
 }
 
 button.ubac-swatch-btn:checked .ubac-swatch-dot {
-  border: 2px solid #ffffff;
-  box-shadow: 0 0 0 2px @window_bg_color, 0 0 0 4px @window_fg_color;
+  border: 1.5px solid alpha(@window_fg_color, 0.28);
+  box-shadow: 0 0 0 2px @window_bg_color, 0 0 0 3.5px alpha(@accent_bg_color, 0.78);
 }
 
-.ubac-swatch-blue   { background-color: #3584e4; background-image: none; }
-.ubac-swatch-teal   { background-color: #2190a4; background-image: none; }
-.ubac-swatch-green  { background-color: #3a944a; background-image: none; }
-.ubac-swatch-yellow { background-color: #c88800; background-image: none; }
-.ubac-swatch-orange { background-color: #ed5b00; background-image: none; }
-.ubac-swatch-red    { background-color: #e62d42; background-image: none; }
-.ubac-swatch-pink   { background-color: #d56199; background-image: none; }
-.ubac-swatch-purple { background-color: #9141ac; background-image: none; }
-.ubac-swatch-slate  { background-color: #6f8396; background-image: none; }
-.ubac-swatch-brown  { background-color: #986a44; background-image: none; }
+.ubac-swatch-multicolour {
+  background-image: linear-gradient(135deg, #ff3b30 0%, #ff9500 22%, #ffcc00 42%, #34c759 62%, #007aff 82%, #af52de 100%);
+}
+.ubac-swatch-blue   { background-color: #007aff; background-image: none; }
+.ubac-swatch-teal   { background-color: #30b0c7; background-image: none; }
+.ubac-swatch-green  { background-color: #34c759; background-image: none; }
+.ubac-swatch-yellow { background-color: #ffcc00; background-image: none; }
+.ubac-swatch-orange { background-color: #ff9500; background-image: none; }
+.ubac-swatch-red    { background-color: #ff3b30; background-image: none; }
+.ubac-swatch-pink   { background-color: #ff2d55; background-image: none; }
+.ubac-swatch-purple { background-color: #af52de; background-image: none; }
+.ubac-swatch-slate  { background-color: #8e8e93; background-image: none; }
+.ubac-swatch-brown  { background-color: #a2845e; background-image: none; }
 
 /* Wallpaper Gallery Cards */
 .ubac-gallery-card {
@@ -694,9 +713,9 @@ button.ubac-macos-btn {
   color: @window_fg_color;
   font-weight: 500;
   font-size: 0.90em;
-  border-radius: 6px;
-  min-height: 24px;
-  padding: 2px 11px;
+  border-radius: 7px;
+  min-height: 28px;
+  padding: 3px 12px;
   border: 1px solid alpha(@borders, 0.45);
   box-shadow: 0 1px 1px alpha(#000000, 0.05);
 }
@@ -707,6 +726,13 @@ button.ubac-macos-btn:hover {
 
 button.ubac-macos-btn:active {
   background-color: alpha(@window_fg_color, 0.18);
+}
+
+button.ubac-macos-btn:disabled {
+  background-color: alpha(@window_fg_color, 0.04);
+  color: alpha(@window_fg_color, 0.42);
+  border-color: alpha(@borders, 0.28);
+  opacity: 1.0;
 }
 
 button.ubac-glass-chip-btn {

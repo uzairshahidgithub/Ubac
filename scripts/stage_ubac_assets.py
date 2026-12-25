@@ -45,8 +45,29 @@ OBSOLETE_EXTENSIONS: tuple[str, ...] = (
     "grid-desktop@pelach.github.com",
     "just-perfection-desktop@just-perfection",
     "global-menu@unmade.space",
+    "globalmenu@ShiroOSL.github.io",
     "ripple@nick-redwill",
     "kiwimenu@kemma",
+    "liquidglass-widgets@local",
+    "spotlight@nin",
+    "search-light@icedman.github.com",
+    "dash2dock-lite@icedman.github.com",
+    "silver-dock@simonlinuxcraft.github.io",
+    "rounded-windows@marcosgt.github.io",
+    "Rounded_Corners@lennart-k",
+    "copyous@boerdereinar.dev",
+    "BinaryClock@zdyb.tk",
+    "updateindicator@aegirxx.googlemail.com",
+    "gnomeglass-lockscreen@gnomeglass",
+    "burn-my-windows@schneegans.github.com",
+    "compiz-windows-effect@hermes83.github.com",
+    "compiz-alike-magic-lamp-effect@hermes83.github.com",
+    "disable-unredirect@exeos",
+    "appindicatorsupport@rgcjonas.gmail.com",
+    "display-color-correct@antoniopicone.it",
+    "active-app-indicator@morhenac",
+    "ding@rastersoft.com",
+    "tiling-assistant@ubuntu.com",
 )
 
 
@@ -97,7 +118,7 @@ def stage_ubac_theme() -> None:
             "MetacityTheme": "Ubac",
             "IconTheme": "Ubac-Icons-Dark",
             "CursorTheme": "Ubac-Cursors",
-            "ButtonLayout": ":minimize,maximize,close",
+            "ButtonLayout": "close,minimize,maximize:",
         },
     )
 

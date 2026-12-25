@@ -238,7 +238,7 @@ class GSettingsController:
             "picture_uri_dark": self.get_string(SCHEMA_BACKGROUND, "picture-uri-dark"),
             "picture_options": self.get_string(SCHEMA_BACKGROUND, "picture-options", "zoom"),
             "shell_theme": self.get_string(SCHEMA_USER_THEME, "name", ""),
-            "button_layout": self.get_string(SCHEMA_WM_PREFS, "button-layout", ":minimize,maximize,close"),
+            "button_layout": self.get_string(SCHEMA_WM_PREFS, "button-layout", "close,minimize,maximize:"),
         }
         return state
 

@@ -75,7 +75,7 @@ _GTK4_TAHOE_LIGHT = r"""
 
 window.csd,
 window.background.csd {
-  border-radius: var(--window-radius, 22px);
+  border-radius: var(--window-radius, 24px);
   background-color: #f4f7fc;
   box-shadow: 0 20px 52px rgba(15, 23, 42, 0.16),
               0 0 0 1px rgba(15, 23, 42, 0.09),
@@ -96,6 +96,65 @@ window.csd.tiled-left,
 window.csd.tiled-right {
   --window-radius: 18px;
   border-radius: 18px;
+}
+
+/* macOS top-left Traffic Lights (Red-Yellow-Green) */
+windowcontrols > button {
+  min-width: 12px;
+  min-height: 12px;
+  padding: 0;
+  margin: 0 4px;
+  color: transparent;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+
+windowcontrols > button > image {
+  min-width: 12px;
+  min-height: 12px;
+  border-radius: 999px;
+  padding: 0.4px;
+}
+
+windowcontrols > button.close > image {
+  background-color: #ff5f57;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+windowcontrols > button.minimize > image {
+  background-color: #febc2e;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+windowcontrols > button.maximize > image {
+  background-color: #28c840;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+windowcontrols > button:backdrop > image {
+  background-color: rgba(0, 0, 0, 0.16);
+  box-shadow: none;
+}
+
+windowcontrols > button.close:hover > image {
+  background-color: #e64940;
+}
+
+windowcontrols > button.minimize:hover > image {
+  background-color: #e5a81d;
+}
+
+windowcontrols > button.maximize:hover > image {
+  background-color: #1fb035;
+}
+
+switch:checked {
+  background-color: #34c759;
+}
+
+switch:checked > slider {
+  background-color: #ffffff;
 }
 
 /* Seamless headerbar without hard bar split over right pane */
@@ -120,16 +179,16 @@ overlay-split-view > separator {
   background-image: none;
 }
 
-/* Floating Tahoe frosted sidebar card */
+/* Full-height flush translucent Tahoe sidebar without double-framed rectangular outer corners */
 overlay-split-view > widget.sidebar-pane,
 .sidebar-pane,
 .sidebar-pane > toolbarview,
 window.background.csd leaflet > box > scrolledwindow > viewport > list.navigation-sidebar {
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, rgba(244, 247, 253, 0.80) 100%);
-  border-radius: 16px;
-  margin: 8px 4px 8px 8px;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 4px 18px rgba(15, 23, 42, 0.06);
+  background-image: linear-gradient(180deg, rgba(235, 244, 250, 0.94) 0%, rgba(226, 238, 247, 0.90) 100%);
+  border-radius: 0;
+  margin: 0;
+  border-right: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.72);
 }
 
 .sidebar-pane > toolbarview,
@@ -150,9 +209,9 @@ list.navigation-sidebar {
 }
 
 list.navigation-sidebar > row {
-  border-radius: 9px;
-  margin: 1px 7px;
-  min-height: 32px;
+  border-radius: 8px;
+  margin: 1px 8px;
+  min-height: 30px;
 }
 
 list.navigation-sidebar > row:selected {
@@ -263,7 +322,7 @@ window.background.csd,
 
 window.csd,
 window.background.csd {
-  border-radius: var(--window-radius, 22px);
+  border-radius: var(--window-radius, 24px);
   box-shadow: 0 22px 58px rgba(0, 0, 0, 0.56),
               0 0 0 1px rgba(255, 255, 255, 0.11),
               inset 0 1px 0 rgba(255, 255, 255, 0.14);
@@ -283,6 +342,65 @@ window.csd.tiled-left,
 window.csd.tiled-right {
   --window-radius: 18px;
   border-radius: 18px;
+}
+
+/* macOS top-left Traffic Lights (Red-Yellow-Green) */
+windowcontrols > button {
+  min-width: 12px;
+  min-height: 12px;
+  padding: 0;
+  margin: 0 4px;
+  color: transparent;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+
+windowcontrols > button > image {
+  min-width: 12px;
+  min-height: 12px;
+  border-radius: 999px;
+  padding: 0.4px;
+}
+
+windowcontrols > button.close > image {
+  background-color: #fd5f51;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+windowcontrols > button.minimize > image {
+  background-color: #fdbe04;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+windowcontrols > button.maximize > image {
+  background-color: #38c76a;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+windowcontrols > button:backdrop > image {
+  background-color: rgba(255, 255, 255, 0.16);
+  box-shadow: none;
+}
+
+windowcontrols > button.close:hover > image {
+  background-color: #ff453a;
+}
+
+windowcontrols > button.minimize:hover > image {
+  background-color: #ffd60a;
+}
+
+windowcontrols > button.maximize:hover > image {
+  background-color: #30d158;
+}
+
+switch:checked {
+  background-color: #30d158;
+}
+
+switch:checked > slider {
+  background-color: #ffffff;
 }
 
 /* Seamless headerbar without horizontal divider cutting across detail pane */
@@ -309,17 +427,17 @@ overlay-split-view > separator {
   background-image: none;
 }
 
-/* Floating frosted Tahoe 26 sidebar card */
+/* Full-height seamless translucent Tahoe 26 sidebar (zero double outer borders) */
 overlay-split-view > widget.sidebar-pane,
 .sidebar-pane,
 .sidebar-pane > toolbarview,
 window.background.csd > dialog-host > widget > widget > box > leaflet list.navigation-sidebar,
 window.background.csd leaflet > box > scrolledwindow > viewport > list.navigation-sidebar {
-  background-image: linear-gradient(180deg, rgba(45, 48, 56, 0.92) 0%, rgba(33, 35, 42, 0.86) 100%);
-  border-radius: 16px;
-  margin: 8px 4px 8px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13), 0 8px 24px rgba(0, 0, 0, 0.34);
+  background-image: linear-gradient(180deg, rgba(40, 42, 48, 0.96) 0%, rgba(32, 34, 40, 0.94) 100%);
+  border-radius: 0;
+  margin: 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.04);
 }
 
 .sidebar-pane > toolbarview,
@@ -340,9 +458,9 @@ list.navigation-sidebar {
 }
 
 list.navigation-sidebar > row {
-  border-radius: 9px;
-  margin: 1px 7px;
-  min-height: 32px;
+  border-radius: 8px;
+  margin: 1px 8px;
+  min-height: 30px;
 }
 
 list.navigation-sidebar > row:selected {
@@ -435,8 +553,20 @@ popover > contents {
 _GTK3_TAHOE_EXTRA_DARK = r"""
 window.background.csd,
 decoration {
-  border-radius: 22px;
+  border-radius: 24px;
   background-color: #1c1d21;
+}
+
+headerbar button.titlebutton.close {
+  background-color: #fd5f51;
+}
+
+headerbar button.titlebutton.minimize {
+  background-color: #fdbe04;
+}
+
+headerbar button.titlebutton.maximize {
+  background-color: #38c76a;
 }
 
 headerbar button:not(.suggested-action):not(.destructive-action):not(.titlebutton),
@@ -465,13 +595,28 @@ _SHELL_TAHOE_BLOCK = r"""
   font-weight: 500 !important;
 }
 
-#panel .panel-button {
+#panel .panel-button,
+#panel .panel-status-indicators-box,
+#panel .panel-status-menu-box,
+#panel .panel-button > *,
+#panel StWidget.panel-button {
   -natural-hpadding: 6px !important;
   -minimum-hpadding: 4px !important;
   border-radius: 6px !important;
   margin: 2px 1px !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
   color: rgba(255, 255, 255, 0.96) !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28) !important;
+}
+
+#panel .panel-button:hover,
+#panel .panel-button:active,
+#panel .panel-button:overview,
+#panel .panel-button:checked {
+  background-color: rgba(255, 255, 255, 0.14) !important;
 }
 
 #panel .panel-button .system-status-icon,
@@ -925,10 +1070,10 @@ decoration {
 
 list.navigation-sidebar,
 window.background.csd > leaflet > box > scrolledwindow > viewport > list.navigation-sidebar {
-  background-color: rgba(255, 255, 255, 0.84);
-  border-radius: 16px;
-  margin: 8px;
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  background-color: rgba(235, 244, 250, 0.94);
+  border-radius: 0;
+  margin: 0;
+  border-right: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 headerbar button:not(.suggested-action):not(.destructive-action):not(.titlebutton),

@@ -34,11 +34,11 @@ MACOSICONS_API = "https://api.macosicons.com/api/v1/search"
 # Semantic UI role -> official Framework7 / SF Symbol slug
 SF_SYMBOL_MAP: dict[str, str] = {
     "appearance": "circle-lefthalf-fill",
-    "fonts": "textformat-abc",
+    "fonts": "textformat-size",
     "extensions": "square-grid-2x2-fill",
     "performance": "speedometer",
-    "restore": "clock-fill",
-    "about": "info-circle-fill",
+    "restore": "arrow-counterclockwise",
+    "about": "gear",
     "settings": "gear",
     "sidebar": "sidebar-left",
     "chevron-up": "chevron-up",

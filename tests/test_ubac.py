@@ -49,12 +49,21 @@ def sandbox_ctl(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> UbacControll
 
     data = tmp_path / "xdg-data"
     cache = tmp_path / "xdg-cache"
+    home_dir = tmp_path / "home"
+    sys_ext = tmp_path / "sys-extensions"
     prefs_file = tmp_path / "ubac-config" / "preferences.json"
     data.mkdir(parents=True, exist_ok=True)
     cache.mkdir(parents=True, exist_ok=True)
+    home_dir.mkdir(parents=True, exist_ok=True)
+    sys_ext.mkdir(parents=True, exist_ok=True)
 
+    # Note: keep shell's XDG_CONFIG_HOME intact so ca.desrt.dconf daemon and Gio.Settings
+    # share the exact same isolated dconf database started with dbus-run-session.
+    monkeypatch.setenv("HOME", str(home_dir))
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls, h=home_dir: h))
     monkeypatch.setenv("XDG_DATA_HOME", str(data))
     monkeypatch.setenv("XDG_CACHE_HOME", str(cache))
+    monkeypatch.setenv("UBAC_SYSTEM_EXTENSIONS_DIR", str(sys_ext))
     monkeypatch.setenv("UBAC_ASSETS_DIR", str(REPO_ROOT / "assets"))
 
     fc_dir = get_xdg_config_home() / "fontconfig"
@@ -744,8 +753,6 @@ def test_v4_01_glass_hero_tile_live_gradient_arrow_reveal_and_minimal_cards(
         pytest.skip("No display server attached")
     Adw.init()
 
-    from system.dbus_theme import GnomeShellDBusClient
-
     # Apply light blue theme state first
     sandbox_ctl.themes.apply_color_scheme("prefer-light")
     sandbox_ctl.themes.apply_accent_color("blue")
@@ -759,37 +766,29 @@ def test_v4_01_glass_hero_tile_live_gradient_arrow_reveal_and_minimal_cards(
     while GLib.MainContext.default().pending():
         GLib.MainContext.default().iteration(False)
 
-    # 1. Collapsed by default; upward arrow button reveals pure glass actions
-    assert win.hero_actions_revealer.get_reveal_child() is False
-    win.hero_more_button.emit("clicked")
+    # 1. macOS chrome: top-left traffic lights inside sidebar, no bottom footer, < > navigation chevrons
+    assert win.nav_back_button.get_sensitive() is False
+    assert win.nav_forward_button.get_sensitive() is False
+    win.switch_section("extensions")
+    assert win.nav_back_button.get_sensitive() is True
+    assert win.nav_forward_button.get_sensitive() is False
+    win.nav_back_button.emit("clicked")
     while GLib.MainContext.default().pending():
         GLib.MainContext.default().iteration(False)
-    assert win.hero_actions_revealer.get_reveal_child() is True
+    assert win._active_section == "appearance"
+    assert win.nav_forward_button.get_sensitive() is True
 
-    forbidden_colored = {
-        "ubac-btn-solid-primary",
-        "ubac-btn-solid-danger",
-        "suggested-action",
-        "destructive-action",
-    }
-    for btn in (win.hero_more_button, win.hero_apply_button, win.hero_remove_button):
-        classes = set(btn.get_css_classes())
-        assert "ubac-glass-btn" in classes
-        assert not (classes & forbidden_colored), f"Unexpected colored class on glass button: {classes}"
+    # Bottom Ubac Desktop card uses clean native macOS buttons
+    assert "ubac-macos-btn" in set(win.hero_apply_button.get_css_classes())
+    assert "ubac-macos-btn" in set(win.hero_remove_button.get_css_classes())
 
-    # 2. Live accent + mode changes update 2-color gradient & glass theme classes
-    assert "ubac-glass-light" in win.hero_tile.get_css_classes()
-    pair_light_blue = win.hero_backdrop.current_gradient_pair
-
+    # 2. Live accent + mode changes update window theme classes cleanly
+    assert "ubac-theme-light" in win.get_css_classes()
     sandbox_ctl.themes.apply_accent_color("purple")
     sandbox_ctl.themes.apply_color_scheme("prefer-dark")
     while GLib.MainContext.default().pending():
         GLib.MainContext.default().iteration(False)
-
-    pair_dark_purple = win.hero_backdrop.current_gradient_pair
-    assert pair_dark_purple.color_1_hex != pair_light_blue.color_1_hex
-    assert pair_dark_purple.is_dark is True
-    assert "ubac-glass-dark" in win.hero_tile.get_css_classes()
+    assert "ubac-theme-dark" in win.get_css_classes()
 
     # 3. Concise suite labels & zero em/en-dashes
     labels = [it.label for it in sandbox_ctl.get_suite_modification_status().items]

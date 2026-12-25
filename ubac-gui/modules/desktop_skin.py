@@ -33,6 +33,7 @@ SCHEMA_BMS_OVERVIEW = "org.gnome.shell.extensions.blur-my-shell.overview"
 SCHEMA_BMS_APPS = "org.gnome.shell.extensions.blur-my-shell.applications"
 SCHEMA_MACOS_CC = "org.gnome.shell.extensions.macos-control-center"
 SCHEMA_MACOS_CC_GLASS = "org.gnome.shell.extensions.macos-control-center.glass"
+SCHEMA_MACOS_CC_WIDGETS = "org.gnome.shell.extensions.macos-control-center.widgets"
 SCHEMA_KIWI_MAIN = "org.gnome.shell.extensions.kiwi"
 SCHEMA_CLIPBOARD = "org.gnome.shell.extensions.clipboard-indicator"
 SCHEMA_SYSMON = "org.gnome.shell.extensions.system-monitor"
@@ -408,8 +409,9 @@ class DesktopSkinManager:
         self._safe_set_str(SCHEMA_MACOS_CC, "clock-time-format", "12h")
         self._safe_set_bool(SCHEMA_MACOS_CC, "notifications-enabled", True)
         self._safe_set_bool(SCHEMA_MACOS_CC, "notifications-glass", enable_blur)
-        # Keep right-side traffic lights (:minimize,maximize,close) authoritative
+        # Keep top-left traffic lights (close,minimize,maximize:) authoritative
         self._safe_set_bool(SCHEMA_MACOS_CC, "window-buttons-enabled", False)
+        self._safe_set_bool(SCHEMA_MACOS_CC_WIDGETS, "desktop-widgets-enabled", False)
         self._safe_set_str(SCHEMA_MACOS_CC, "light-gtk-theme", "Ubac")
         self._safe_set_str(SCHEMA_MACOS_CC, "dark-gtk-theme", "Ubac")
         self._safe_set_str(SCHEMA_MACOS_CC, "light-shell-theme", "Ubac")

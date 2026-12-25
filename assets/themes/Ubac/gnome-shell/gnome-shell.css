@@ -5260,13 +5260,28 @@ StWidget.focused .app-grid-running-dot {
   font-weight: 500 !important;
 }
 
-#panel .panel-button {
+#panel .panel-button,
+#panel .panel-status-indicators-box,
+#panel .panel-status-menu-box,
+#panel .panel-button > *,
+#panel StWidget.panel-button {
   -natural-hpadding: 6px !important;
   -minimum-hpadding: 4px !important;
   border-radius: 6px !important;
   margin: 2px 1px !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
   color: rgba(255, 255, 255, 0.96) !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28) !important;
+}
+
+#panel .panel-button:hover,
+#panel .panel-button:active,
+#panel .panel-button:overview,
+#panel .panel-button:checked {
+  background-color: rgba(255, 255, 255, 0.14) !important;
 }
 
 #panel .panel-button .system-status-icon,
@@ -5403,6 +5418,9 @@ StWidget.focused .app-grid-running-dot {
   font-weight: 600 !important;
 }
 /* UBAC-TAHOE-SHELL-END */
+
+
+
 
 
 
