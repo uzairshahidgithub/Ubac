@@ -5246,3 +5246,164 @@ StWidget.focused .app-grid-running-dot {
 .popup-menu-player-icons-icon {
   background: rgba(255, 255, 255, 0.1) !important;
 }
+
+/* UBAC-TAHOE-SHELL-BEGIN */
+/* 1. Top Status Bar: 100% transparent on Home with macOS 26 tight icon sizing & spacing */
+#panel,
+#panel.transparent-panel,
+#panel:overview {
+  background-color: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+  height: 28px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+
+#panel .panel-button {
+  -natural-hpadding: 6px !important;
+  -minimum-hpadding: 4px !important;
+  border-radius: 6px !important;
+  margin: 2px 1px !important;
+  color: rgba(255, 255, 255, 0.96) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28) !important;
+}
+
+#panel .panel-button .system-status-icon,
+#panel .panel-button .app-menu-icon > StIcon {
+  icon-size: 14px !important;
+  padding: 2px 3px !important;
+  margin: 0 !important;
+  icon-shadow: 0 1px 2px rgba(0, 0, 0, 0.28) !important;
+}
+
+#panel .panel-status-indicators-box {
+  spacing: 2px !important;
+}
+
+#panel .panel-button.clock-display .clock {
+  padding: 0 7px !important;
+  margin: 0 !important;
+  border-radius: 6px !important;
+  font-weight: 500 !important;
+  font-size: 13px !important;
+}
+
+/* 2. Floating Liquid Glass Dock geometry, margins, icon spacing, separator & tiny running dots */
+#dashtodockContainer.bottom #dash,
+#dashtodockContainer.bottom.shrink #dash {
+  margin-bottom: 8px !important;
+  padding: 0 6px !important;
+}
+
+#dashtodockContainer.bottom #dash .dash-background,
+#dashtodockContainer.bottom.shrink #dash .dash-background,
+#dash .dash-background {
+  border-radius: 22px !important;
+  padding: 4px 10px !important;
+  margin-bottom: 0 !important;
+}
+
+#dashtodockContainer.bottom #dash #dashtodockDashContainer,
+#dashtodockContainer.bottom.shrink #dash #dashtodockDashContainer {
+  padding: 4px 6px !important;
+}
+
+#dashtodockContainer.bottom #dash .dash-item-container,
+#dashtodockContainer.bottom.shrink #dash .dash-item-container {
+  margin: 0 2.5px !important;
+}
+
+#dashtodockContainer.bottom #dash .dash-item-container .overview-tile,
+#dashtodockContainer.bottom #dash .dash-item-container .app-well-app,
+#dashtodockContainer.bottom #dash .dash-item-container .show-apps,
+#dashtodockContainer.bottom.shrink #dash .dash-item-container .overview-tile,
+#dashtodockContainer.bottom.shrink #dash .dash-item-container .app-well-app,
+#dashtodockContainer.bottom.shrink #dash .dash-item-container .show-apps {
+  padding: 5px 2px 9px 2px !important;
+}
+
+#dashtodockContainer.bottom #dash .dash-item-container .overview-icon,
+#dashtodockContainer.bottom #dash .dash-item-container .show-apps .overview-icon {
+  border-radius: 16px !important;
+  padding: 3px !important;
+}
+
+#dashtodockContainer.bottom #dash .dash-separator,
+#dashtodockContainer.bottom.shrink #dash .dash-separator,
+#dash .dash-separator {
+  width: 1px !important;
+  margin: 8px 6px 10px 6px !important;
+}
+
+#dashtodockContainer #dash .app-well-app-running-dot,
+#dashtodockContainer #dash .app-grid-running-dot,
+#dash .app-well-app-running-dot,
+#dash .app-grid-running-dot {
+  width: 4px !important;
+  height: 4px !important;
+  border-radius: 99px !important;
+  margin-bottom: 2px !important;
+}
+
+/* 3. App Folders: allow Blur My Shell blur + crisp frosted folder tiles */
+.app-folder {
+  background-color: rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  border-radius: 22px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+.app-folder:hover,
+.app-folder:focus {
+  background-color: rgba(255, 255, 255, 0.24) !important;
+}
+
+.app-folder-dialog {
+  background-color: rgba(34, 37, 46, 0.36);
+  border-radius: 28px !important;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 20px 52px rgba(0, 0, 0, 0.32);
+}
+
+/* 4. Control Center (Quick Settings), Popups & Liquid Glass Buttons */
+.quick-settings {
+  border-radius: 28px !important;
+  padding: 14px !important;
+}
+
+.quick-settings .quick-toggle,
+.quick-settings .quick-toggle-has-menu .quick-toggle,
+.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button,
+.quick-settings .icon-button,
+.popup-menu-content .button {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.popup-menu-content {
+  border-radius: 20px !important;
+}
+
+.popup-menu-item {
+  border-radius: 10px !important;
+  margin: 1px 4px !important;
+}
+
+/* 5. Parallel Tiled Previews & Window Spread / Minimized Captions */
+.tile-preview {
+  border-radius: 20px !important;
+  background-color: st-transparentize(-st-accent-color, 0.80) !important;
+  border: 1.5px solid st-transparentize(-st-accent-color, 0.20) !important;
+}
+
+.window-caption {
+  border-radius: 999px !important;
+  padding: 5px 14px !important;
+  font-weight: 600 !important;
+}
+/* UBAC-TAHOE-SHELL-END */
+
+
+
+

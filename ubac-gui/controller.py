@@ -8,7 +8,9 @@ from pathlib import Path
 import shutil
 from typing import Callable
 
+from modules.app_replacer import CoreAppReplacer
 from modules.backup import BackupManager, RestorePoint
+from modules.desktop_skin import DesktopSkinManager
 from modules.extensions_manager import UBAC_REQUIRED_EXTENSIONS, ExtensionsManager
 from modules.font_manager import FontManager
 from modules.icon_manager import IconManager, IconThemeInfo
@@ -94,13 +96,15 @@ class UbacController:
 
         self.backup = BackupManager(self.gsettings, self.dconf, self.prefs_store)
         self.themes = ThemeEngine(self.gsettings, self.dconf, self.dbus, self.backup)
-        self.icons = IconManager(self.gsettings, self.backup)
+        self.icons = IconManager(self.gsettings, self.backup, self.prefs_store)
         self.wallpapers = WallpaperManager(self.gsettings, self.backup)
         self.performance = PerformanceManager(
             self.gsettings, self.dconf, self.dbus, self.prefs_store
         )
         self.extensions = ExtensionsManager(self.gsettings, self.dbus, self.backup)
         self.fonts = FontManager(self.gsettings, self.backup)
+        self.desktop_skin = DesktopSkinManager(self.gsettings)
+        self.apps = CoreAppReplacer(self.gsettings)
         self.theming = ThemingHook(self.gsettings)
 
     def resolve_wizard_theme(self, sel: WizardSelection) -> str:
@@ -224,6 +228,8 @@ class UbacController:
                 installed_cnt, _msgs = self.extensions.install_missing_ubac_extensions()
                 if installed_cnt:
                     steps.append(f"Installed {installed_cnt} Ubac GNOME extension(s)")
+                if (Path("/usr/share/gnome-shell/extensions/tiling-assistant@ubuntu.com")).is_dir():
+                    self.dbus.enable_extension("tiling-assistant@ubuntu.com", self.gsettings)
 
             _emit(0.46, f"Installing and applying Ubac theme '{theme_name}'…")
             th_res = self.themes.apply_theme(
@@ -278,6 +284,16 @@ class UbacController:
             )
             steps.extend(perf_rep.actions_applied)
             warnings.extend(perf_rep.warnings)
+
+            skin_actions = self.desktop_skin.apply_full_skin(
+                sel.color_scheme,
+                enable_blur=(not prof.disable_heavy_ubac_extensions),
+                touch_extensions=prof.touch_shell_extensions,
+            )
+            steps.extend(skin_actions)
+
+            if prof.touch_shell_extensions:
+                steps.extend(self.apps.apply_user_app_defaults())
 
             self._install_ubac_cursors_if_available()
 
@@ -396,6 +412,8 @@ class UbacController:
         )
         self._install_ubac_cursors_if_available()
         self.fonts.sync_browser_fonts()
+        api_enabled = bool(self.prefs_store.load().icon_api_enabled)
+        self.icons.sync_missing_desktop_icons_async(icon_pack, use_api=api_enabled)
         return res
 
     def reset_to_ubuntu_defaults(self) -> list[str]:
@@ -423,7 +441,7 @@ class UbacController:
         ubac_only_uuids = {
             spec.uuid
             for spec in UBAC_REQUIRED_EXTENSIONS
-            if spec.uuid not in ("ubuntu-dock@ubuntu.com", "ubuntu-appindicators@ubuntu.com")
+            if spec.uuid != "ubuntu-appindicators@ubuntu.com"
         }
         for uid in sorted(ubac_only_uuids):
             self.extensions.set_extension_enabled(uid, False)
@@ -437,8 +455,22 @@ class UbacController:
             if (Path("/usr/share/gnome-shell/extensions") / stock_uid).is_dir():
                 self.extensions.set_extension_enabled(stock_uid, True)
 
-        # Reset dash-to-dock & user-theme dconf trees safely
-        for subtree in ("/org/gnome/shell/extensions/user-theme/", "/org/gnome/shell/extensions/dash-to-dock/"):
+        # Reset Ubac extension dconf trees safely
+        for subtree in (
+            "/org/gnome/shell/extensions/user-theme/",
+            "/org/gnome/shell/extensions/dock/",
+            "/org/gnome/shell/extensions/dash-to-dock/",
+            "/org/gnome/shell/extensions/blur-my-shell/",
+            "/org/gnome/shell/extensions/macos-control-center/",
+            "/org/gnome/shell/extensions/kiwi/",
+            "/org/gnome/shell/extensions/clipboard-indicator/",
+            "/org/gnome/shell/extensions/system-monitor/",
+            "/org/gnome/shell/extensions/snaptile/",
+            "/org/gnome/shell/extensions/just-perfection/",
+            "/org/gnome/shell/extensions/global-menu/",
+            "/org/gnome/shell/extensions/kiwimenu/",
+            "/org/gnome/shell/extensions/tiling-assistant/",
+        ):
             try:
                 import subprocess
 
@@ -446,6 +478,9 @@ class UbacController:
                 actions.append(f"dconf reset -f {subtree}")
             except Exception:
                 pass
+
+        actions.extend(self.desktop_skin.reset_user_gtk_config())
+        actions.extend(self.apps.restore_user_app_defaults())
 
         # 2b. Reset GNOME fonts, per-language Fontconfig, and browser font overrides
         actions.extend(self.fonts.reset_all_to_defaults(remove_custom_fonts=True))

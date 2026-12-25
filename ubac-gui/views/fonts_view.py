@@ -28,11 +28,18 @@ from modules.font_manager import (  # noqa: E402
     OpenFontCatalogEntry,
     get_language_profile,
 )
-from system.privileged import install_system_asset_async  # noqa: E402
+from system.apple_icons import resolve_emoji_preview_path, sf_icon_name  # noqa: E402
+from system.privileged import (  # noqa: E402
+    install_system_asset_async,
+    install_system_fontconfig_async,
+    is_privileged_popup_enabled,
+    remove_system_fontconfig_async,
+    system_fontconfig_needs_sync,
+)
 from system.session_ctl import request_session_logout  # noqa: E402
 
 _LIVE_SPECIMENS: dict[str, tuple[str, str, float]] = {
-    "all": ("All Scripts", "AaBbCc 0123 · سلام دنیا · नमस्ते · 日本語 · 😀 🚀 ✨", 16.0),
+    "all": ("All Scripts", "AaBbCc 0123 · سلام دنیا · नमस्ते · 日本語", 16.0),
     "latin": ("Latin & UI", "The quick brown fox jumps over the lazy dog 0123456789", 16.5),
     "urdu": ("Urdu & Arabic", "اے میرے رب، علم میں اضافہ فرما · ﷺ · السلام علیکم", 18.0),
     "indic": ("Indic & CJK", "नमस्ते दुनिया · বাংলা · தமிழ் · 中文 · 日本語 · 한국어", 15.5),
@@ -54,6 +61,112 @@ def _apply_pango_font_attrs(label: Gtk.Label, family: str, size_pt: float = 12.0
     fd.set_size(int(round(max(8.0, size_pt) * Pango.SCALE)))
     attrs.insert(Pango.attr_font_desc_new(fd))
     label.set_attributes(attrs)
+
+
+class _EmojiPreviewDialog(Adw.Window):
+    """Modal glass specimen popup displaying real pack artwork, full metadata, and instant Apply/Install."""
+
+    def __init__(
+        self,
+        parent: Gtk.Window,
+        pack: EmojiPackEntry,
+        installed_family: str | None,
+        is_active: bool,
+        on_use: Callable[[str], None] | None = None,
+        on_download: Callable[[EmojiPackEntry, Gtk.Button, Gtk.Label], None] | None = None,
+    ) -> None:
+        super().__init__(
+            transient_for=parent,
+            modal=True,
+            title=pack.family,
+            default_width=460,
+            default_height=390,
+        )
+        tb = Adw.ToolbarView()
+        hb = Adw.HeaderBar()
+        tb.add_top_bar(hb)
+
+        vbox = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL,
+            spacing=14,
+            margin_top=14,
+            margin_bottom=18,
+            margin_start=18,
+            margin_end=18,
+        )
+
+        # Glass specimen card displaying authentic per-pack artwork (zero OS fallback mismatch)
+        showcase = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL,
+            spacing=10,
+            halign=Gtk.Align.FILL,
+            css_classes=["ubac-emoji-preview-showcase"],
+        )
+        preview_png = resolve_emoji_preview_path(pack.id)
+        if preview_png is not None:
+            pic = Gtk.Picture.new_for_filename(str(preview_png))
+            pic.set_content_fit(Gtk.ContentFit.CONTAIN)
+            pic.set_size_request(290, 48)
+            pic.set_halign(Gtk.Align.CENTER)
+            showcase.append(pic)
+        elif installed_family:
+            live_lbl = Gtk.Label(label=pack.sample_emojis, halign=Gtk.Align.CENTER)
+            _apply_pango_font_attrs(live_lbl, installed_family, 24.0)
+            showcase.append(live_lbl)
+
+        showcase.append(
+            Gtk.Label(
+                label=pack.description,
+                halign=Gtk.Align.CENTER,
+                wrap=True,
+                css_classes=["dim-label"],
+            )
+        )
+        vbox.append(showcase)
+
+        # Clean macOS key-value metadata table
+        meta_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        status_txt = (
+            "Active" if is_active else (f"Installed ({installed_family})" if installed_family else "Not Installed")
+        )
+        status_lbl = Gtk.Label(label=status_txt, xalign=1.0, css_classes=["dim-label"], valign=Gtk.Align.CENTER)
+        for k_txt, v_widget in (
+            ("Family", Gtk.Label(label=pack.family, xalign=1.0, css_classes=["dim-label"], valign=Gtk.Align.CENTER)),
+            ("License", Gtk.Label(label=pack.license, xalign=1.0, css_classes=["dim-label"], valign=Gtk.Align.CENTER)),
+            ("Source", Gtk.Label(label=pack.repo_or_id, xalign=1.0, css_classes=["dim-label"], valign=Gtk.Align.CENTER)),
+            ("Format", Gtk.Label(label=pack.asset_pattern, xalign=1.0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=28, css_classes=["dim-label"], valign=Gtk.Align.CENTER)),
+            ("Status", status_lbl),
+        ):
+            rbox = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12, margin_top=8, margin_bottom=8, margin_start=14, margin_end=14)
+            rbox.append(Gtk.Label(label=k_txt, xalign=0.0, hexpand=True))
+            rbox.append(v_widget)
+            meta_list.append(Adw.PreferencesRow(activatable=False, child=rbox))
+        vbox.append(meta_list)
+
+        footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8, halign=Gtk.Align.END)
+        close_btn = Gtk.Button(label="Close", css_classes=["ubac-macos-btn"])
+        close_btn.connect("clicked", lambda _b: self.close())
+        footer.append(close_btn)
+
+        if not is_active:
+            if installed_family and on_use is not None:
+                act_btn = Gtk.Button(
+                    label="Use Emoji",
+                    css_classes=parent._ctl.theming.button_classes("primary") if hasattr(parent, "_ctl") else ["suggested-action"],
+                )
+                act_btn.connect("clicked", lambda _b, fam=installed_family: (on_use(fam), self.close()))
+                footer.append(act_btn)
+            elif on_download is not None:
+                act_btn = Gtk.Button(
+                    label="Download & Apply",
+                    css_classes=parent._ctl.theming.button_classes("primary") if hasattr(parent, "_ctl") else ["suggested-action"],
+                )
+                act_btn.connect("clicked", lambda b, pk=pack, st=status_lbl: on_download(pk, b, st))
+                footer.append(act_btn)
+
+        vbox.append(footer)
+        tb.set_content(vbox)
+        self.set_content(tb)
 
 
 class _FontPickerDialog(Adw.Window):
@@ -128,7 +241,7 @@ class _FontPickerDialog(Adw.Window):
                 activatable=self._on_picked is not None,
             )
             if not self._current_family:
-                def_row.add_suffix(Gtk.Image.new_from_icon_name("object-select-symbolic"))
+                def_row.add_suffix(Gtk.Image.new_from_icon_name(sf_icon_name("check")))
             if self._on_picked is not None:
                 def_row.connect("activated", lambda _r: self._finish_pick(""))
             self._listbox.append(def_row)
@@ -160,7 +273,7 @@ class _FontPickerDialog(Adw.Window):
             meta_txt = f"{fam.category} · {len(fam.styles)} style{'s' if len(fam.styles) != 1 else ''}"
             top.append(Gtk.Label(label=meta_txt, css_classes=["caption", "dim-label"], valign=Gtk.Align.CENTER))
             if fam.family.lower() == self._current_family.lower():
-                chk = Gtk.Image.new_from_icon_name("object-select-symbolic")
+                chk = Gtk.Image.new_from_icon_name(sf_icon_name("check"))
                 chk.add_css_class("accent")
                 top.append(chk)
             rbox.append(top)
@@ -221,7 +334,7 @@ class _LanguagePickerDialog(Adw.Window):
             if already:
                 row.add_suffix(Gtk.Label(label="Added", css_classes=["dim-label"]))
             else:
-                row.add_suffix(Gtk.Image.new_from_icon_name("list-add-symbolic"))
+                row.add_suffix(Gtk.Image.new_from_icon_name(sf_icon_name("add")))
                 row.connect("activated", lambda _r, code=lp.code: (self.close(), on_add(code)))
             listbox.append(row)
 
@@ -261,28 +374,30 @@ class FontsModuleView(Gtk.Box):
         self._open_status = "Curated Open-Source Library (Click Sync to load 2,300+ fonts)"
         self._open_entries: list[OpenFontCatalogEntry] = self._ctl.fonts.list_open_fonts(use_cache_only=True)
 
-        # Focused Header Actions: Add Font | Reset | Compile & Apply
+        # Minimal Header Actions: only Add Font when clean; Apply when dirty; Reset when applied cleanly
         self._add_file_btn = Gtk.Button(
-            child=Adw.ButtonContent(icon_name="document-open-symbolic", label="Add Font"),
+            child=Adw.ButtonContent(icon_name=sf_icon_name("folder"), label="Add Font"),
             tooltip_text="Import local .ttf, .otf, .ttc, .woff2, or .zip font files",
-            css_classes=self._ctl.theming.button_classes("secondary"),
+            css_classes=["ubac-macos-btn"],
         )
         self._add_file_btn.connect("clicked", lambda _b: self._open_add_font_files_dialog())
         header_actions_box.append(self._add_file_btn)
 
         self._reset_btn = Gtk.Button(
-            child=Adw.ButtonContent(icon_name="edit-undo-symbolic", label="Reset"),
+            child=Adw.ButtonContent(icon_name=sf_icon_name("undo"), label="Reset"),
             tooltip_text="Restore Ubuntu default fonts, revert browsers, and log out cleanly",
-            css_classes=self._ctl.theming.button_classes("destructive"),
+            css_classes=["ubac-macos-btn"],
+            visible=False,
         )
         self._reset_btn.connect("clicked", lambda _b: self._reset_fonts_action())
         header_actions_box.append(self._reset_btn)
 
-        self._apply_btn_content = Adw.ButtonContent(icon_name="emblem-ok-symbolic", label="Apply")
+        self._apply_btn_content = Adw.ButtonContent(icon_name=sf_icon_name("check"), label="Apply")
         self._apply_btn = Gtk.Button(
             child=self._apply_btn_content,
             tooltip_text="Build unified font and log out cleanly to apply across apps and browsers",
             css_classes=self._ctl.theming.button_classes("primary"),
+            visible=False,
         )
         self._apply_btn.connect("clicked", lambda _b: self._apply_all_system_fonts())
         header_actions_box.append(self._apply_btn)
@@ -321,22 +436,28 @@ class FontsModuleView(Gtk.Box):
         self._rebuild_status_card()
         self._rebuild_subtab_content()
 
+    def _sync_header_buttons(self) -> None:
+        st = self._ctl.fonts.get_compile_status()
+        has_dirty = bool(self._dirty_pending or self._compiling)
+        can_reset = bool(not has_dirty and st.compiled_active)
+        self._apply_btn.set_visible(has_dirty)
+        self._reset_btn.set_visible(can_reset)
+
     # ------------------------------------------------------------------
-    # Compact Unified Font Status & Error Card
+    # Minimal Live Specimen Box & Error Surface
     # ------------------------------------------------------------------
     def _rebuild_status_card(self) -> None:
+        self._sync_header_buttons()
         while child := self._status_holder.get_first_child():
             self._status_holder.remove(child)
 
         prof = self._ctl.fonts.get_system_font_profile()
         st = self._ctl.fonts.get_compile_status()
-        rules = self._ctl.fonts.load_language_rules()
-        active_langs = len([r for r in rules if not r.is_default()])
 
         err_msg = self._local_error or (st.last_compile_error if not st.last_compile_ok else "")
         if err_msg:
             self._error_banner.set_title(
-                f"Compilation failed (reverted to previous Ubac font): {err_msg}"
+                f"Font update failed (kept previous): {err_msg}"
             )
             self._error_banner.set_revealed(True)
         else:
@@ -349,25 +470,28 @@ class FontsModuleView(Gtk.Box):
         )
 
         top_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        title_lbl = Gtk.Label(
-            label="Ubac Unified Font",
-            xalign=0,
-            hexpand=True,
-            css_classes=["heading"],
+        top_row.append(
+            Gtk.Label(
+                label=COMPILED_SANS_FAMILY if st.compiled_active else prof.interface_family,
+                xalign=0,
+                hexpand=True,
+                css_classes=["heading"],
+            )
         )
-        top_row.append(title_lbl)
+        script_keys = list(_LIVE_SPECIMENS.keys())
+        script_titles = [_LIVE_SPECIMENS[k][0] for k in script_keys]
+        script_dd = Gtk.DropDown(model=Gtk.StringList.new(script_titles), valign=Gtk.Align.CENTER)
+        if self._specimen_key in script_keys:
+            script_dd.set_selected(script_keys.index(self._specimen_key))
 
-        if self._compiling:
-            pill_lbl = Gtk.Label(label=self._compile_phase or "Compiling...", css_classes=["ubac-pill-amber"])
-        elif err_msg:
-            pill_lbl = Gtk.Label(label="Fallback Active", css_classes=["ubac-pill-red"])
-        elif self._dirty_pending:
-            pill_lbl = Gtk.Label(label="Changes pending", css_classes=["ubac-pill-amber"])
-        elif st.compiled_active:
-            pill_lbl = Gtk.Label(label=f"Active · {COMPILED_SANS_FAMILY}", css_classes=["ubac-pill-green"])
-        else:
-            pill_lbl = Gtk.Label(label=f"{prof.interface_family}", css_classes=["ubac-chip-btn"])
-        top_row.append(pill_lbl)
+        def _on_script(dd: Gtk.DropDown, _p: object) -> None:
+            idx = dd.get_selected()
+            if 0 <= idx < len(script_keys) and script_keys[idx] != self._specimen_key:
+                self._specimen_key = script_keys[idx]
+                self._rebuild_status_card()
+
+        script_dd.connect("notify::selected", _on_script)
+        top_row.append(script_dd)
         card.append(top_row)
 
         live_fam = COMPILED_SANS_FAMILY if st.compiled_active else prof.interface_family
@@ -383,35 +507,6 @@ class FontsModuleView(Gtk.Box):
         preview_fam = prof.emoji_family if self._specimen_key == "emoji" else live_fam
         _apply_pango_font_attrs(preview_lbl, preview_fam, s_pt)
         card.append(preview_lbl)
-
-        chip_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6, margin_top=2, margin_bottom=2)
-        for sk_key, (sk_title, _st, _sp) in _LIVE_SPECIMENS.items():
-            is_cur_sk = sk_key == self._specimen_key
-            cbtn = Gtk.Button(
-                label=sk_title,
-                css_classes=["ubac-filter-chip", "ubac-filter-chip-active"] if is_cur_sk else ["ubac-filter-chip"],
-            )
-            cbtn.connect("clicked", lambda _b, k=sk_key: (setattr(self, "_specimen_key", k), self._rebuild_status_card()))
-            chip_row.append(cbtn)
-        card.append(chip_row)
-
-        size_fmt = f"{int(round(prof.interface_size))}" if abs(prof.interface_size - round(prof.interface_size)) < 0.05 else f"{prof.interface_size:.1f}"
-        if st.compiled_active and st.last_compiled_summary:
-            sub_txt = f"Base: {prof.interface_family} {size_fmt}pt · Emoji: {prof.emoji_family} · {st.last_compiled_summary}"
-        else:
-            rules_txt = (
-                "Default system scripts"
-                if active_langs == 0
-                else (f"1 custom script" if active_langs == 1 else f"{active_langs} custom scripts")
-            )
-            sub_txt = f"Base: {prof.interface_family} {size_fmt}pt · {rules_txt} · Emoji: {prof.emoji_family}"
-        sub_lbl = Gtk.Label(
-            label=sub_txt,
-            xalign=0,
-            wrap=True,
-            css_classes=["dim-label"],
-        )
-        card.append(sub_lbl)
 
         self._status_holder.append(card)
 
@@ -431,8 +526,8 @@ class FontsModuleView(Gtk.Box):
         self._subtab_buttons: dict[str, Gtk.ToggleButton] = {}
         first: Gtk.ToggleButton | None = None
         for slug, title in (
-            ("library", "Font Library"),
-            ("store", "Browse Fonts & Emojis"),
+            ("library", "Fonts"),
+            ("store", "Get More"),
         ):
             tb = Gtk.ToggleButton(label=title)
             if first is not None:
@@ -467,12 +562,11 @@ class FontsModuleView(Gtk.Box):
         installed = self._ctl.fonts.list_installed_fonts()
 
         # 1. Base Fonts & Emoji
-        base_group = Adw.PreferencesGroup(title="Base Fonts &amp; Emoji")
+        base_group = Adw.PreferencesGroup(title="Fonts")
         defaults_btn = Gtk.Button(
-            label="Set Defaults",
-            tooltip_text="Apply the macOS font stack and Apple Color Emoji defaults",
+            label="Use Apple Defaults",
             valign=Gtk.Align.CENTER,
-            css_classes=self._ctl.theming.button_classes("secondary"),
+            css_classes=["ubac-macos-btn"],
         )
         defaults_btn.connect("clicked", lambda _b: self._apply_ubac_default_library())
         base_group.set_header_suffix(defaults_btn)
@@ -489,6 +583,7 @@ class FontsModuleView(Gtk.Box):
                 ellipsize=Pango.EllipsizeMode.END,
                 max_width_chars=24,
                 valign=Gtk.Align.CENTER,
+                css_classes=["dim-label"],
             )
             _apply_pango_font_attrs(fam_lbl, cur_fam, 11.5)
             row.add_suffix(fam_lbl)
@@ -496,7 +591,7 @@ class FontsModuleView(Gtk.Box):
             choose_btn = Gtk.Button(
                 label="Choose",
                 valign=Gtk.Align.CENTER,
-                css_classes=self._ctl.theming.button_classes("secondary"),
+                css_classes=["ubac-macos-btn"],
             )
             choose_btn.connect(
                 "clicked",
@@ -511,78 +606,52 @@ class FontsModuleView(Gtk.Box):
             base_group.add(row)
 
         resolved_emoji = self._ctl.fonts.resolve_font_for_language("en", "emoji") or prof.emoji_family
-        emoji_row = Adw.ActionRow(
-            title="Emoji",
-            subtitle=GLib.markup_escape_text(f"Active: {resolved_emoji}"),
+        emoji_row = Adw.ActionRow(title="Emoji")
+        emoji_row.add_suffix(
+            Gtk.Label(
+                label=resolved_emoji,
+                xalign=1.0,
+                valign=Gtk.Align.CENTER,
+                css_classes=["dim-label"],
+            )
         )
-        emoji_sample = Gtk.Label(label="😀 🚀 🎉 ❤️ ✨ 🍎", xalign=1.0, valign=Gtk.Align.CENTER)
-        _apply_pango_font_attrs(emoji_sample, resolved_emoji, 14.5)
-        emoji_row.add_suffix(emoji_sample)
+        matched_emoji_pack = next(
+            (pk for pk in self._ctl.fonts.list_emoji_packs() if pk.family.lower() in resolved_emoji.lower()),
+            self._ctl.fonts.list_emoji_packs()[0],
+        )
+        emoji_prev_btn = Gtk.Button(
+            label="Preview",
+            valign=Gtk.Align.CENTER,
+            css_classes=["ubac-glass-chip-btn"],
+        )
+        emoji_prev_btn.connect(
+            "clicked",
+            lambda _b, pk=matched_emoji_pack, ef=resolved_emoji: self._open_emoji_preview_dialog(pk, ef, True),
+        )
+        emoji_row.add_suffix(emoji_prev_btn)
 
         emoji_pick_btn = Gtk.Button(
-            label=prof.emoji_family,
+            label="Choose",
             valign=Gtk.Align.CENTER,
-            css_classes=self._ctl.theming.button_classes("secondary"),
+            css_classes=["ubac-macos-btn"],
         )
         emoji_pick_btn.connect("clicked", lambda _b, cur=prof.emoji_family: self._open_emoji_picker(cur))
         emoji_row.add_suffix(emoji_pick_btn)
 
         emoji_dl_btn = Gtk.Button(
-            label="Get Packs",
+            label="Get More",
             valign=Gtk.Align.CENTER,
-            css_classes=self._ctl.theming.button_classes("flat"),
+            css_classes=["ubac-macos-btn"],
         )
         emoji_dl_btn.connect("clicked", lambda _b: self._jump_to_store())
         emoji_row.add_suffix(emoji_dl_btn)
         base_group.add(emoji_row)
-
-        # Collapsed rendering options so main view stays uncluttered
-        render_exp = Adw.ExpanderRow(
-            title="Text Scale &amp; Hinting",
-            subtitle=GLib.markup_escape_text(
-                f"AA: {prof.antialiasing} · Hinting: {prof.hinting} · Scale: {prof.scaling_factor:.2f}x"
-            ),
-        )
-        render_row = Adw.ActionRow(title="GNOME Rendering Options")
-        aa_model = Gtk.StringList.new(list(FONT_ANTIALIASING_OPTIONS))
-        aa_dd = Gtk.DropDown(model=aa_model, valign=Gtk.Align.CENTER)
-        if prof.antialiasing in FONT_ANTIALIASING_OPTIONS:
-            aa_dd.set_selected(FONT_ANTIALIASING_OPTIONS.index(prof.antialiasing))
-        aa_dd.connect(
-            "notify::selected",
-            lambda dd, _p: self._apply_rendering_option(aa=FONT_ANTIALIASING_OPTIONS[dd.get_selected()]),
-        )
-        render_row.add_suffix(Gtk.Label(label="AA", css_classes=["dim-label"], valign=Gtk.Align.CENTER))
-        render_row.add_suffix(aa_dd)
-
-        hint_model = Gtk.StringList.new(list(FONT_HINTING_OPTIONS))
-        hint_dd = Gtk.DropDown(model=hint_model, valign=Gtk.Align.CENTER)
-        if prof.hinting in FONT_HINTING_OPTIONS:
-            hint_dd.set_selected(FONT_HINTING_OPTIONS.index(prof.hinting))
-        hint_dd.connect(
-            "notify::selected",
-            lambda dd, _p: self._apply_rendering_option(hint=FONT_HINTING_OPTIONS[dd.get_selected()]),
-        )
-        render_row.add_suffix(Gtk.Label(label="Hinting", css_classes=["dim-label"], valign=Gtk.Align.CENTER))
-        render_row.add_suffix(hint_dd)
-
-        scale_adj = Gtk.Adjustment.new(prof.scaling_factor, 0.80, 1.60, 0.05, 0.10, 0.0)
-        scale_spin = Gtk.SpinButton(adjustment=scale_adj, digits=2, numeric=True, valign=Gtk.Align.CENTER)
-        scale_spin.connect("value-changed", lambda sp: self._apply_rendering_option(scale=float(sp.get_value())))
-        render_row.add_suffix(Gtk.Label(label="Scale", css_classes=["dim-label"], valign=Gtk.Align.CENTER))
-        render_row.add_suffix(scale_spin)
-        render_exp.add_row(render_row)
-        base_group.add(render_exp)
-
         self._content_holder.append(base_group)
 
-        # 2. Language Fonts Compiled Into Ubac Font
-        lang_group = Adw.PreferencesGroup(
-            title="Language Fonts",
-            description="Every language mapping below is compiled into Ubac Sans so all apps and browsers support it.",
-        )
+        # 2. Language Fonts
+        lang_group = Adw.PreferencesGroup(title="Languages")
         add_lang_btn = Gtk.Button(
-            child=Adw.ButtonContent(icon_name="list-add-symbolic", label="Add Language"),
+            child=Adw.ButtonContent(icon_name=sf_icon_name("add"), label="Add Language"),
             valign=Gtk.Align.CENTER,
             css_classes=self._ctl.theming.button_classes("secondary"),
         )
@@ -626,7 +695,7 @@ class FontsModuleView(Gtk.Box):
 
             if not is_default or rule.lang_code != "en":
                 rm_btn = Gtk.Button(
-                    icon_name="edit-clear-symbolic" if rule.lang_code == "en" else "user-trash-symbolic",
+                    icon_name=sf_icon_name("undo") if rule.lang_code == "en" else sf_icon_name("trash"),
                     tooltip_text="Revert to System Default" if rule.lang_code == "en" else "Remove language override",
                     valign=Gtk.Align.CENTER,
                     css_classes=["flat"],
@@ -637,134 +706,129 @@ class FontsModuleView(Gtk.Box):
 
         self._content_holder.append(lang_group)
 
-        # 3. Imported Fonts, Browsers & Reset
-        scope_group = Adw.PreferencesGroup(title="Custom Fonts &amp; Browser Sync")
-        custom_fonts = [f for f in installed if f.source == "ubac-custom"]
-        custom_exp = Adw.ExpanderRow(
-            title="Imported Custom Fonts",
-            subtitle=f"{len(custom_fonts)} Ubac/custom font families · {len(installed)} total installed on OS",
+        # 3. Single Collapsed Options Drawer (Rendering, Custom Fonts, Browser Sync)
+        adv_group = Adw.PreferencesGroup()
+        adv_exp = Adw.ExpanderRow(
+            title="More Options",
+            subtitle="Rendering scale, custom fonts, and browser sync",
         )
-        browse_all_btn = Gtk.Button(
-            label=f"Browse All ({len(installed)})",
+
+        render_row = Adw.ActionRow(title="Scale &amp; Hinting")
+        aa_dd = Gtk.DropDown(model=Gtk.StringList.new(list(FONT_ANTIALIASING_OPTIONS)), valign=Gtk.Align.CENTER)
+        if prof.antialiasing in FONT_ANTIALIASING_OPTIONS:
+            aa_dd.set_selected(FONT_ANTIALIASING_OPTIONS.index(prof.antialiasing))
+        aa_dd.connect(
+            "notify::selected",
+            lambda dd, _p: self._apply_rendering_option(aa=FONT_ANTIALIASING_OPTIONS[dd.get_selected()]),
+        )
+        render_row.add_suffix(aa_dd)
+
+        hint_dd = Gtk.DropDown(model=Gtk.StringList.new(list(FONT_HINTING_OPTIONS)), valign=Gtk.Align.CENTER)
+        if prof.hinting in FONT_HINTING_OPTIONS:
+            hint_dd.set_selected(FONT_HINTING_OPTIONS.index(prof.hinting))
+        hint_dd.connect(
+            "notify::selected",
+            lambda dd, _p: self._apply_rendering_option(hint=FONT_HINTING_OPTIONS[dd.get_selected()]),
+        )
+        render_row.add_suffix(hint_dd)
+
+        scale_spin = Gtk.SpinButton(
+            adjustment=Gtk.Adjustment.new(prof.scaling_factor, 0.80, 1.60, 0.05, 0.10, 0.0),
+            digits=2,
+            numeric=True,
             valign=Gtk.Align.CENTER,
-            css_classes=["flat"],
         )
-        browse_all_btn.connect(
-            "clicked",
-            lambda _b, flist=installed, stxt=_LIVE_SPECIMEN: _FontPickerDialog(
-                parent=self._win,
-                fonts=flist,
-                title=f"All Installed System Fonts ({len(flist)})",
-                current_family=prof.interface_family,
-                allow_default_option=False,
-                preferred_lang_code="en",
-                sample_text=stxt,
-                on_picked=lambda fam: self._assign_system_font("interface", fam),
-            ).present(),
-        )
-        custom_exp.add_suffix(browse_all_btn)
+        scale_spin.connect("value-changed", lambda sp: self._apply_rendering_option(scale=float(sp.get_value())))
+        render_row.add_suffix(scale_spin)
+        adv_exp.add_row(render_row)
 
-        if not custom_fonts:
-            custom_exp.add_row(
-                Adw.ActionRow(
-                    title="No user-imported custom fonts yet",
-                    subtitle="Click Add Font in the header to import .ttf, .otf, .ttc, or .zip packages",
-                )
-            )
-        else:
-            for cf in custom_fonts:
-                crow = Adw.ActionRow(
-                    title=GLib.markup_escape_text(cf.family),
-                    subtitle=GLib.markup_escape_text(f"{cf.category} · {len(cf.styles)} styles"),
-                )
-                use_btn = Gtk.Button(
-                    label="Use as UI",
-                    valign=Gtk.Align.CENTER,
-                    css_classes=self._ctl.theming.button_classes("secondary"),
-                )
-                use_btn.connect("clicked", lambda _b, fam=cf.family: self._assign_system_font("interface", fam))
-                crow.add_suffix(use_btn)
-                if cf.sample_file.exists():
-                    del_btn = Gtk.Button(
-                        icon_name="user-trash-symbolic",
-                        tooltip_text="Remove custom font",
-                        valign=Gtk.Align.CENTER,
-                        css_classes=["flat"],
-                    )
-                    del_btn.connect("clicked", lambda _b, item=cf: self._delete_custom_font(item))
-                    crow.add_suffix(del_btn)
-                custom_exp.add_row(crow)
-        scope_group.add(custom_exp)
-
+        custom_fonts = [f for f in installed if f.source == "ubac-custom"]
         chromes, ffs = self._ctl.fonts.discover_browser_targets()
         sync_row = Adw.SwitchRow(
-            title="Apply Compiled Ubac Font to Browsers",
-            subtitle=GLib.markup_escape_text(
-                f"{len(chromes)} Chrome/Brave/Chromium and {len(ffs)} Firefox profiles detected"
-            ),
+            title="Sync to Browsers",
+            subtitle=GLib.markup_escape_text(f"{len(chromes) + len(ffs)} profiles detected · {len(custom_fonts)} custom fonts"),
             active=self._auto_sync_browsers,
         )
         sync_row.connect(
             "notify::active",
             lambda r, _p: setattr(self, "_auto_sync_browsers", bool(r.get_active())),
         )
-        scope_group.add(sync_row)
+        adv_exp.add_row(sync_row)
 
-        reset_row = Adw.ActionRow(
-            title="Reset to Ubuntu Default Fonts",
-            subtitle="Removes compiled Ubac fonts, clears language overrides, and reverts browsers",
-        )
-        reset_btn = Gtk.Button(
-            label="Reset Fonts",
-            valign=Gtk.Align.CENTER,
-            css_classes=["destructive-action", "pill"],
-        )
-        reset_btn.connect("clicked", lambda _b: self._reset_fonts_action())
-        reset_row.add_suffix(reset_btn)
-        scope_group.add(reset_row)
+        for cf in custom_fonts:
+            crow = Adw.ActionRow(title=GLib.markup_escape_text(cf.family), subtitle="Custom Font")
+            use_btn = Gtk.Button(label="Use", valign=Gtk.Align.CENTER, css_classes=["ubac-macos-btn"])
+            use_btn.connect("clicked", lambda _b, fam=cf.family: self._assign_system_font("interface", fam))
+            crow.add_suffix(use_btn)
+            if cf.sample_file.exists():
+                del_btn = Gtk.Button(
+                    icon_name=sf_icon_name("trash"),
+                    tooltip_text="Remove custom font",
+                    valign=Gtk.Align.CENTER,
+                    css_classes=["flat"],
+                )
+                del_btn.connect("clicked", lambda _b, item=cf: self._delete_custom_font(item))
+                crow.add_suffix(del_btn)
+            adv_exp.add_row(crow)
 
-        self._content_holder.append(scope_group)
+        adv_group.add(adv_exp)
+        self._content_holder.append(adv_group)
 
     # ------------------------------------------------------------------
     # Focused View 2: Browse & Download Emoji Packs + Open-Source Fonts
     # ------------------------------------------------------------------
     def _build_open_store_panel(self) -> None:
-        installed_lower = {f.family.lower() for f in self._ctl.fonts.list_installed_fonts()}
+        installed_fonts = self._ctl.fonts.list_installed_fonts()
         active_emoji = self._ctl.fonts.load_emoji_family().lower()
 
-        # Emoji Packs
-        emoji_group = Adw.PreferencesGroup(
-            title="Emoji Packs",
-            description="Download Apple Color Emoji, Noto, Twemoji, OpenMoji, or Blobmoji cleanly.",
-        )
+        # Emoji Packs (clean rows with Glass Preview button -> no fake Noto fallback inline)
+        emoji_group = Adw.PreferencesGroup(title="Emoji Packs")
         for pack in self._ctl.fonts.list_emoji_packs():
-            is_inst = pack.family.lower() in installed_lower
-            is_active = active_emoji == pack.family.lower()
+            matched_inst = next(
+                (f.family for f in installed_fonts if pack.family.lower() in f.family.lower() or f.family.lower() in pack.family.lower()),
+                None,
+            )
+            is_inst = matched_inst is not None
+            is_active = bool(
+                is_inst
+                and ((matched_inst or "").lower() == active_emoji or pack.family.lower() == active_emoji)
+            )
             erow = Adw.ActionRow(
                 title=GLib.markup_escape_text(pack.family),
                 subtitle=GLib.markup_escape_text(f"{pack.description} · {pack.license}"),
             )
-            esample = Gtk.Label(label=pack.sample_emojis, valign=Gtk.Align.CENTER)
-            _apply_pango_font_attrs(esample, pack.family if is_inst else "Noto Color Emoji", 14.0)
-            erow.add_suffix(esample)
+
+            prev_btn = Gtk.Button(
+                label="Preview",
+                valign=Gtk.Align.CENTER,
+                css_classes=["ubac-glass-chip-btn"],
+            )
+            prev_btn.connect(
+                "clicked",
+                lambda _b, pk=pack, inst_f=matched_inst, act=is_active: self._open_emoji_preview_dialog(pk, inst_f, act),
+            )
+            erow.add_suffix(prev_btn)
 
             if is_active:
-                ebtn = Gtk.Button(label="Active Emoji", sensitive=False, valign=Gtk.Align.CENTER, css_classes=["pill"])
+                erow.add_suffix(
+                    Gtk.Label(label="Active", css_classes=["dim-label"], valign=Gtk.Align.CENTER)
+                )
             elif is_inst:
                 ebtn = Gtk.Button(
-                    label="Use Emoji",
+                    label="Use",
                     valign=Gtk.Align.CENTER,
-                    css_classes=self._ctl.theming.button_classes("secondary"),
+                    css_classes=["ubac-macos-btn"],
                 )
-                ebtn.connect("clicked", lambda _b, fam=pack.family: self._assign_emoji_font(fam))
+                ebtn.connect("clicked", lambda _b, fam=matched_inst or pack.family: self._assign_emoji_font(fam))
+                erow.add_suffix(ebtn)
             else:
                 ebtn = Gtk.Button(
-                    label="Download & Apply",
+                    label="Download",
                     valign=Gtk.Align.CENTER,
-                    css_classes=self._ctl.theming.button_classes("primary"),
+                    css_classes=["ubac-macos-btn"],
                 )
                 ebtn.connect("clicked", lambda b, pk=pack: self._install_emoji_pack_async(b, pk))
-            erow.add_suffix(ebtn)
+                erow.add_suffix(ebtn)
             emoji_group.add(erow)
         self._content_holder.append(emoji_group)
 
@@ -789,7 +853,7 @@ class FontsModuleView(Gtk.Box):
         toolbar.append(sub_dd)
 
         self._sync_store_btn = Gtk.Button(
-            child=Adw.ButtonContent(icon_name="view-refresh-symbolic", label="Sync 2,300+ Fonts"),
+            child=Adw.ButtonContent(icon_name=sf_icon_name("refresh"), label="Sync 2,300+ Fonts"),
             css_classes=self._ctl.theming.button_classes("secondary"),
         )
         self._sync_store_btn.connect("clicked", lambda _b: self._fetch_full_open_catalog_async())
@@ -841,15 +905,15 @@ class FontsModuleView(Gtk.Box):
                 subtitle=GLib.markup_escape_text(" · ".join(sub_bits)),
             )
             if is_inst:
-                btn = Gtk.Button(label="Installed", sensitive=False, valign=Gtk.Align.CENTER, css_classes=["pill"])
+                row.add_suffix(Gtk.Label(label="Installed", css_classes=["dim-label"], valign=Gtk.Align.CENTER))
             else:
                 btn = Gtk.Button(
                     label="Install",
                     valign=Gtk.Align.CENTER,
-                    css_classes=self._ctl.theming.button_classes("primary"),
+                    css_classes=["ubac-macos-btn"],
                 )
                 btn.connect("clicked", lambda b, item=ent: self._install_open_font_async(b, item))
-            row.add_suffix(btn)
+                row.add_suffix(btn)
             self._open_list.append(row)
 
     # ------------------------------------------------------------------
@@ -861,7 +925,7 @@ class FontsModuleView(Gtk.Box):
         self._apply_btn.set_sensitive(not busy)
         self._reset_btn.set_sensitive(not busy)
         self._add_file_btn.set_sensitive(not busy)
-        self._apply_btn_content.set_label("Compiling..." if busy else "Compile & Apply")
+        self._apply_btn_content.set_label("Applying..." if busy else "Apply")
         self._rebuild_status_card()
 
     def _run_compile_apply_async(
@@ -891,6 +955,23 @@ class FontsModuleView(Gtk.Box):
                     warns = getattr(res, "warnings", None)
                     if warns:
                         self._check_warnings(warns)
+
+                    fc_path = getattr(res, "fontconfig_path", None)
+                    if fc_path is not None and system_fontconfig_needs_sync(fc_path):
+                        self._toast("Requesting administrator permission for system Fontconfig...", timeout=5)
+
+                        def _after_fc(ok: bool, msg: str) -> None:
+                            if not ok:
+                                self._toast(f"{msg} (user-scope font applied)", timeout=4)
+                            else:
+                                self._toast(success_msg(res))
+                            self._refresh_full_view()
+                            if logout_on_success:
+                                request_session_logout(delay_ms=900)
+
+                        install_system_fontconfig_async(fc_path, _after_fc)
+                        return GLib.SOURCE_REMOVE
+
                     self._toast(success_msg(res))
                     self._refresh_full_view()
                     if logout_on_success:
@@ -926,12 +1007,34 @@ class FontsModuleView(Gtk.Box):
     # ------------------------------------------------------------------
     # Actions
     # ------------------------------------------------------------------
+    def _open_emoji_preview_dialog(
+        self,
+        pack: EmojiPackEntry,
+        installed_family: str | None,
+        is_active: bool,
+    ) -> None:
+        dlg = _EmojiPreviewDialog(
+            parent=self._win,
+            pack=pack,
+            installed_family=installed_family,
+            is_active=is_active,
+            on_use=self._assign_emoji_font,
+            on_download=lambda pk, btn, status_lbl: self._install_emoji_pack_async(btn, pk, status_lbl=status_lbl),
+        )
+        dlg.present()
+
+    def _show_error_dialog(self, heading: str, message: str) -> None:
+        dlg = Adw.AlertDialog(heading=heading, body=message)
+        dlg.add_response("ok", "OK")
+        dlg.set_default_response("ok")
+        dlg.present(self._win)
+
     def _jump_to_store(self) -> None:
         self._subtab = "store"
-        if "store" in self._subtab_buttons:
-            self._subtab_buttons["store"].set_active(True)
-        else:
-            self._rebuild_subtab_content()
+        btn = self._subtab_buttons.get("store")
+        if btn is not None and not btn.get_active():
+            btn.set_active(True)
+        self._rebuild_subtab_content()
 
     def _open_system_font_picker(self, role_key: str, title: str, current_family: str) -> None:
         dlg = _FontPickerDialog(
@@ -981,6 +1084,7 @@ class FontsModuleView(Gtk.Box):
             elif role_key == "monospace":
                 kwargs["monospace_size"] = size_pt
             self._ctl.fonts.apply_system_fonts(**kwargs)  # type: ignore[arg-type]
+            self._dirty_pending = True
             self._rebuild_status_card()
         except UbacError as exc:
             self._toast(str(exc))
@@ -997,6 +1101,8 @@ class FontsModuleView(Gtk.Box):
                 hinting=hint,
                 scaling_factor=scale,
             )
+            self._dirty_pending = True
+            self._sync_header_buttons()
         except UbacError as exc:
             self._toast(str(exc))
 
@@ -1133,6 +1239,16 @@ class FontsModuleView(Gtk.Box):
             actions = self._ctl.fonts.reset_all_to_defaults(remove_custom_fonts=False)
             self._local_error = ""
             self._dirty_pending = False
+            sys_conf = Path("/etc/fonts/conf.d/90-ubac-fonts.conf")
+            if sys_conf.is_file() and is_privileged_popup_enabled():
+                remove_system_fontconfig_async(
+                    lambda _ok, _msg: (
+                        self._toast(f"Restored Ubuntu default fonts ({len(actions)} actions). Logging out cleanly..."),
+                        self._refresh_full_view(),
+                        request_session_logout(delay_ms=900),
+                    )
+                )
+                return
             self._toast(f"Restored Ubuntu default fonts ({len(actions)} actions). Logging out cleanly...")
             self._refresh_full_view()
             request_session_logout(delay_ms=900)
@@ -1225,23 +1341,35 @@ class FontsModuleView(Gtk.Box):
                 def _done_err(err_msg: str = str(exc)) -> bool:
                     btn.set_sensitive(True)
                     btn.set_label("Install")
-                    self._toast(err_msg)
+                    self._toast(err_msg, timeout=5)
+                    self._show_error_dialog(f"Could Not Install {entry.family}", err_msg)
                     return GLib.SOURCE_REMOVE
 
                 GLib.idle_add(_done_err)
 
         threading.Thread(target=_worker, daemon=True).start()
 
-    def _install_emoji_pack_async(self, btn: Gtk.Button, pack: EmojiPackEntry) -> None:
+    def _install_emoji_pack_async(
+        self,
+        btn: Gtk.Button,
+        pack: EmojiPackEntry,
+        status_lbl: Gtk.Label | None = None,
+    ) -> None:
         btn.set_sensitive(False)
         btn.set_label("Downloading...")
+        if status_lbl is not None:
+            status_lbl.set_text("Downloading...")
 
         def _worker() -> None:
             try:
                 fam, _font_dir = self._ctl.fonts.download_and_install_emoji_pack(
                     pack,
                     on_progress=lambda m: GLib.idle_add(
-                        lambda msg=m: (self._open_status_lbl.set_text(msg), GLib.SOURCE_REMOVE)[1]
+                        lambda msg=m: (
+                            self._open_status_lbl.set_text(msg) if self._subtab == "store" else None,
+                            status_lbl.set_text(msg) if status_lbl is not None else None,
+                            GLib.SOURCE_REMOVE,
+                        )[-1]
                     ),
                 )
 
@@ -1252,7 +1380,11 @@ class FontsModuleView(Gtk.Box):
                         create_snapshot=True,
                         compile_unified=False,
                     )
-                    self._toast(f"Downloaded & applied '{fam.family}' emojis system-wide")
+                    self._dirty_pending = True
+                    if status_lbl is not None:
+                        status_lbl.set_text(f"Installed ({fam.family})")
+                    btn.set_label("Applied")
+                    self._toast(f"Downloaded & applied '{fam.family}'")
                     self._refresh_full_view()
                     return GLib.SOURCE_REMOVE
 
@@ -1260,8 +1392,11 @@ class FontsModuleView(Gtk.Box):
             except Exception as exc:
                 def _done_err(err_msg: str = str(exc)) -> bool:
                     btn.set_sensitive(True)
-                    btn.set_label("Download & Apply")
-                    self._toast(err_msg)
+                    btn.set_label("Download")
+                    if status_lbl is not None:
+                        status_lbl.set_text("Download failed")
+                    self._toast(err_msg, timeout=5)
+                    self._show_error_dialog(f"Could Not Download {pack.family}", err_msg)
                     return GLib.SOURCE_REMOVE
 
                 GLib.idle_add(_done_err)

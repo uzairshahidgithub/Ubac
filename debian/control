@@ -23,6 +23,7 @@ Depends:
  python3-pil,
  gir1.2-gtk-4.0,
  gir1.2-adw-1,
+ gir1.2-gtop-2.0,
  gsettings-desktop-schemas,
  dconf-cli,
  fontconfig,

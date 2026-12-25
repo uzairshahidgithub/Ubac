@@ -1,0 +1,397 @@
+import Clutter from "gi://Clutter";
+import GLib from "gi://GLib";
+import Shell from "gi://Shell";
+import St from "gi://St";
+import * as Main from "resource:///org/gnome/shell/ui/main.js";
+import { box, px } from "./compat.js";
+import { previewGrid } from "./dockLogic.js";
+import { SignalManager } from "./signalManager.js";
+const UPDATE_INTERVAL_MS = 200; // 5fps
+const CLOSE_DELAY_MS = 300;
+/** How long the pointer rests on an icon before the first preview opens. */
+const OPEN_DELAY_MS = 400;
+export class WindowPreviewPopup {
+    _placeFor;
+    _signals;
+    _popup = null;
+    _thumbs = [];
+    _updateTimer = null;
+    _closeTimer = null;
+    _openTimer = null;
+    _refreshTimer = null;
+    _visible = false;
+    /** The fade-out is running; `_restY` is where the popup rests, so a returning pointer can bring it back. */
+    _closing = false;
+    _restY = 0;
+    _dismissed = false;
+    _previewWidth = 200;
+    _lastIconActor = null;
+    _currentApp = null;
+    /** `placeFor` says where a popup `w` × `h` goes for an icon (IconManager.placePreview). */
+    constructor(_placeFor) {
+        this._placeFor = _placeFor;
+        this._signals = new SignalManager();
+    }
+    setPreviewWidth(width) {
+        this._previewWidth = width;
+    }
+    isVisible() {
+        return this._visible;
+    }
+    /** Up, or still fading in. */
+    isOpen() {
+        return this._popup !== null && !this._dismissed;
+    }
+    /**
+     * Returns the bounding rectangle of the popup so DockVisibility
+     * can ignore pointer events inside it.
+     */
+    getBounds() {
+        if (!this._popup || !this._visible)
+            return null;
+        const [x, y] = this._popup.get_transformed_position();
+        const [w, h] = this._popup.get_size();
+        return { x, y, width: w, height: h };
+    }
+    show(app, iconActor) {
+        this._cancelOpenTimer();
+        // One already up (the pointer is browsing) switches at once.
+        if (this._popup && !this._dismissed) {
+            this._open(app, iconActor);
+            return;
+        }
+        this._openTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, OPEN_DELAY_MS, () => {
+            this._openTimer = null;
+            // No window left first: a quit app's icon is already destroyed.
+            if (app.get_windows().length > 0 && iconActor.hover)
+                this._open(app, iconActor);
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+    _open(app, iconActor) {
+        const windows = app.get_windows();
+        // An app with no window has nothing to preview, and another app's popup must not stay up under its icon.
+        if (windows.length === 0) {
+            this.dismiss();
+            return;
+        }
+        // Already up (or still fading in) for this app: building it again would blink.
+        if (this._popup && this._currentApp === app && !this._dismissed) {
+            this.cancelScheduledHide();
+            return;
+        }
+        this._lastIconActor = iconActor;
+        // Destroy synchronously to avoid race condition with async hide animation
+        this._destroyPopupSync();
+        this._createPopup(app, windows, iconActor);
+    }
+    hide() {
+        this._cancelOpenTimer();
+        this._cancelCloseTimer();
+        this._cancelRefreshTimer();
+        this._stopUpdateTimer();
+        if (this._popup && !this._closing) {
+            this._animateOut(() => {
+                this._destroyPopup();
+            });
+        }
+    }
+    /** Hide for good: unlike a hover-out, a returning pointer does not bring this popup back. */
+    dismiss() {
+        this._dismissed = true;
+        this.hide();
+    }
+    scheduleHide() {
+        this._cancelOpenTimer();
+        this._cancelCloseTimer();
+        this._closeTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, CLOSE_DELAY_MS, () => {
+            this.hide();
+            this._closeTimer = null;
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+    /** The pointer is back: drop the pending hide, and turn a fade-out that already started around. */
+    cancelScheduledHide() {
+        this._cancelCloseTimer();
+        if (!this._closing || this._dismissed || !this._popup)
+            return;
+        this._closing = false;
+        this._popup.remove_all_transitions();
+        this._startUpdateTimer();
+        this._popup.ease({
+            opacity: 255,
+            y: this._restY,
+            duration: 100,
+            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            onComplete: () => {
+                this._visible = true;
+            },
+        });
+    }
+    stop() {
+        this._cancelOpenTimer();
+        this._cancelCloseTimer();
+        this._cancelRefreshTimer();
+        this._stopUpdateTimer();
+        this._destroyPopup();
+    }
+    _createPopup(app, windows, iconActor) {
+        this._currentApp = app;
+        const grid = new St.BoxLayout({
+            style_class: "dock-preview-grid",
+            ...box(true),
+            reactive: true,
+        });
+        // The minimized ones only when there is no other, and then faded
+        const up = windows.filter((w) => !w.minimized);
+        const shown = up.length > 0 ? up : windows;
+        // (the rest of the screen is the dock's, with an icon grown out of it and its name)
+        const { width = 0, height = 0 } = Main.layoutManager.primaryMonitor ?? {};
+        const [across, down] = [(width * 0.7) / px(1), (height * 0.7) / px(1)];
+        const fit = previewGrid(shown.length, this._previewWidth, across, down);
+        this._thumbs = shown.map((w) => this._createThumb(app, w, fit.width));
+        if (up.length === 0)
+            for (const { actor } of this._thumbs)
+                actor.opacity = 128;
+        for (let i = 0; i < shown.length; i += fit.columns) {
+            const row = new St.BoxLayout({ style_class: "dock-preview-row", ...box(false) });
+            for (const { actor } of this._thumbs.slice(i, i + fit.columns))
+                row.add_child(actor);
+            grid.add_child(row);
+        }
+        // Create outer popup container
+        this._popup = new St.BoxLayout({
+            style_class: "dock-preview-popup bms-popup-blur-target niro-glass",
+            ...box(true),
+            reactive: true,
+        });
+        this._popup.add_child(grid);
+        // Keep popup open when mouse is over it
+        this._signals.connect(this._popup, "enter-event", () => {
+            this.cancelScheduledHide();
+            return Clutter.EVENT_PROPAGATE;
+        });
+        this._signals.connect(this._popup, "leave-event", () => {
+            this.scheduleHide();
+            return Clutter.EVENT_PROPAGATE;
+        });
+        Main.layoutManager.addTopChrome(this._popup);
+        // Position the popup
+        this._positionPopup(iconActor);
+        // Animate in
+        this._animateIn();
+        // Start thumbnail updates
+        this._startUpdateTimer();
+    }
+    _createThumb(app, metaWin, width) {
+        const thumbHeight = Math.round(width * 0.625);
+        const thumbBox = new St.BoxLayout({
+            style_class: "dock-preview-thumb",
+            ...box(true),
+            reactive: true,
+            x_align: Clutter.ActorAlign.CENTER,
+        });
+        // Window thumbnail using Clutter.Clone of the window actor
+        const windowActors = global.get_window_actors();
+        for (const wa of windowActors) {
+            const metaWin2 = wa.get_meta_window();
+            if (metaWin2 === metaWin) {
+                const clone = new Clutter.Clone({
+                    source: wa,
+                    x_align: Clutter.ActorAlign.CENTER,
+                });
+                // Scale the clone to fit the thumbnail width
+                const [actorWidth, actorHeight] = wa.get_size();
+                if (actorWidth > 0 && actorHeight > 0) {
+                    // Fit inside width x thumbHeight so tall windows can't overflow the popup.
+                    const scale = px(1) * Math.min(width / actorWidth, thumbHeight / actorHeight);
+                    clone.set_size(Math.round(actorWidth * scale), Math.round(actorHeight * scale));
+                }
+                thumbBox.add_child(clone);
+                break;
+            }
+        }
+        // Window title
+        const title = metaWin.get_title() || "Window";
+        const titleLabel = new St.Label({
+            style_class: "dock-preview-title",
+            text: title,
+            x_align: Clutter.ActorAlign.CENTER,
+        });
+        // Close button
+        const closeBtn = new St.Button({
+            style_class: "dock-preview-close-btn",
+            y_align: Clutter.ActorAlign.CENTER,
+            label: "×",
+            reactive: true,
+        });
+        closeBtn.set_pivot_point(1.0, 0.0);
+        this._signals.connect(closeBtn, "clicked", () => {
+            metaWin.delete(global.get_current_time());
+            if (this._refreshTimer !== null) {
+                GLib.source_remove(this._refreshTimer);
+                this._refreshTimer = null;
+            }
+            this._refreshTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 100, () => {
+                this._refreshAfterClose(app);
+                this._refreshTimer = null;
+                return GLib.SOURCE_REMOVE;
+            });
+        });
+        // Title and close button share one header row, so nothing falls outside the popup.
+        const header = new St.BoxLayout({ ...box(false), x_expand: true });
+        titleLabel.set_x_expand(true);
+        titleLabel.clutter_text.set_ellipsize(3); // Pango.EllipsizeMode.END
+        header.add_child(titleLabel);
+        header.add_child(closeBtn);
+        thumbBox.add_child(header);
+        // Click to focus this window
+        this._signals.connect(thumbBox, "button-press-event", (_actor, event) => {
+            const button = event.get_button();
+            if (button === 1) {
+                if (metaWin.minimized) {
+                    metaWin.unminimize();
+                }
+                metaWin.activate(global.get_current_time());
+                this.dismiss();
+            }
+            return Clutter.EVENT_STOP;
+        });
+        // Highlight focused window
+        if (metaWin.has_focus()) {
+            thumbBox.add_style_class_name("dock-preview-focused");
+        }
+        // Set size
+        thumbBox.set_size(px(width + 8), px(thumbHeight + 8 + 24));
+        return { actor: thumbBox, metaWindow: metaWin, app };
+    }
+    _positionPopup(iconActor) {
+        if (!this._popup)
+            return;
+        const [, w] = this._popup.get_preferred_width(-1);
+        const [, h] = this._popup.get_preferred_height(-1);
+        this._popup.set_position(...this._placeFor(iconActor, w, h));
+    }
+    _animateIn() {
+        if (!this._popup)
+            return;
+        this._popup.opacity = 0;
+        const startY = this._popup.y;
+        this._restY = startY;
+        this._popup.y = startY + 10;
+        this._popup.ease({
+            opacity: 255,
+            y: startY,
+            duration: 150,
+            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            onComplete: () => {
+                this._visible = true;
+            },
+        });
+    }
+    _animateOut(onComplete) {
+        if (!this._popup) {
+            this._visible = false;
+            onComplete();
+            return;
+        }
+        const popupRef = this._popup;
+        this._closing = true;
+        this._popup.ease({
+            opacity: 0,
+            y: this._restY + 10,
+            duration: 120,
+            mode: Clutter.AnimationMode.EASE_IN_QUAD,
+            onComplete: () => {
+                // Only run if the popup hasn't been replaced or already destroyed
+                if (this._popup === popupRef) {
+                    this._visible = false;
+                    onComplete();
+                }
+            },
+        });
+    }
+    _startUpdateTimer() {
+        this._stopUpdateTimer();
+        this._updateTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, UPDATE_INTERVAL_MS, () => {
+            this._updateFocusHighlights();
+            return GLib.SOURCE_CONTINUE;
+        });
+    }
+    _stopUpdateTimer() {
+        if (this._updateTimer !== null) {
+            GLib.source_remove(this._updateTimer);
+            this._updateTimer = null;
+        }
+    }
+    _updateFocusHighlights() {
+        const tracker = Shell.WindowTracker.get_default();
+        for (const thumb of this._thumbs) {
+            const isFocused = tracker.focus_app === thumb.app && thumb.metaWindow.has_focus();
+            if (isFocused) {
+                if (!thumb.actor.has_style_class_name("dock-preview-focused")) {
+                    thumb.actor.add_style_class_name("dock-preview-focused");
+                }
+            }
+            else {
+                thumb.actor.remove_style_class_name("dock-preview-focused");
+            }
+        }
+    }
+    _refreshAfterClose(app) {
+        if (!this._visible || this._dismissed)
+            return;
+        const windows = app.get_windows();
+        if (windows.length === 0) {
+            this.dismiss();
+            return;
+        }
+        // Rebuild the popup
+        this._destroyPopup();
+        if (this._lastIconActor) {
+            this._createPopup(app, windows, this._lastIconActor);
+        }
+    }
+    _destroyPopupSync() {
+        this._cancelCloseTimer();
+        this._cancelRefreshTimer();
+        this._stopUpdateTimer();
+        this._destroyPopup();
+    }
+    _destroyPopup() {
+        this._stopUpdateTimer();
+        this._cancelCloseTimer();
+        this._cancelRefreshTimer();
+        // Disconnect all signal handlers FIRST while all actors are still alive
+        this._signals.disconnectAll();
+        if (this._popup) {
+            this._popup.remove_all_transitions();
+            Main.layoutManager.removeChrome(this._popup);
+            this._popup.destroy();
+            this._popup = null;
+        }
+        this._thumbs = [];
+        this._visible = false;
+        this._closing = false;
+        this._dismissed = false;
+        this._currentApp = null;
+    }
+    _cancelOpenTimer() {
+        if (this._openTimer !== null) {
+            GLib.source_remove(this._openTimer);
+            this._openTimer = null;
+        }
+    }
+    _cancelCloseTimer() {
+        if (this._closeTimer !== null) {
+            GLib.source_remove(this._closeTimer);
+            this._closeTimer = null;
+        }
+    }
+    _cancelRefreshTimer() {
+        if (this._refreshTimer !== null) {
+            GLib.source_remove(this._refreshTimer);
+            this._refreshTimer = null;
+        }
+    }
+}

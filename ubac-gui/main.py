@@ -30,6 +30,7 @@ GLib.set_application_name("Ubac")
 
 from controller import UbacController  # noqa: E402
 from prefs import asset_path, ensure_user_hicolor_icons  # noqa: E402
+from system.apple_icons import register_apple_icon_search_paths  # noqa: E402
 from system.session_ctl import request_session_logout  # noqa: E402
 from system.sysinfo import probe_system  # noqa: E402
 from window import UbacMainWindow  # noqa: E402
@@ -105,6 +106,7 @@ class UbacApplication(Adw.Application):
 
         display = Gdk.Display.get_default()
         if display is not None:
+            register_apple_icon_search_paths(display)
             icon_theme = Gtk.IconTheme.get_for_display(display)
             user_icons = Path.home() / ".local" / "share" / "icons"
             if user_icons.is_dir():

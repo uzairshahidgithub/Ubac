@@ -59,8 +59,14 @@ def sandbox_ctl(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> UbacControll
 
     fc_dir = get_xdg_config_home() / "fontconfig"
     ubac_cfg = get_xdg_config_home() / "ubac"
+    gtk4_cfg = get_xdg_config_home() / "gtk-4.0"
+    gtk3_cfg = get_xdg_config_home() / "gtk-3.0"
+    ghostty_cfg = get_xdg_config_home() / "ghostty"
     shutil.rmtree(fc_dir, ignore_errors=True)
     shutil.rmtree(ubac_cfg, ignore_errors=True)
+    shutil.rmtree(gtk4_cfg, ignore_errors=True)
+    shutil.rmtree(gtk3_cfg, ignore_errors=True)
+    shutil.rmtree(ghostty_cfg, ignore_errors=True)
 
     subprocess.run(["dconf", "reset", "-f", "/org/gnome/desktop/interface/"], check=True)
     subprocess.run(["dconf", "reset", "-f", "/org/gnome/desktop/background/"], check=True)
@@ -540,13 +546,13 @@ def test_v2_04_extensions_tab_only_ubac_and_authentic_schemas(
     from modules.extensions_manager import UBAC_REQUIRED_EXTENSIONS
 
     states = sandbox_ctl.extensions.list_ubac_extensions(include_schema_keys=False)
-    assert len(states) == len(UBAC_REQUIRED_EXTENSIONS) == 12
-    ripple_pre = next(s for s in states if s.spec.uuid == "ripple@nick-redwill")
-    assert ripple_pre.installed is False
-    clip_pre = next(s for s in states if s.spec.uuid == "gnome-clipboard@b00f.github.io")
+    assert len(states) == len(UBAC_REQUIRED_EXTENSIONS) == 10
+    cc_pre = next(s for s in states if s.spec.uuid == "macos-control-center@keyunge.dev")
+    assert cc_pre.installed is False
+    dock_pre = next(s for s in states if s.spec.uuid == "dock@niro.local")
+    assert dock_pre.installed is False
+    clip_pre = next(s for s in states if s.spec.uuid == "clipboard-indicator@tudmotu.com")
     assert clip_pre.installed is False
-    emoji_pre = next(s for s in states if s.spec.uuid == "emoji-copy@felipeftn")
-    assert emoji_pre.installed is False
 
     # Install all missing Ubac extensions into sandbox
     cnt, _msgs = sandbox_ctl.extensions.install_missing_ubac_extensions()
@@ -554,28 +560,30 @@ def test_v2_04_extensions_tab_only_ubac_and_authentic_schemas(
 
     full_states = sandbox_ctl.extensions.list_ubac_extensions(include_schema_keys=True)
     assert all(s.installed for s in full_states)
-    clip_post = next(s for s in full_states if s.spec.uuid == "gnome-clipboard@b00f.github.io")
-    assert clip_post.schema_id == "org.gnome.shell.extensions.gnome-clipboard"
-    assert len(clip_post.keys) >= 1
-    emoji_post = next(s for s in full_states if s.spec.uuid == "emoji-copy@felipeftn")
-    assert emoji_post.schema_id == "org.gnome.shell.extensions.emoji-copy"
-    assert len(emoji_post.keys) >= 1
+    expected_schemas = {
+        "macos-control-center@keyunge.dev": "org.gnome.shell.extensions.macos-control-center",
+        "dock@niro.local": "org.gnome.shell.extensions.dock",
+        "kiwi@kemma": "org.gnome.shell.extensions.kiwi",
+        "clipboard-indicator@tudmotu.com": "org.gnome.shell.extensions.clipboard-indicator",
+        "system-monitor@gnome-shell-extensions.gcampax.github.com": "org.gnome.shell.extensions.system-monitor",
+        "snaptile@muse83": "org.gnome.shell.extensions.snaptile",
+        "emoji-copy@felipeftn": "org.gnome.shell.extensions.emoji-copy",
+    }
+    for uid, expected_sid in expected_schemas.items():
+        st = next(s for s in full_states if s.spec.uuid == uid)
+        assert st.schema_id == expected_sid
+        assert len(st.keys) >= 1
 
-    ripple_st = next(s for s in full_states if s.spec.uuid == "ripple@nick-redwill")
-    assert ripple_st.schema_id == "org.gnome.shell.extensions.ripple"
-    ripple_keys = {k.name for k in ripple_st.keys}
-    assert {"popup-effects", "popup-duration", "popup-enabled", "wallpaper-effects"} <= ripple_keys
-    assert "iris" in ripple_st.available_ripple_effects
-
-    # Mutate Ripple's authentic GSettings key via ExtensionsManager + verify read-back
+    # Mutate SnapTile and Clipboard Indicator authentic GSettings keys + verify read-back
+    snap_st = next(s for s in full_states if s.spec.uuid == "snaptile@muse83")
     mut = sandbox_ctl.extensions.set_extension_key(
-        "ripple@nick-redwill",
-        ripple_st.schema_id,
-        "popup-effects",
-        ["glitch"],
+        "snaptile@muse83",
+        snap_st.schema_id,
+        "per-workspace",
+        True,
     )
     assert mut.write_result.matched is True
-    assert mut.write_result.actual == ["glitch"]
+    assert mut.write_result.actual is True
     assert mut.restore_point is not None and mut.restore_point.trigger == "extension"
 
     # Mutate Blur my Shell authentic schema key
@@ -592,7 +600,9 @@ def test_v2_04_extensions_tab_only_ubac_and_authentic_schemas(
 
 def test_v3_01_onboarding_typewriter_fast_sequence_logout_and_no_dashes(
     sandbox_ctl: UbacController,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setenv("UBAC_DISABLE_LOGOUT", "1")
     import gi
 
     gi.require_version("Gdk", "4.0")
@@ -1246,3 +1256,188 @@ def test_v6_01_font_changer_multilang_custom_import_open_store_and_browser_sync(
 
     # Restore clean defaults
     sandbox_ctl.fonts.reset_all_to_defaults(remove_custom_fonts=True)
+
+
+def test_v7_01_tahoe_skin_dock_blur_tiling_and_macos_icon_matcher(
+    sandbox_ctl: UbacController,
+    tmp_path: Path,
+) -> None:
+    from PIL import Image
+
+    from modules.macos_icon_matcher import (
+        select_best_macos_hit,
+        synthesize_squircle_icon,
+    )
+
+    # 1. Verify true Light vs Dark stylesheets + Tahoe Liquid Glass markers
+    u_theme = REPO_ROOT / "assets" / "themes" / "Ubac"
+    gtk4_light = (u_theme / "gtk-4.0" / "gtk.css").read_text(encoding="utf-8", errors="ignore")
+    gtk4_dark = (u_theme / "gtk-4.0" / "gtk-dark.css").read_text(encoding="utf-8", errors="ignore")
+    gtk3_light = (u_theme / "gtk-3.0" / "gtk.css").read_text(encoding="utf-8", errors="ignore")
+    shell_css = (u_theme / "gnome-shell" / "gnome-shell.css").read_text(encoding="utf-8", errors="ignore")
+    bms_css = (REPO_ROOT / "assets" / "extensions" / "blur-my-shell@aunetx" / "stylesheet.css").read_text(
+        encoding="utf-8", errors="ignore"
+    )
+    dock_css = (REPO_ROOT / "assets" / "extensions" / "dock@niro.local" / "stylesheet.css").read_text(
+        encoding="utf-8", errors="ignore"
+    )
+    bms_targets = (
+        REPO_ROOT / "assets" / "extensions" / "blur-my-shell@aunetx" / "components" / "dock" / "dock_targets.js"
+    ).read_text(encoding="utf-8", errors="ignore")
+
+    assert "UBAC-TAHOE-LIQUID-GLASS-BEGIN" in gtk4_light
+    assert "UBAC-TAHOE-LIQUID-GLASS-BEGIN" in gtk4_dark
+    assert "UBAC-TAHOE-CORE-APPS-BEGIN" in gtk4_light
+    assert "UBAC-TAHOE-CORE-APPS-BEGIN" in gtk4_dark
+    assert "--window-bg-color: #f4f7fc;" in gtk4_light
+    assert "--window-bg-color: #1f222a;" in gtk4_dark
+    assert gtk4_light != gtk4_dark
+    assert "UBAC-TAHOE-LIQUID-GLASS-BEGIN" in gtk3_light
+    assert "UBAC-TAHOE-SHELL-BEGIN" in shell_css
+    assert "UBAC-TAHOE-SHELL-BEGIN" in bms_css
+    assert "UBAC-TAHOE-DOCK-BEGIN" in dock_css
+    assert "niroDock" in bms_targets
+
+    # 2. Verify Control Center Apple SF symbols & Tahoe Light/Dark folders + icons
+    shell_status = u_theme / "gnome-shell" / "icons" / "scalable" / "status"
+    for sym in (
+        "network-wireless-signal-excellent-symbolic.svg",
+        "bluetooth-active-symbolic.svg",
+        "audio-volume-high-symbolic.svg",
+        "view-more-symbolic.svg",
+        "battery-level-100-symbolic.svg",
+    ):
+        assert (shell_status / sym).is_file(), f"Missing Control Center SVG: {sym}"
+
+    for pack in ("Ubac-Icons-Light", "Ubac-Icons-Dark"):
+        pdir = REPO_ROOT / "assets" / "icons" / pack
+        assert (pdir / "places" / "scalable" / "folder.svg").is_file()
+        assert (pdir / "places" / "scalable" / "user-trash.svg").is_file()
+        assert (pdir / "apps" / "256" / "ubac.png").is_file()
+        assert (
+            (pdir / "apps" / "scalable" / "org.gnome.Nautilus.svg").is_file()
+            or (pdir / "apps" / "256" / "org.gnome.Nautilus.png").is_file()
+        )
+
+    # 3. Verify DesktopSkinManager GTK4/GTK3 user Light/Dark live switching & cleanup
+    from prefs import get_xdg_config_home
+
+    skin_actions_l = sandbox_ctl.desktop_skin.sync_user_gtk_config("prefer-light")
+    assert skin_actions_l
+    cfg4 = get_xdg_config_home() / "gtk-4.0"
+    assert "--window-bg-color: #f4f7fc;" in (cfg4 / "gtk.css").read_text(encoding="utf-8", errors="ignore")
+    assert "gtk-application-prefer-dark-theme=0" in (cfg4 / "settings.ini").read_text(encoding="utf-8")
+
+    sandbox_ctl.desktop_skin.sync_user_gtk_config("prefer-dark")
+    assert "--window-bg-color: #1f222a;" in (cfg4 / "gtk.css").read_text(encoding="utf-8", errors="ignore")
+    assert "gtk-application-prefer-dark-theme=1" in (cfg4 / "settings.ini").read_text(encoding="utf-8")
+
+    removed_gtk = sandbox_ctl.desktop_skin.reset_user_gtk_config()
+    assert removed_gtk
+    assert not (cfg4 / "gtk.css").exists()
+
+    # 4. Verify macOS icons API selector & 4x supersampled squircle fallback synthesizer
+    hits = [
+        {"appName": "WhatsApp", "isDarkMode": False, "iOSUrl": "https://cdn/light.png", "downloads": 50},
+        {"appName": "WhatsApp Dark", "isDarkMode": True, "iOSUrl": "https://cdn/dark.png", "downloads": 40},
+    ]
+    assert select_best_macos_hit("WhatsApp", hits, dark_mode=False)["iOSUrl"] == "https://cdn/light.png"
+    assert select_best_macos_hit("WhatsApp", hits, dark_mode=True)["iOSUrl"] == "https://cdn/dark.png"
+
+    out_png = tmp_path / "custom-app.png"
+    synthesize_squircle_icon("Acme Studio", "acme-studio-test", out_png, dark_mode=True)
+    assert out_png.is_file()
+    with Image.open(out_png) as im:
+        assert im.size == (256, 256)
+        assert im.mode == "RGBA"
+
+
+def test_v8_01_icon_api_popup_gating_and_core_apps_replacement(
+    sandbox_ctl: UbacController,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 1. Verify Icon API state starts disabled and gates on confirmation
+    enabled, mode, _k = sandbox_ctl.icons.get_icon_api_state()
+    assert enabled is False
+
+    bad_ok, _bad_msg = sandbox_ctl.icons.configure_icon_api("custom", "short", verify_remote=False)
+    assert bad_ok is False
+    assert sandbox_ctl.icons.get_icon_api_state()[0] is False
+
+    good_ok, _good_msg = sandbox_ctl.icons.configure_icon_api("custom", "valid-api-key-1234567890", verify_remote=False)
+    assert good_ok is True
+    assert sandbox_ctl.icons.get_icon_api_state()[:2] == (True, "custom")
+
+    free_ok, _free_msg = sandbox_ctl.icons.configure_icon_api("free", "", verify_remote=False)
+    assert free_ok is True
+    assert sandbox_ctl.icons.get_icon_api_state()[:2] == (True, "free")
+
+    sandbox_ctl.icons.disable_icon_api()
+    assert sandbox_ctl.icons.get_icon_api_state()[0] is False
+
+    # 2. CoreAppReplacer XDG mimeapps, terminal list, dock pins & Ghostty config sync
+    monkeypatch.setattr(sandbox_ctl.apps, "is_mako_installed", staticmethod(lambda: True))
+    monkeypatch.setattr(sandbox_ctl.apps, "is_ghostty_installed", staticmethod(lambda: True))
+    monkeypatch.setattr(sandbox_ctl.apps, "is_beaver_installed", staticmethod(lambda: True))
+    sandbox_ctl.gsettings.set_strv(
+        "org.gnome.shell",
+        "favorite-apps",
+        ["org.gnome.Nautilus.desktop", "org.gnome.Ptyxis.desktop", "firefox_firefox.desktop"],
+        strict=False,
+    )
+
+    actions = sandbox_ctl.apps.apply_user_app_defaults()
+    assert actions
+    summary = sandbox_ctl.apps.get_summary()
+    assert summary.all_installed and summary.all_defaults
+    favs = sandbox_ctl.gsettings.get_strv("org.gnome.shell", "favorite-apps")
+    assert "org.gnome.Nautilus.Devel.desktop" in favs
+    assert "com.mitchellh.ghostty.desktop" in favs
+    assert "beaver-notes.desktop" in favs or "com.beavernotes.beavernotes.desktop" in favs
+    assert "org.gnome.Nautilus.desktop" not in favs
+
+    ghostty_cfg_path = sandbox_ctl.desktop_skin.sync_ghostty_config("prefer-dark")
+    assert ghostty_cfg_path and Path(ghostty_cfg_path).is_file()
+    assert "font-family = SF Mono" in Path(ghostty_cfg_path).read_text(encoding="utf-8")
+
+    sandbox_ctl.apps.restore_user_app_defaults()
+    restored_favs = sandbox_ctl.gsettings.get_strv("org.gnome.shell", "favorite-apps")
+    assert "org.gnome.Nautilus.desktop" in restored_favs
+    assert "org.gnome.Ptyxis.desktop" in restored_favs
+
+    # Polkit popup guards & privileged helper syntax check
+    from system.privileged import is_privileged_popup_enabled, needs_root_system_setup
+
+    assert is_privileged_popup_enabled() is False
+    assert needs_root_system_setup() is False
+    monkeypatch.setenv("UBAC_TEST_ISOLATED", "0")
+    monkeypatch.setenv("UBAC_DISABLE_PKEXEC", "1")
+    assert is_privileged_popup_enabled() is False
+    monkeypatch.delenv("UBAC_DISABLE_PKEXEC", raising=False)
+    assert isinstance(is_privileged_popup_enabled(), bool)
+    monkeypatch.setenv("UBAC_TEST_ISOLATED", "1")
+
+    # 3. Verify GTK4 Analyzer button sensitivity mirrors API confirmation when display available
+    import gi
+
+    gi.require_version("Gdk", "4.0")
+    gi.require_version("Gtk", "4.0")
+    gi.require_version("Adw", "1")
+    from gi.repository import Adw, Gdk, Gtk
+
+    if Gtk.init_check() and Gdk.Display.get_default() is not None:
+        Adw.init()
+        from window import UbacMainWindow
+
+        app = Adw.Application(application_id="io.ubac.Desktop.ApiTest")
+        app.register(None)
+        win = UbacMainWindow(app=app, controller=sandbox_ctl, on_launch_wizard=lambda: None)
+        assert win._icon_analyze_btn.get_sensitive() is False
+        sandbox_ctl.icons.configure_icon_api("free", "", verify_remote=False)
+        win._sync_icon_analyzer_controls()
+        assert win._icon_analyze_btn.get_sensitive() is True
+        win._open_icon_api_popup()
+        assert getattr(win, "_icon_api_popup", None) is not None
+        win._icon_api_popup.close()
+        win.close()
+

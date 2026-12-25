@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="tabG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4ea7f4"/>
+      <stop offset="100%" stop-color="#2b7fd4"/>
+    </linearGradient>
+    <linearGradient id="bodyG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#72cafc"/>
+      <stop offset="48%" stop-color="#48a4f2"/>
+      <stop offset="100%" stop-color="#2e84dc"/>
+    </linearGradient>
+    <linearGradient id="glassShine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>
+      <stop offset="32%" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.0"/>
+    </linearGradient>
+    <filter id="drop" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#072142" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <g filter="url(#drop)">
+    <path d="M56 106c0-19.9 16.1-36 36-36h96c16 0 30.8 7.8 40 20.6l14 19.4h178c19.9 0 36 16.1 36 36v232c0 22.1-17.9 40-40 40H96c-22.1 0-40-17.9-40-40V106z" fill="url(#tabG)"/>
+    <rect x="64" y="122" width="384" height="36" rx="16" fill="#d8f0ff" fill-opacity="0.45"/>
+    <path d="M48 148c0-19.9 16.1-36 36-36h344c19.9 0 36 16.1 36 36v190c0 24.3-19.7 44-44 44H92c-24.3 0-44-19.7-44-44V148z" fill="url(#bodyG)"/>
+    <path d="M48 148c0-19.9 16.1-36 36-36h344c19.9 0 36 16.1 36 36v190c0 24.3-19.7 44-44 44H92c-24.3 0-44-19.7-44-44V148z" fill="url(#glassShine)"/>
+    <path d="M84 113h344c19.2 0 35 15.8 35 35" fill="none" stroke="rgba(255,255,255,0.62)" stroke-width="2.5"/>
+    <g fill="rgba(18,74,142,0.52)"><path d="M248 238c-16.8 0-30.8 11.8-34.2 27.5-11.2 2.4-19.8 12.4-19.8 24.5 0 13.8 11.2 25 25 25h78c11.6 0 21-9.4 21-21 0-10.3-7.4-18.9-17.2-20.7-4.7-19.9-22.5-35.3-43.8-35.3-3.1 0-6.1.3-9 .9V238z"/></g>
+  </g>
+</svg>

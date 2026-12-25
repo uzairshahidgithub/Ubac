@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import platform
 import re
+import shutil
 import socket
 import subprocess
 from typing import Any
@@ -268,8 +269,45 @@ def _detect_device_model() -> str:
     return socket.gethostname() or "Ubuntu Desktop"
 
 
+def _detect_displays() -> list[dict[str, str]]:
+    """Inspect connected displays and primary mode from sysfs DRM without slow subprocesses."""
+    displays: list[dict[str, str]] = []
+    drm = Path("/sys/class/drm")
+    if drm.is_dir():
+        for status_f in sorted(drm.glob("card*-*/status")):
+            try:
+                if status_f.read_text(encoding="utf-8", errors="ignore").strip().lower() != "connected":
+                    continue
+                conn = status_f.parent.name.split("-", 1)[-1]
+                modes_f = status_f.parent / "modes"
+                mode = ""
+                if modes_f.is_file():
+                    lines = [ln.strip() for ln in modes_f.read_text(encoding="utf-8", errors="ignore").splitlines() if ln.strip()]
+                    if lines:
+                        mode = lines[0].replace("x", " x ")
+                label = "Built-in Display" if conn.lower().startswith("edp") else f"Display ({conn})"
+                displays.append({"name": label, "resolution": mode or "Detected"})
+            except OSError:
+                continue
+    if not displays:
+        displays.append({"name": "Primary Display", "resolution": "GNOME Display"})
+    return displays
+
+
+def _detect_root_storage() -> dict[str, object]:
+    """Return root filesystem total and free space in decimal GB."""
+    try:
+        du = shutil.disk_usage("/")
+        total_gb = round(du.total / 1e9, 2)
+        avail_gb = round(du.free / 1e9, 2)
+    except OSError:
+        total_gb = 0.0
+        avail_gb = 0.0
+    return {"name": "Ubuntu Root", "totalGb": total_gb, "availGb": avail_gb}
+
+
 def probe_about_info(dbus_client: GnomeShellDBusClient | None = None) -> dict[str, object]:
-    """Gather macOS 'About This Mac' style hardware and desktop metrics."""
+    """Gather macOS 'About' hardware, display, storage, and desktop metrics."""
     rep = probe_system(dbus_client)
     chip, cores = _detect_cpu_model()
     device_name = _detect_device_model()
@@ -287,6 +325,8 @@ def probe_about_info(dbus_client: GnomeShellDBusClient | None = None) -> dict[st
         "sessionType": session_label,
         "kernel": platform.release(),
         "architecture": platform.machine() or "x86_64",
+        "displays": _detect_displays(),
+        "storage": _detect_root_storage(),
     }
 
 

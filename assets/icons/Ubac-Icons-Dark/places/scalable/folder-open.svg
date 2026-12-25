@@ -1,1 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 16.933 16.933"><defs><linearGradient id="b" x1="445.28" x2="445.28" y1="179.28" y2="200.07" gradientTransform="matrix(.38956 0 0 .38184 -193.816 -63.44)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#60c0f0"/><stop offset="1" stop-color="#83d4fb"/></linearGradient><linearGradient id="a" x1="8.467" x2="8.467" y1="2.381" y2="6.743" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7cc1ea"/><stop offset="1" stop-color="#56a1d3"/></linearGradient><linearGradient id="c" x1="445.28" x2="445.28" y1="179.28" y2="200.07" gradientTransform="matrix(.38956 0 0 .38184 -165.78 -63.432)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#88ccf2"/><stop offset="1" stop-color="#67b1de"/></linearGradient></defs><path fill="url(#a)" d="M1.945 2.381H4.91c.75 0 .904.084 1.27.63.297.441.84.429 1.756.429h7.05a1.146 1.146 0 0 1 1.152 1.152v6.956a1.15 1.15 0 0 1-1.152 1.152H1.944a1.15 1.15 0 0 1-1.15-1.152V3.533a1.15 1.15 0 0 1 1.15-1.152z" style="fill:url(#a)"/><rect width="15.346" height="7.937" x=".794" y="6.614" fill="url(#b)" rx="1.058" ry="1.058" style="fill:url(#c)"/><path d="M.794 13.365v.128c0 .586.472 1.058 1.058 1.058h13.229c.586 0 1.058-.472 1.058-1.058v-.128c0 .586-.472 1.058-1.058 1.058H1.852a1.056 1.056 0 0 1-1.058-1.058" opacity=".1"/><path fill="#fff" d="M.794 7.8v-.127c0-.587.472-1.059 1.058-1.059h13.229c.586 0 1.058.472 1.058 1.059V7.8c0-.586-.472-1.058-1.058-1.058H1.852c-.586 0-1.058.472-1.058 1.058" opacity=".2"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="tabG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4ea7f4"/>
+      <stop offset="100%" stop-color="#2b7fd4"/>
+    </linearGradient>
+    <linearGradient id="bodyG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#72cafc"/>
+      <stop offset="48%" stop-color="#48a4f2"/>
+      <stop offset="100%" stop-color="#2e84dc"/>
+    </linearGradient>
+    <linearGradient id="glassShine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>
+      <stop offset="32%" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.0"/>
+    </linearGradient>
+    <filter id="drop" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#072142" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <g filter="url(#drop)">
+    <path d="M56 106c0-19.9 16.1-36 36-36h96c16 0 30.8 7.8 40 20.6l14 19.4h178c19.9 0 36 16.1 36 36v232c0 22.1-17.9 40-40 40H96c-22.1 0-40-17.9-40-40V106z" fill="url(#tabG)"/>
+    <rect x="64" y="156" width="384" height="36" rx="16" fill="#d8f0ff" fill-opacity="0.45"/>
+    <path d="M48 192c0-19.9 16.1-36 36-36h344c19.9 0 36 16.1 36 36v190c0 24.3-19.7 44-44 44H92c-24.3 0-44-19.7-44-44V192z" fill="url(#bodyG)"/>
+    <path d="M48 192c0-19.9 16.1-36 36-36h344c19.9 0 36 16.1 36 36v190c0 24.3-19.7 44-44 44H92c-24.3 0-44-19.7-44-44V192z" fill="url(#glassShine)"/>
+    <path d="M84 157h344c19.2 0 35 15.8 35 35" fill="none" stroke="rgba(255,255,255,0.62)" stroke-width="2.5"/>
+    
+  </g>
+</svg>

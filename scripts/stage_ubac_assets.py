@@ -26,18 +26,27 @@ BACKUP_ROOT = REPO_ROOT / "Ubac-backup"
 ASSETS_ROOT = REPO_ROOT / "assets"
 
 UBAC_EXTENSION_UUIDS: tuple[str, ...] = (
+    "macos-control-center@keyunge.dev",
+    "dock@niro.local",
+    "kiwi@kemma",
+    "clipboard-indicator@tudmotu.com",
+    "system-monitor@gnome-shell-extensions.gcampax.github.com",
+    "snaptile@muse83",
     "user-theme@gnome-shell-extensions.gcampax.github.com",
     "blur-my-shell@aunetx",
-    "ubuntu-dock@ubuntu.com",
     "ubuntu-appindicators@ubuntu.com",
-    "ripple@nick-redwill",
-    "kiwimenu@kemma",
+    "emoji-copy@felipeftn",
+)
+
+OBSOLETE_EXTENSIONS: tuple[str, ...] = (
+    "ubuntu-dock@ubuntu.com",
+    "gnome-clipboard@b00f.github.io",
     "notification-banner-re-reloaded@chrhuang",
     "grid-desktop@pelach.github.com",
-    "global-menu@unmade.space",
     "just-perfection-desktop@just-perfection",
-    "gnome-clipboard@b00f.github.io",
-    "emoji-copy@felipeftn",
+    "global-menu@unmade.space",
+    "ripple@nick-redwill",
+    "kiwimenu@kemma",
 )
 
 
@@ -194,6 +203,10 @@ def stage_ubac_extensions() -> None:
     if not ext_src_root.is_dir():
         return
     ext_dst_root.mkdir(parents=True, exist_ok=True)
+    for old_uuid in OBSOLETE_EXTENSIONS:
+        old_dst = ext_dst_root / old_uuid
+        if old_dst.exists():
+            shutil.rmtree(old_dst, ignore_errors=True)
     for uuid in UBAC_EXTENSION_UUIDS:
         src = ext_src_root / uuid
         dst = ext_dst_root / uuid

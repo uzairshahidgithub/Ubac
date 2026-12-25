@@ -120,7 +120,9 @@ def _remove_fontconfig() -> int:
 
 
 def _schedule_uninstall() -> int:
-    """Spawn a detached root task to purge ubac after desktop reset and session logout."""
+    """Restore system-wide overrides and spawn a detached task to purge ubac."""
+    _restore_core_apps()
+    _remove_fontconfig()
     cmd = (
         "sleep 2.5; "
         "DEBIAN_FRONTEND=noninteractive dpkg --purge ubac >/dev/null 2>&1 || "
@@ -142,16 +144,271 @@ def _schedule_uninstall() -> int:
     return 0
 
 
+def _ensure_virtual_terminal_provider(tmp_root: Path) -> None:
+    """Install lightweight virtual package so removing ptyxis never pulls in unwanted terminals."""
+    pkg_dir = tmp_root / "ubac-terminal-provider"
+    deb_file = tmp_root / "ubac-terminal-provider.deb"
+    (pkg_dir / "DEBIAN").mkdir(parents=True, exist_ok=True)
+    (pkg_dir / "DEBIAN" / "control").write_text(
+        "Package: ubac-terminal-provider\n"
+        "Version: 1.0.0\n"
+        "Section: gnome\n"
+        "Priority: optional\n"
+        "Architecture: all\n"
+        "Depends: ghostty\n"
+        "Provides: x-terminal-emulator\n"
+        "Maintainer: Ubac <iuztech@proton.me>\n"
+        "Description: Virtual terminal provider bridging Ghostty to x-terminal-emulator\n",
+        encoding="utf-8",
+    )
+    subprocess.run(["dpkg-deb", "-b", str(pkg_dir), str(deb_file)], check=True, capture_output=True)
+    subprocess.run(["dpkg", "-i", str(deb_file)], check=True, capture_output=True)
+
+
+def _download_checked(url: str, dest: Path) -> None:
+    import urllib.request
+
+    req = urllib.request.Request(url, headers={"User-Agent": "Ubac-SystemSetup/1.0"})
+    with urllib.request.urlopen(req, timeout=180) as resp:
+        dest.write_bytes(resp.read())
+
+
+def _install_core_apps(mako_deb: str = "", beaver_tar: str = "") -> int:
+    """Install Mako, Ghostty, and Beaver Notes system-wide and replace legacy defaults safely."""
+    import tarfile
+    import tempfile
+
+    env = dict(os.environ)
+    env["DEBIAN_FRONTEND"] = "noninteractive"
+
+    try:
+        with tempfile.TemporaryDirectory(prefix="ubac-apps-") as td:
+            tmp_dir = Path(td)
+
+            # 1. Ghostty via Ubuntu official repo
+            if not shutil.which("ghostty"):
+                subprocess.run(["apt-get", "update", "-qq"], env=env, check=False)
+                subprocess.run(["apt-get", "install", "-y", "ghostty"], env=env, check=True)
+
+            # Provide x-terminal-emulator cleanly via Ghostty before removing ptyxis
+            if shutil.which("ghostty"):
+                _ensure_virtual_terminal_provider(tmp_dir)
+                subprocess.run(
+                    [
+                        "update-alternatives",
+                        "--install",
+                        "/usr/bin/x-terminal-emulator",
+                        "x-terminal-emulator",
+                        "/usr/bin/ghostty",
+                        "95",
+                    ],
+                    check=False,
+                )
+                subprocess.run(
+                    ["update-alternatives", "--set", "x-terminal-emulator", "/usr/bin/ghostty"],
+                    check=False,
+                )
+                xdg_list = Path("/etc/xdg/xdg-terminals.list")
+                xdg_list.parent.mkdir(parents=True, exist_ok=True)
+                xdg_list.write_text("com.mitchellh.ghostty.desktop\n", encoding="utf-8")
+                if subprocess.run(["dpkg", "-s", "ptyxis"], capture_output=True).returncode == 0:
+                    subprocess.run(["apt-get", "remove", "--purge", "-y", "ptyxis"], env=env, check=False)
+
+            # 2. Mako File Manager (replaces Nautilus UI/MIME/DBus while preserving ubuntu-session dependencies)
+            if not Path("/opt/mako/bin/nautilus").is_file():
+                deb_path = Path(mako_deb) if mako_deb and Path(mako_deb).is_file() else (tmp_dir / "mako_0.1.13_amd64.deb")
+                if not deb_path.is_file():
+                    _download_checked(
+                        "https://github.com/tommkotzu/mako/releases/download/v0.1.13/mako_0.1.13_amd64.deb",
+                        deb_path,
+                    )
+                subprocess.run(["apt-get", "install", "-y", str(deb_path)], env=env, check=True)
+
+            if Path("/opt/mako/bin/nautilus").is_file():
+                local_apps = Path("/usr/local/share/applications")
+                local_apps.mkdir(parents=True, exist_ok=True)
+                (local_apps / "org.gnome.Nautilus.desktop").write_text(
+                    "[Desktop Entry]\nType=Application\nName=Files\nHidden=true\nNoDisplay=true\n",
+                    encoding="utf-8",
+                )
+                fm_service = Path("/usr/share/dbus-1/services/org.freedesktop.FileManager1.service")
+                fm_divert = Path("/usr/share/dbus-1/services/org.freedesktop.FileManager1.service.ubuntu-orig")
+                if fm_service.exists() and not fm_divert.exists():
+                    subprocess.run(
+                        [
+                            "dpkg-divert",
+                            "--package",
+                            "ubac",
+                            "--divert",
+                            str(fm_divert),
+                            "--rename",
+                            str(fm_service),
+                        ],
+                        check=False,
+                    )
+                fm_service.write_text(
+                    "[D-BUS Service]\n"
+                    "Name=org.freedesktop.FileManager1\n"
+                    "Exec=/opt/mako/bin/nautilus --gapplication-service\n",
+                    encoding="utf-8",
+                )
+
+            # 3. Beaver Notes into /opt/beaver-notes
+            if not Path("/opt/beaver-notes/bin/beaver-notes").is_file():
+                tar_path = Path(beaver_tar) if beaver_tar and Path(beaver_tar).is_file() else (tmp_dir / "Beaver-Notes.tar.gz")
+                if not tar_path.is_file():
+                    _download_checked(
+                        "https://github.com/Beaver-Notes/Beaver-Notes/releases/download/v5.0.2/Beaver-Notes-5.0.2-x86_64.tar.gz",
+                        tar_path,
+                    )
+                opt_root = Path("/opt/beaver-notes")
+                opt_root.mkdir(parents=True, exist_ok=True)
+                with tarfile.open(tar_path, "r:gz") as tf:
+                    tf.extractall(opt_root, filter="data")
+
+                bin_link = Path("/usr/bin/beaver-notes")
+                target_bin = opt_root / "bin" / "beaver-notes"
+                if target_bin.is_file():
+                    target_bin.chmod(0o755)
+                    if bin_link.is_symlink() or bin_link.exists():
+                        bin_link.unlink(missing_ok=True)
+                    bin_link.symlink_to(target_bin)
+
+                desk_src = opt_root / "share" / "applications" / "beaver-notes.desktop"
+                desk_dst = Path("/usr/share/applications/beaver-notes.desktop")
+                if desk_src.is_file():
+                    txt = desk_src.read_text(encoding="utf-8", errors="ignore")
+                    txt = re.sub(r"^Exec=.*$", "Exec=/opt/beaver-notes/bin/beaver-notes %U", txt, flags=re.MULTILINE)
+                    if "MimeType=" not in txt:
+                        txt += "\nMimeType=text/markdown;x-scheme-handler/beaver;\n"
+                    desk_dst.write_text(txt, encoding="utf-8")
+
+                icon_src = opt_root / "share" / "icons" / "hicolor" / "1024x1024" / "apps" / "beaver-notes.png"
+                if icon_src.is_file():
+                    icon_dst = Path("/usr/share/icons/hicolor/512x512/apps/beaver-notes.png")
+                    icon_dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(icon_src, icon_dst)
+
+            # Remove legacy GNOME notes apps if present
+            for old_notes in ("gnote", "bijiben", "gnome-notes"):
+                if subprocess.run(["dpkg", "-s", old_notes], capture_output=True).returncode == 0:
+                    subprocess.run(["apt-get", "remove", "--purge", "-y", old_notes], env=env, check=False)
+
+            subprocess.run(["update-desktop-database", "/usr/share/applications"], check=False, capture_output=True)
+            subprocess.run(["gtk-update-icon-cache", "-q", "-t", "-f", "/usr/share/icons/hicolor"], check=False, capture_output=True)
+    except Exception as exc:
+        print(f"Failed installing core apps: {exc}", file=sys.stderr)
+        return 7
+
+    print("Installed Mako, Ghostty, and Beaver Notes system-wide.")
+    return 0
+
+
+def _copy_system_asset_dir(asset_type: str, source_dir: Path, asset_name: str) -> None:
+    if not SAFE_NAME_RE.match(asset_name) or ".." in asset_name:
+        raise ValueError(f"Rejected unsafe asset name: {asset_name!r}")
+    if not source_dir.is_dir() or source_dir.is_symlink():
+        raise ValueError(f"Source directory is invalid: {source_dir}")
+    _validate_no_escaping_symlinks(source_dir)
+    _validate_structure(asset_type, source_dir)
+    dest_root = DEST_ROOTS[asset_type]
+    dest_root.mkdir(parents=True, exist_ok=True)
+    staging = dest_root / f".ubac-staging-{asset_name}-{uuid.uuid4().hex[:8]}"
+    final_dest = dest_root / asset_name
+    try:
+        shutil.copytree(source_dir, staging, symlinks=True)
+        _normalize_permissions(staging)
+        if final_dest.exists():
+            shutil.rmtree(final_dest)
+        os.replace(staging, final_dest)
+        if asset_type == "font":
+            _refresh_font_cache(final_dest)
+    except OSError:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+
+
+def _apply_system_setup(assets_root_str: str = "", fontconfig_str: str = "", install_apps: bool = False) -> int:
+    """Apply required system-wide themes, icons, optional fonts/fontconfig, and core apps under one root prompt."""
+    assets_root = Path(assets_root_str) if assets_root_str else Path("/usr/share/ubac/assets")
+    if assets_root.is_dir():
+        theme_src = assets_root / "themes" / "Ubac"
+        if theme_src.is_dir():
+            _copy_system_asset_dir("theme", theme_src, "Ubac")
+        for icon_name in ("Ubac-Icons-Base", "Ubac-Icons-Dark", "Ubac-Icons-Light"):
+            isrc = assets_root / "icons" / icon_name
+            if isrc.is_dir():
+                _copy_system_asset_dir("icon", isrc, icon_name)
+        fonts_src = assets_root / "fonts" / "ubac-compiled"
+        if fonts_src.is_dir() and any(fonts_src.glob("*.ttf")):
+            _copy_system_asset_dir("font", fonts_src, "ubac-compiled")
+
+    if fontconfig_str and Path(fontconfig_str).is_file():
+        rc = _install_fontconfig(Path(fontconfig_str))
+        if rc != 0:
+            return rc
+
+    if install_apps:
+        rc = _install_core_apps()
+        if rc != 0:
+            return rc
+
+    subprocess.run(["gtk-update-icon-cache", "-q", "-t", "-f", "/usr/share/icons/hicolor"], check=False, capture_output=True)
+    print("Applied system-wide Ubac integration.")
+    return 0
+
+
+def _restore_core_apps() -> int:
+    """Revert system-wide file manager/terminal overrides."""
+    try:
+        Path("/usr/local/share/applications/org.gnome.Nautilus.desktop").unlink(missing_ok=True)
+        Path("/etc/xdg/xdg-terminals.list").unlink(missing_ok=True)
+        fm_service = Path("/usr/share/dbus-1/services/org.freedesktop.FileManager1.service")
+        fm_divert = Path("/usr/share/dbus-1/services/org.freedesktop.FileManager1.service.ubuntu-orig")
+        if fm_divert.exists():
+            fm_service.unlink(missing_ok=True)
+            subprocess.run(
+                [
+                    "dpkg-divert",
+                    "--package",
+                    "ubac",
+                    "--rename",
+                    "--remove",
+                    str(fm_service),
+                ],
+                check=False,
+            )
+        subprocess.run(["dpkg", "--purge", "ubac-terminal-provider"], check=False, capture_output=True)
+        subprocess.run(["update-desktop-database", "/usr/share/applications"], check=False, capture_output=True)
+    except Exception as exc:
+        print(f"Failed restoring core apps: {exc}", file=sys.stderr)
+        return 7
+    print("Restored stock Ubuntu file manager and terminal defaults.")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Ubac Polkit system helper")
     parser.add_argument(
         "--action",
-        choices=("install-asset", "install-fontconfig", "remove-fontconfig", "schedule-uninstall"),
+        choices=(
+            "install-asset",
+            "install-fontconfig",
+            "remove-fontconfig",
+            "schedule-uninstall",
+            "install-core-apps",
+            "restore-core-apps",
+            "apply-system-setup",
+        ),
         default="install-asset",
     )
     parser.add_argument("--type", choices=("theme", "icon", "font"), required=False)
     parser.add_argument("--source", required=False)
     parser.add_argument("--name", required=False)
+    parser.add_argument("--fontconfig", required=False, default="")
+    parser.add_argument("--install-apps", action="store_true")
+    parser.add_argument("--mako-deb", required=False, default="")
+    parser.add_argument("--beaver-tar", required=False, default="")
     args = parser.parse_args()
 
     if os.geteuid() != 0:
@@ -160,6 +417,12 @@ def main() -> int:
 
     if args.action == "schedule-uninstall":
         return _schedule_uninstall()
+    if args.action == "install-core-apps":
+        return _install_core_apps(args.mako_deb, args.beaver_tar)
+    if args.action == "restore-core-apps":
+        return _restore_core_apps()
+    if args.action == "apply-system-setup":
+        return _apply_system_setup(args.source or "", args.fontconfig, bool(args.install_apps))
     if args.action == "install-fontconfig":
         if not args.source:
             print("--source is required for install-fontconfig.", file=sys.stderr)

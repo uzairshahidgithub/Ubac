@@ -8,8 +8,12 @@ DH_PYTHON_SEQ := $(shell command -v dh_python3 >/dev/null 2>&1 && echo "--with p
 
 override_dh_auto_build:
 	python3 scripts/prepare_icon.py
+	python3 scripts/fetch_apple_icons.py
+	python3 scripts/fetch_emoji_previews.py
+	python3 scripts/stage_macos_app_icons.py
 	python3 scripts/fetch-wallpapers.py
 	python3 scripts/stage_ubac_assets.py
+	python3 scripts/apply_tahoe_css_patches.py
 
 override_dh_auto_test:
 	# Tests run explicitly in isolated D-Bus/Xvfb session via pytest
@@ -17,6 +21,8 @@ override_dh_auto_test:
 override_dh_auto_install:
 	dh_auto_install
 	python3 scripts/prepare_icon.py --hicolor-dest debian/ubac/usr/share/icons/hicolor
+	install -m0755 -d debian/ubac/usr/share/icons/hicolor/scalable/actions
+	cp -a assets/icons/hicolor/scalable/actions/ubac-sf-*.svg debian/ubac/usr/share/icons/hicolor/scalable/actions/
 
 override_dh_fixperms:
 	dh_fixperms

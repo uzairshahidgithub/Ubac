@@ -12109,3 +12109,25 @@ UnityPanelWidget:backdrop,
 @define-color BLACK_500 #393634;
 @define-color BLACK_700 #33302F;
 @define-color BLACK_900 #2B2928;
+
+/* UBAC-TAHOE-LIQUID-GLASS-BEGIN */
+window.background.csd,
+decoration {
+  border-radius: 18px;
+}
+
+headerbar button:not(.suggested-action):not(.destructive-action):not(.titlebutton),
+button.suggested-action {
+  border-radius: 999px;
+}
+
+popover.background,
+menu,
+.context-menu {
+  border-radius: 14px;
+}
+/* UBAC-TAHOE-LIQUID-GLASS-END */
+
+
+
+

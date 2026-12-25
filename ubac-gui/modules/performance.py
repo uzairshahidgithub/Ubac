@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 import uuid
 
 from prefs import PreferencesStore, get_ubac_data_dir
+from modules.desktop_skin import DesktopSkinManager
 from system.dbus_theme import GnomeShellDBusClient
 from system.dconf_backup import DconfController
 from system.gsettings_ctl import (
@@ -250,6 +251,13 @@ class PerformanceManager:
 
         # 3. Disable/enable GPU-heavy Ubac extensions based on Performance vs Balanced
         if prof.touch_shell_extensions:
+            skin = DesktopSkinManager(self._gs)
+            scheme = self._gs.get_string(SCHEMA_INTERFACE, "color-scheme", "prefer-dark")
+            skin.configure_dock(
+                is_dark=(scheme == "prefer-dark"),
+                enable_blur=(not prof.disable_heavy_ubac_extensions),
+            )
+            skin.configure_blur_my_shell(enable_blur=(not prof.disable_heavy_ubac_extensions))
             for ext_uuid, label in (
                 ("blur-my-shell@aunetx", "Blur my Shell"),
                 ("ripple@nick-redwill", "Ripple"),

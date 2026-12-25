@@ -19,7 +19,9 @@
 * Writes directly to GNOME GSettings and dconf so native Settings always stays in sync
 * Live preview Typography and Emoji Studio with an all-in-one Ubuntu font compiler for Latin, Urdu (Nastaliq), Arabic, Indic, CJK, and Cyrillic scripts
 * Bundled macOS 26 light and dark wallpapers, folder import, and desktop slideshows
-* Built-in Desktop Features tab for Dock, Blur, Rounded Corners, Clipboard, and Emoji tools
+* Built-in Extensions & Desktop Features tab for MacOs-CC-Gnome Control Center, Niro Dock, Blur My Shell, Kiwi, Clipboard Indicator, System Monitor, SnapTile, and Emoji Copy
+* Core macOS-inspired app defaults for Files (**Mako**), Terminal (**Ghostty**), and Notes (**Beaver Notes**)
+* Live Icon Analyzer with API verification popup (`macosicons.com` key or built-in lookup) and frosted macOS 26 Tahoe Light/Dark themes
 * Balanced, Maximum Speed, and Minimal profiles that let you undo individual tweaks anytime
 * About tab showing Mac-style system specs, GitHub update checks, and developer support links
 
@@ -28,7 +30,9 @@
 * Added the MacBook-style Setup Assistant popup followed by automatic logout and the `Ubac 1.0` Heatwave + StarBorder welcome screen
 * Upgraded Font Library & Picker with live upright Pango typography and emoji specimen previews across world scripts
 * Compiled custom per-language font fallbacks into unified `Ubac Sans`, `Ubac Serif`, and `Ubac Mono` system fonts so browsers and desktop apps stay consistent
-* Added category filter chips and Clipboard (`gnome-clipboard`) + Emoji (`emoji-copy`) controls under Extensions
+* Updated Extensions with GNOME 50-ready picks: MacOs-CC-Gnome, Niro Dock (with Blur My Shell dock hooks), Kiwi, Clipboard Indicator, official GNOME System Monitor, SnapTile, and Emoji Copy
+* Replaced default Files, Terminal, and Notes entries with Mako, Ghostty, and Beaver Notes styled for Tahoe Light and Dark
+* Added Live Icon Analyzer (`Analyze & Match Icons`) gated behind a dedicated API verification popup and Polkit authentication for system-wide font and app changes
 * Added the About tab with Mac-style hardware specs, GitHub update checking, and developer support links
 * Eliminated embedded web views and localhost ports so Ubac launches strictly as a native GNOME desktop app
 
@@ -71,7 +75,7 @@ Read the [Complete Setup & Build Guide](docs/SETUP.md) for full dependency lists
 ## Contributing & Development
 Pull requests and bug reports are welcome. These areas currently need the most help:
 * **Native GTK4 UI & Motion**: Tightening libadwaita cards, Cairo animations, focus rings, and Light/Dark contrast under `ubac-gui/` (`views/`, `widgets/`, `wizard/`, `style.css`)
-* **GNOME Shell Extensions**: Testing Dock, Blur My Shell, Rounded Corners, Clipboard, and Emoji Copy against newer GNOME releases (`ubac-gui/modules/extensions_manager.py`)
+* **GNOME Shell Extensions**: Testing MacOs-CC-Gnome, Niro Dock, Blur My Shell, Kiwi, Clipboard Indicator, System Monitor, SnapTile, and Emoji Copy against newer GNOME releases (`ubac-gui/modules/extensions_manager.py`)
 * **Fonts & Right-to-Left Scripts**: Refining Urdu Nastaliq, Arabic diacritics, honorific ligatures, and CJK fallback ordering inside `ubac-gui/modules/font_compiler.py`
 * **Packaging & Hardware Testing**: Verifying `.deb` installs and graphics acceleration on clean Ubuntu VMs (`debian/` and `tests/`)
 

@@ -15,6 +15,7 @@ gi.require_version("Gsk", "4.0")
 gi.require_version("Graphene", "1.0")
 from gi.repository import Adw, Gdk, GLib, Graphene, Gsk, Gtk  # noqa: E402
 
+from system.apple_icons import resolve_sidebar_macos_icon, sf_icon_name  # noqa: E402
 from theming import AccentGradientPair, ThemingHook  # noqa: E402
 
 
@@ -968,24 +969,19 @@ class ModePreviewArtwork(Gtk.DrawingArea):
         cr.restore()
 
 
-def make_sidebar_icon_badge(slug: str, icon_name: str) -> Gtk.Box:
-    """Create a 26x26 macOS System Settings squircle icon badge for sidebar navigation."""
-    badge = Gtk.Box(
-        halign=Gtk.Align.START,
-        valign=Gtk.Align.CENTER,
-        hexpand=False,
-        vexpand=False,
-        css_classes=["ubac-nav-badge", f"ubac-nav-badge-{slug}"],
-    )
-    badge.set_size_request(26, 26)
-    img = Gtk.Image.new_from_icon_name(icon_name)
-    img.set_pixel_size(14)
-    img.set_hexpand(False)
-    img.set_vexpand(False)
-    img.set_halign(Gtk.Align.CENTER)
+def make_sidebar_icon_badge(slug: str, icon_name: str) -> Gtk.Widget:
+    """Return official full-color macOS System Settings/app icon for sidebar tabs."""
+    png_path = resolve_sidebar_macos_icon(slug)
+    if png_path is not None and png_path.is_file():
+        img = Gtk.Image.new_from_file(str(png_path))
+        img.set_pixel_size(22)
+        img.set_halign(Gtk.Align.START)
+        img.set_valign(Gtk.Align.CENTER)
+        return img
+
+    img = Gtk.Image.new_from_icon_name(sf_icon_name(icon_name))
+    img.set_pixel_size(18)
+    img.set_halign(Gtk.Align.START)
     img.set_valign(Gtk.Align.CENTER)
-    center = Gtk.CenterBox(hexpand=True, vexpand=True)
-    center.set_center_widget(img)
-    badge.append(center)
-    return badge
+    return img
 

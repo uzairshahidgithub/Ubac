@@ -16,6 +16,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from xml.sax.saxutils import escape
 import zipfile
 
 from errors import FontCompilationError, InvalidFontError
@@ -1975,6 +1976,36 @@ class FontManager:
         if on_progress:
             on_progress("Updating OS font cache...")
         self.refresh_font_cache(self.user_fonts_root)
+
+        # Detect exact font family string reported by Fontconfig (zip packages like
+        # OpenMoji or Twemoji may declare e.g. 'OpenMoji Color' vs 'OpenMoji') and
+        # register a Fontconfig alias when they differ while keeping canonical pack.family.
+        resolved_family = pack.family
+        try:
+            out = subprocess.check_output(
+                ["fc-query", "--format=%{family[0]}\n", str(written_files[0])],
+                text=True,
+                stderr=subprocess.DEVNULL,
+                timeout=8,
+            ).strip()
+            if out:
+                resolved_family = out.splitlines()[0].split(",")[0].strip() or pack.family
+        except Exception:
+            pass
+
+        if resolved_family.lower() != pack.family.lower():
+            alias_conf = self.fontconfig_dir / "98-ubac-emoji-pack.conf"
+            alias_conf.parent.mkdir(parents=True, exist_ok=True)
+            alias_conf.write_text(
+                '<?xml version="1.0"?>\n<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">\n'
+                "<fontconfig>\n"
+                f"  <alias>\n    <family>{escape(pack.family)}</family>\n"
+                f"    <prefer><family>{escape(resolved_family)}</family></prefer>\n  </alias>\n"
+                "</fontconfig>\n",
+                encoding="utf-8",
+            )
+            self.refresh_font_cache(self.user_fonts_root)
+
         self.save_emoji_family(pack.family)
 
         all_fonts = self.list_installed_fonts(force_refresh=True)

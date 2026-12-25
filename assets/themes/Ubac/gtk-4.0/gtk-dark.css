@@ -9396,3 +9396,168 @@ themeswitcher checkbutton.dark {
 @define-color content_view_bg #242424;
 /* Very contrasty background for text views (@theme_text_color foreground) */
 @define-color text_view_bg #242424;
+
+/* UBAC-TAHOE-LIQUID-GLASS-BEGIN */
+:root {
+  --window-bg-color: #1f222a;
+  --window-fg-color: #edf1f8;
+  --view-bg-color: #191c23;
+  --view-fg-color: #edf1f8;
+  --headerbar-bg-color: rgba(34, 37, 45, 0.84);
+  --headerbar-fg-color: #f3f6fc;
+  --sidebar-bg-color: rgba(36, 39, 48, 0.82);
+  --sidebar-fg-color: #edf1f8;
+  --sidebar-backdrop-color: rgba(30, 33, 40, 0.82);
+  --secondary-sidebar-bg-color: #191c23;
+  --card-bg-color: rgba(42, 46, 56, 0.72);
+  --popover-bg-color: rgba(34, 37, 46, 0.92);
+  --window-radius: 18px;
+}
+
+window.csd,
+window.background.csd {
+  border-radius: var(--window-radius, 18px);
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.45),
+              0 0 0 1px rgba(255, 255, 255, 0.10),
+              inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+window.csd.maximized,
+window.csd.fullscreen,
+window.solid-csd {
+  --window-radius: 0px;
+  border-radius: 0px;
+}
+
+window.csd.tiled,
+window.csd.tiled-top,
+window.csd.tiled-bottom,
+window.csd.tiled-left,
+window.csd.tiled-right {
+  --window-radius: 16px;
+  border-radius: 16px;
+}
+
+/* Floating frosted Tahoe sidebar container inside dark windows */
+window.background.csd list.navigation-sidebar,
+window.background.csd .sidebar-pane scrolledwindow > viewport > list,
+window.background.csd overlay-split-view > widget > toolbarview,
+window.background.csd leaflet > box > scrolledwindow > viewport > list.navigation-sidebar {
+  background-image: linear-gradient(180deg, rgba(44, 48, 58, 0.84) 0%, rgba(30, 33, 41, 0.78) 100%);
+  border-radius: 14px;
+  margin: 6px 6px 8px 8px;
+  padding: 4px 0;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+
+list.navigation-sidebar > row {
+  border-radius: 10px;
+  margin: 1px 6px;
+}
+
+list.navigation-sidebar > row:selected {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.12) 100%);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 8px rgba(0, 0, 0, 0.24);
+}
+
+headerbar {
+  background-image: linear-gradient(180deg, rgba(42, 46, 56, 0.88) 0%, rgba(30, 33, 41, 0.80) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+headerbar button:not(.suggested-action):not(.destructive-action):not(.close):not(.maximize):not(.minimize),
+button.pill:not(.suggested-action):not(.destructive-action),
+.toolbar button:not(.suggested-action):not(.destructive-action) {
+  border-radius: 999px;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.07) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 6px rgba(0, 0, 0, 0.22);
+  color: #f3f6fc;
+}
+
+headerbar button:not(.suggested-action):not(.destructive-action):not(.close):not(.maximize):not(.minimize):hover,
+button.pill:not(.suggested-action):not(.destructive-action):hover {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.12) 100%);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+headerbar .linked {
+  border-radius: 999px;
+  padding: 2px;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+headerbar .linked > button {
+  border-radius: 999px;
+  border: none;
+  background-image: none;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+headerbar .linked > button:checked,
+headerbar .linked > button:hover {
+  background-color: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+button.suggested-action {
+  background-image: linear-gradient(180deg, color-mix(in srgb, #ffffff 14%, @accent_bg_color), @accent_bg_color);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 3px 12px alpha(@accent_bg_color, 0.36);
+}
+
+popover > contents {
+  border-radius: 14px;
+  background-color: rgba(34, 37, 46, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 14px 36px rgba(0, 0, 0, 0.42);
+}
+/* UBAC-TAHOE-LIQUID-GLASS-END */
+
+
+
+
+
+/* >>> UBAC-TAHOE-CORE-APPS-BEGIN */
+/* Mako File Manager (org.gnome.Nautilus.Devel) Finder-grade Split & Miller Columns */
+window.nautilus-window.csd,
+window.nautilus-window .sidebar-pane,
+window.nautilus-window splitview > .sidebar-pane {
+  border-radius: 18px;
+}
+
+window.nautilus-window .navigation-sidebar,
+window.nautilus-window columnview,
+window.nautilus-window .miller-columns {
+  background-color: rgba(28, 30, 38, 0.72);
+  border-radius: 14px;
+}
+
+window.nautilus-window .floating-bar {
+  background-color: rgba(34, 37, 46, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  padding: 4px 12px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.36);
+}
+
+/* Ghostty Terminal (com.mitchellh.ghostty) Liquid Glass Tab Bar & Window */
+window.ghostty-window.csd,
+window.ghostty-window headerbar {
+  background-color: rgba(24, 26, 34, 0.84);
+  border-radius: 18px;
+}
+
+window.ghostty-window tabbar .tab {
+  border-radius: 999px;
+  margin: 3px 2px;
+}
+/* <<< UBAC-TAHOE-CORE-APPS-END */
+
+
+

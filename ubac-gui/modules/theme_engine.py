@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 import uuid
 
 from modules.backup import BackupManager, RestorePoint
+from modules.desktop_skin import DesktopSkinManager
 from prefs import get_xdg_data_home, resolve_assets_root
 from system.dbus_theme import GnomeShellDBusClient, ShellReloadResult
 from system.dconf_backup import DconfController
@@ -120,6 +121,7 @@ class ThemeEngine:
         self._dconf = dconf_ctl
         self._dbus = dbus_client
         self._backup = backup_mgr
+        self._skin = DesktopSkinManager(gsettings_ctl)
 
     @property
     def user_themes_dir(self) -> Path:
@@ -294,6 +296,10 @@ class ThemeEngine:
             if not gtk_write.matched:
                 warnings.append(gtk_write.warning)
 
+            if theme_name == "Ubac":
+                cur_scheme = self._gs.get_string(SCHEMA_INTERFACE, "color-scheme", "prefer-dark")
+                self._skin.sync_user_gtk_config(cur_scheme)
+
             shell_res: ShellReloadResult | None = None
             if apply_shell and (info is None or info.has_shell):
                 # Failure isolation: shell theme reload issues NEVER revert GTK theme changes
@@ -404,6 +410,13 @@ class ThemeEngine:
         warnings: list[str] = []
         if not wr.matched:
             warnings.append(wr.warning)
+
+        if self._gs.get_string(SCHEMA_INTERFACE, "gtk-theme", "") == "Ubac":
+            self._skin.sync_user_gtk_config(scheme)
+            self._skin.configure_dock(
+                is_dark=(scheme == "prefer-dark"),
+                enable_blur=True,
+            )
 
         synced = False
         if pair_wallpapers and wallpaper_mgr is not None:

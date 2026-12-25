@@ -3881,9 +3881,9 @@ StBoxLayout > StWidget > #dash.dark-dash > .dash-background,
     border-color: rgba(0, 0, 0, 0.08);
 }
 
-.appfolder-dialogs-dark .edit-folder-button:focus,
-.appfolder-dialogs-dark .icon-button:focus,
-.appfolder-dialogs-dark .page-navigation-arrow:focus {
+.appfolder-dialogs-light .edit-folder-button:focus,
+.appfolder-dialogs-light .icon-button:focus,
+.appfolder-dialogs-light .page-navigation-arrow:focus {
     box-shadow: inset 0 0 0 2px rgba(28, 113, 216, 0.5) !important;
     box-shadow: inset 0 0 0 2px st-transparentize(-st-accent-color, 0.2) !important;
 }
@@ -4169,3 +4169,124 @@ StBoxLayout > StWidget > #dash.dark-dash > .dash-background,
 .bms-panel-overview-light-theme #panel:overview .panel-button.clock-display:checked {
     box-shadow: none !important;
 }
+
+/* UBAC-TAHOE-SHELL-BEGIN */
+/* UBAC TAHOE LIQUID GLASS BLUR TUNING */
+.light-dash .dash-background,
+.light-dash.dash-background,
+#dash.light-dash > .dash-background.light-dash,
+#dash.light-dash .dash-background,
+.light-dash .multimonitor-dock .dash-background,
+.multimonitor-dock.light-dash .dash-background {
+    background: rgba(255, 255, 255, 0.20) !important;
+    background-color: rgba(255, 255, 255, 0.20) !important;
+    border: 1px solid rgba(255, 255, 255, 0.56) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 10px 30px rgba(0, 0, 0, 0.14) !important;
+    border-radius: 22px !important;
+}
+
+.light-dash .dash-separator,
+#dash.light-dash .dash-separator,
+.multimonitor-dock.light-dash .dash-separator {
+    background-color: rgba(15, 23, 42, 0.20) !important;
+}
+
+.light-dash .app-grid-running-dot,
+.light-dash .app-well-app-running-dot,
+.light-dash .running-dot,
+#dash.light-dash .app-grid-running-dot,
+#dash.light-dash .app-well-app-running-dot,
+#dash.light-dash .running-dot {
+    background-color: rgba(18, 22, 32, 0.84) !important;
+}
+
+.dark-dash .dash-background,
+.dark-dash.dash-background,
+#dash.dark-dash > .dash-background.dark-dash,
+#dash.dark-dash .dash-background,
+.dark-dash .multimonitor-dock .dash-background,
+.multimonitor-dock.dark-dash .dash-background {
+    background: rgba(22, 24, 32, 0.40) !important;
+    background-color: rgba(22, 24, 32, 0.40) !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 12px 32px rgba(0, 0, 0, 0.38) !important;
+    border-radius: 22px !important;
+}
+
+.dark-dash .dash-separator,
+#dash.dark-dash .dash-separator,
+.multimonitor-dock.dark-dash .dash-separator {
+    background-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+/* App Folder Light & Dark Blur + Text Color Clarity */
+.app-folder-dialog.appfolder-dialogs-light {
+    color: rgba(15, 20, 30, 0.94) !important;
+    background-color: rgba(255, 255, 255, 0.34) !important;
+    border: 1px solid rgba(255, 255, 255, 0.64) !important;
+    border-radius: 28px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 18px 48px rgba(0, 0, 0, 0.16) !important;
+}
+
+.app-folder-dialog.appfolder-dialogs-dark {
+    color: rgba(255, 255, 255, 0.94) !important;
+    background-color: rgba(26, 28, 36, 0.42) !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    border-radius: 28px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 20px 52px rgba(0, 0, 0, 0.42) !important;
+}
+
+/* Light/Dark Popup & Quick Settings Frosted Control Pills */
+.bms-popup-background-light .popup-menu-content,
+.bms-popup-background-light .quick-settings,
+.bms-popup-background-light .quick-toggle-menu,
+.bms-popup-background-light .message,
+.bms-popup-surface-light .popup-menu-content,
+.bms-popup-surface-light .quick-settings {
+    background: rgba(255, 255, 255, 0.34) !important;
+    border: 1px solid rgba(255, 255, 255, 0.60) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 16px 40px rgba(0, 0, 0, 0.14) !important;
+    color: rgba(15, 20, 30, 0.92) !important;
+}
+
+.bms-popup-background-light .quick-toggle,
+.bms-popup-background-light .quick-toggle-has-menu .quick-toggle-menu-button,
+.bms-popup-background-light .icon-button,
+.bms-popup-background-light .button {
+    background-color: rgba(255, 255, 255, 0.46) !important;
+    border: 1px solid rgba(255, 255, 255, 0.64) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2px 6px rgba(15, 23, 42, 0.06) !important;
+    color: rgba(15, 20, 30, 0.92) !important;
+}
+
+.bms-popup-background-light .quick-toggle:hover,
+.bms-popup-background-light .icon-button:hover,
+.bms-popup-background-light .button:hover {
+    background-color: rgba(255, 255, 255, 0.68) !important;
+}
+
+.bms-popup-background-dark .popup-menu-content,
+.bms-popup-background-dark .quick-settings,
+.bms-popup-background-dark .quick-toggle-menu,
+.bms-popup-background-dark .message,
+.bms-popup-surface-dark .popup-menu-content,
+.bms-popup-surface-dark .quick-settings {
+    background: rgba(26, 28, 36, 0.44) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 18px 44px rgba(0, 0, 0, 0.42) !important;
+    color: rgba(248, 250, 255, 0.94) !important;
+}
+
+.bms-popup-background-dark .quick-toggle,
+.bms-popup-background-dark .quick-toggle-has-menu .quick-toggle-menu-button,
+.bms-popup-background-dark .icon-button,
+.bms-popup-background-dark .button {
+    background-color: rgba(255, 255, 255, 0.11) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+}
+/* UBAC-TAHOE-SHELL-END */
+
+
+
+

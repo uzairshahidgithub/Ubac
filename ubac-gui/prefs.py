@@ -168,6 +168,9 @@ class UbacPreferences:
     use_single_wallpaper_both_modes: bool = True
     watch_external_changes: bool = False
     active_profile_hint: str = "balanced"
+    icon_api_enabled: bool = False
+    icon_api_mode: str = "custom"
+    icon_api_key: str = ""
 
     @property
     def effective_retention_limit(self) -> int:

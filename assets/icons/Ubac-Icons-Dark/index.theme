@@ -237,7 +237,7 @@ Type=Fixed
 [places/scalable]
 Size=64
 Context=Places
-MinSize=32
+MinSize=16
 MaxSize=512
 Type=Scalable
 
@@ -601,7 +601,9 @@ Type=Fixed
 [apps/256]
 Size=256
 Context=Applications
-Type=Fixed
+Type=Scalable
+MinSize=16
+MaxSize=512
 
 [apps/512]
 Size=512

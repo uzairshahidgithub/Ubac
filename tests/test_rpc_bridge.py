@@ -100,7 +100,7 @@ def test_rpc_http_endpoint_and_path_traversal_blocked(isolated_bridge) -> None:
 
     # Appearance, extensions, performance, backups, and about endpoints return valid payloads
     assert bridge.dispatch("appearance.getState")["suiteStatus"]["items"]
-    assert len(bridge.dispatch("extensions.list")["extensions"]) == 12
+    assert len(bridge.dispatch("extensions.list")["extensions"]) == 10
     assert len(bridge.dispatch("performance.getState")["profiles"]) == 3
     assert "points" in bridge.dispatch("backups.list")
 

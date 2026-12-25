@@ -36,7 +36,7 @@ sudo apt update
 sudo apt install -y \
   build-essential debhelper dh-python dpkg-dev imagemagick \
   python3-all python3-gi python3-pil python3-numpy python3-fonttools \
-  gir1.2-gtk-4.0 gir1.2-adw-1 gsettings-desktop-schemas dconf-cli \
+  gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-gtop-2.0 gsettings-desktop-schemas dconf-cli \
   libglib2.0-bin pkexec zstd fontconfig
 ```
 
@@ -72,4 +72,5 @@ The compiled package is written to `../ubac_1.0.0_all.deb` (and you can move or 
 * **Blank window in headless Xvfb**: Run `GSK_RENDERER=cairo ubac`. Ubac enables this automatically when `DISPLAY` starts with `:99` or when `UBAC_HEADLESS=1` is set.
 * **Shell top bar or dock changes do not appear right away**: Wayland loads freshly installed GNOME Shell extensions after signing out and signing back in.
 * **Tray icon missing in top bar**: Make sure `gnome-shell-extension-appindicator` (Ubuntu AppIndicators) is enabled in **Desktop Features** or Ubuntu Extensions.
+* **Privileged Actions**: Installing system fonts, replacing system apps (Mako, Ghostty, Beaver Notes), or removing Ubac system files prompts once using the native Ubuntu PolicyKit password window.
 * **Need help?**: Visit [github.com/uzairshahidgithub](https://github.com/uzairshahidgithub), open an issue in [Ubac](https://github.com/uzairshahidgithub/Ubac/issues), or email **iuztech@proton.me**.

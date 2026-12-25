@@ -31,80 +31,80 @@ class UbacExtensionSpec:
 
 UBAC_REQUIRED_EXTENSIONS: tuple[UbacExtensionSpec, ...] = (
     UbacExtensionSpec(
-        uuid="user-theme@gnome-shell-extensions.gcampax.github.com",
-        display_name="User Themes",
-        role="Loads the shell theme for the top bar and quick settings.",
-        schema_candidates=("org.gnome.shell.extensions.user-theme",),
+        uuid="macos-control-center@keyunge.dev",
+        display_name="macOS Control Center",
+        role="Liquid Glass Control Center, Notification Center, and compact top bar.",
+        schema_candidates=(
+            "org.gnome.shell.extensions.macos-control-center",
+            "org.gnome.shell.extensions.macos-control-center.glass",
+        ),
     ),
     UbacExtensionSpec(
-        uuid="ubuntu-dock@ubuntu.com",
-        display_name="Ubuntu Dock",
-        role="Bottom dock with centered app icons and running indicators.",
-        schema_candidates=("org.gnome.shell.extensions.dash-to-dock",),
+        uuid="dock@niro.local",
+        display_name="Niro Dock",
+        role="Floating macOS dock with magnification, genie minimize, and Stacks.",
+        schema_candidates=("org.gnome.shell.extensions.dock",),
+    ),
+    UbacExtensionSpec(
+        uuid="kiwi@kemma",
+        display_name="Kiwi (is not Apple)",
+        role="Window title in top bar, notification tweaks, and macOS polish.",
+        schema_candidates=("org.gnome.shell.extensions.kiwi",),
+    ),
+    UbacExtensionSpec(
+        uuid="clipboard-indicator@tudmotu.com",
+        display_name="Clipboard Indicator",
+        role="Menu bar clipboard history with pinning and sensitive app exclusion.",
+        schema_candidates=("org.gnome.shell.extensions.clipboard-indicator",),
+    ),
+    UbacExtensionSpec(
+        uuid="system-monitor@gnome-shell-extensions.gcampax.github.com",
+        display_name="System Monitor",
+        role="Official GNOME CPU, memory, swap, and network usage in the top bar.",
+        schema_candidates=("org.gnome.shell.extensions.system-monitor",),
+    ),
+    UbacExtensionSpec(
+        uuid="snaptile@muse83",
+        display_name="SnapTile",
+        role="Rectangle-style edge snapping and remembered window positions.",
+        schema_candidates=("org.gnome.shell.extensions.snaptile",),
+    ),
+    UbacExtensionSpec(
+        uuid="user-theme@gnome-shell-extensions.gcampax.github.com",
+        display_name="User Themes",
+        role="Loads the Ubac shell theme for the top bar and system menus.",
+        schema_candidates=("org.gnome.shell.extensions.user-theme",),
     ),
     UbacExtensionSpec(
         uuid="blur-my-shell@aunetx",
         display_name="Blur my Shell",
-        role="Soft blur behind the top bar, dock, and overview.",
+        role="Frosted Liquid Glass blur behind panel, Control Center, folders, and Dock.",
         schema_candidates=("org.gnome.shell.extensions.blur-my-shell",),
-    ),
-    UbacExtensionSpec(
-        uuid="global-menu@unmade.space",
-        display_name="Global Menu",
-        role="Places application menus in the top bar.",
-        schema_candidates=("org.gnome.shell.extensions.global-menu",),
-    ),
-    UbacExtensionSpec(
-        uuid="kiwimenu@kemma",
-        display_name="Kiwi Menu",
-        role="Top-left system menu.",
-        schema_candidates=("org.gnome.shell.extensions.kiwimenu",),
-    ),
-    UbacExtensionSpec(
-        uuid="just-perfection-desktop@just-perfection",
-        display_name="Just Perfection",
-        role="Top bar layout, clock alignment, and panel spacing.",
-        schema_candidates=("org.gnome.shell.extensions.just-perfection",),
-    ),
-    UbacExtensionSpec(
-        uuid="ripple@nick-redwill",
-        display_name="Ripple",
-        role="Transitions for popups, wallpapers, and unlock.",
-        schema_candidates=(
-            "org.gnome.shell.extensions.ripple",
-            "org.gnome.shell.extensions.ripple-effects",
-        ),
-    ),
-    UbacExtensionSpec(
-        uuid="grid-desktop@pelach.github.com",
-        display_name="Grid Desktop",
-        role="Desktop icon layout and widgets.",
-        schema_candidates=("org.gnome.shell.extensions.grid-desktop",),
-    ),
-    UbacExtensionSpec(
-        uuid="notification-banner-re-reloaded@chrhuang",
-        display_name="Notification Banner",
-        role="Top-right notification banner placement.",
-        schema_candidates=("org.gnome.shell.extensions.notification-banner-re-reloaded",),
     ),
     UbacExtensionSpec(
         uuid="ubuntu-appindicators@ubuntu.com",
         display_name="AppIndicators",
-        role="Menu bar tray icons.",
+        role="Menu bar status and tray icons.",
         schema_candidates=("org.gnome.shell.extensions.appindicator",),
-    ),
-    UbacExtensionSpec(
-        uuid="gnome-clipboard@b00f.github.io",
-        display_name="Gnome Clipboard",
-        role="Searchable clipboard history with pinned items.",
-        schema_candidates=("org.gnome.shell.extensions.gnome-clipboard",),
     ),
     UbacExtensionSpec(
         uuid="emoji-copy@felipeftn",
         display_name="Emoji Copy",
-        role="Menu bar and shortcut emoji picker.",
+        role="Menu bar and shortcut emoji selector.",
         schema_candidates=("org.gnome.shell.extensions.emoji-copy",),
     ),
+)
+
+UBAC_OBSOLETE_EXTENSIONS: tuple[str, ...] = (
+    "ubuntu-dock@ubuntu.com",
+    "gnome-clipboard@b00f.github.io",
+    "notification-banner-re-reloaded@chrhuang",
+    "grid-desktop@pelach.github.com",
+    "just-perfection-desktop@just-perfection",
+    "global-menu@unmade.space",
+    "ripple@nick-redwill",
+    "kiwimenu@kemma",
+    "tiling-assistant@ubuntu.com",
 )
 
 UBAC_EXTENSION_BY_UUID: dict[str, UbacExtensionSpec] = {
@@ -277,11 +277,6 @@ class ExtensionsManager:
 
             schema_id = self._resolve_schema_id(spec, ext_dir)
             keys = self._read_schema_keys(schema_id) if (include_schema_keys and schema_id) else []
-            ripple_effects = (
-                self._discover_ripple_effects(ext_dir)
-                if spec.uuid == "ripple@nick-redwill"
-                else []
-            )
             states.append(
                 UbacExtensionState(
                     spec=spec,
@@ -291,7 +286,7 @@ class ExtensionsManager:
                     install_dir=ext_dir,
                     schema_id=schema_id,
                     keys=keys,
-                    available_ripple_effects=ripple_effects,
+                    available_ripple_effects=[],
                 )
             )
         return states
@@ -344,9 +339,21 @@ class ExtensionsManager:
             return True, f"Installed '{UBAC_EXTENSION_BY_UUID[uuid].display_name}'."
         return False, f"Extension '{uuid}' is not bundled and remote install failed ({msg})."
 
+    def cleanup_replaced_extensions(self) -> int:
+        """Disable and remove superseded extensions so recommended picks never conflict."""
+        cleaned = 0
+        for old_uuid in UBAC_OBSOLETE_EXTENSIONS:
+            self._dbus.disable_extension(old_uuid, self._gs)
+            user_old = self.user_extensions_dir / old_uuid
+            if user_old.exists():
+                shutil.rmtree(user_old, ignore_errors=True)
+                cleaned += 1
+        return cleaned
+
     def install_missing_ubac_extensions(self) -> tuple[int, list[str]]:
         installed_count = 0
         messages: list[str] = []
+        self.cleanup_replaced_extensions()
         for st in self.list_ubac_extensions(include_schema_keys=False):
             if not st.installed:
                 ok, msg = self.install_extension(st.spec.uuid, enable_after=True)

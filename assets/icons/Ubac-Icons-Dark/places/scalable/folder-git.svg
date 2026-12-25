@@ -1,1 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64" viewBox="0 0 64 64"><defs><linearGradient id="linearGradient946" x1="445.28" x2="445.28" y1="181.8" y2="200.07" gradientTransform="matrix(1.4724 0 0 1.4432 -625.58 -239.75)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient><style id="current-color-scheme" type="text/css">.ColorScheme-Highlight{color:#60c0f0}</style></defs><image xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADsAAAAKCAYAAAAKAya7AAAACXBIWXMAAA7DAAAOwwHHb6hkAAAA GXRFWHRTb2Z0d2FyZQB3d3cuaW5rc2NhcGUub3Jnm+48GgAAAMFJREFUSInVltEOwyAIRaH1/794 rXvBhF2vDhb6MBIC1gY4gVpV6kQLY6H0iiCRAvEdTfrRPAjUkz5bh4pQZzMq4GMOlm8H0sGPKsai yX3hh9MT1kN3wLs8TFZdYjA30QvWCC9tATrgmvnN1INHIKOgK2D/jAEPwJfpZVbN/4hxJAr5e4mO MRtllbnDQizLw4R9u6yrt8yjjCNMx/ipA4rZVb5vkAhbdkAxif56dnu/dhb9zN4k1ReBJy4WJRcK EZE37lJlFEBdtGUAAAAASUVORK5CYII=" width="59" height="10" x="2.5" y="49.215" image-rendering="optimizeQuality" opacity=".5" preserveAspectRatio="none"/><path fill="currentColor" d="M8.35 8.996h10.186c2.835 0 2.96.11 5.829 2.381 2.634 1.988 3.583 1.625 7.045 1.625h24.236A4.33 4.33 0 0 1 60 17.352v26.294A4.347 4.347 0 0 1 55.646 48H8.351a4.347 4.347 0 0 1-4.35-4.354V13.35a4.347 4.347 0 0 1 4.35-4.354z" class="ColorScheme-Highlight"/><path d="M8.35 8.996h10.186c2.835 0 2.96.11 5.829 2.381 2.634 1.988 3.583 1.625 7.045 1.625h24.236A4.33 4.33 0 0 1 60 17.352v26.294A4.347 4.347 0 0 1 55.646 48H8.35A4.347 4.347 0 0 1 4 43.646V13.35a4.347 4.347 0 0 1 4.35-4.354z" opacity=".2"/><rect width="56" height="38" x="4" y="17.001" fill="currentColor" class="ColorScheme-Highlight" rx="4.354" ry="4.267"/><path fill="#fff" d="M8.353 17.001c-2.412 0-4.354 1.901-4.354 4.263v1.002c0-2.362 1.942-4.267 4.354-4.267h47.294c2.411 0 4.354 1.905 4.354 4.267v-1.002c0-2.362-1.943-4.263-4.354-4.263z" opacity=".08"/><path d="M3.999 49.737v.998c0 2.366 1.942 4.267 4.354 4.267h47.294c2.411 0 4.354-1.901 4.354-4.267v-.998C60 52.099 58.058 54 55.647 54H8.353a4.3 4.3 0 0 1-4.354-4.263" opacity=".15"/><path d="M8.353 16c-2.412 0-4.354 1.905-4.354 4.267v.998c0-2.362 1.942-4.263 4.354-4.263h47.294c2.411 0 4.354 1.9 4.354 4.263v-.998C60 17.905 58.058 16 55.647 16z" opacity=".05"/><rect width="56" height="38" x="4" y="17" fill="url(#linearGradient946)" opacity=".2" rx="4.354" ry="4.267"/><path d="M26 26a2 2 0 0 0-2 2 2 2 0 0 0 1 1.7v14.5a2 2 0 0 0-1 1.8 2 2 0 0 0 2 2 2 2 0 0 0 2-2 2 2 0 0 0-1-1.7V29.73A2 2 0 0 0 28 28a2 2 0 0 0-2-2m2 2 3 2.1V29h4a2 2 0 0 1 2 2v13.27A2 2 0 0 0 36 46a2 2 0 0 0 2 2 2 2 0 0 0 2-2 2 2 0 0 0-1-1.7V30c0-1.7-1.4-2.967-3-3h-5v-1zm-2-1a1 1 0 0 1 1 1 1 1 0 0 1-1 1 1 1 0 0 1-1-1 1 1 0 0 1 1-1m0 18a1 1 0 0 1 1 1 1 1 0 0 1-1 1 1 1 0 0 1-1-1 1 1 0 0 1 1-1m12 0a1 1 0 0 1 1 1 1 1 0 0 1-1 1 1 1 0 0 1-1-1 1 1 0 0 1 1-1" opacity=".15"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="tabG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4ea7f4"/>
+      <stop offset="100%" stop-color="#2b7fd4"/>
+    </linearGradient>
+    <linearGradient id="bodyG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#72cafc"/>
+      <stop offset="48%" stop-color="#48a4f2"/>
+      <stop offset="100%" stop-color="#2e84dc"/>
+    </linearGradient>
+    <linearGradient id="glassShine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>
+      <stop offset="32%" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.0"/>
+    </linearGradient>
+    <filter id="drop" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#072142" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <g filter="url(#drop)">
+    <path d="M56 106c0-19.9 16.1-36 36-36h96c16 0 30.8 7.8 40 20.6l14 19.4h178c19.9 0 36 16.1 36 36v232c0 22.1-17.9 40-40 40H96c-22.1 0-40-17.9-40-40V106z" fill="url(#tabG)"/>
+    <rect x="64" y="122" width="384" height="36" rx="16" fill="#d8f0ff" fill-opacity="0.45"/>
+    <path d="M48 148c0-19.9 16.1-36 36-36h344c19.9 0 36 16.1 36 36v190c0 24.3-19.7 44-44 44H92c-24.3 0-44-19.7-44-44V148z" fill="url(#bodyG)"/>
+    <path d="M48 148c0-19.9 16.1-36 36-36h344c19.9 0 36 16.1 36 36v190c0 24.3-19.7 44-44 44H92c-24.3 0-44-19.7-44-44V148z" fill="url(#glassShine)"/>
+    <path d="M84 113h344c19.2 0 35 15.8 35 35" fill="none" stroke="rgba(255,255,255,0.62)" stroke-width="2.5"/>
+    <g fill="rgba(18,74,142,0.52)"><path d="M236 254l-28 28 28 28c3.1 3.1 3.1 8.2 0 11.3s-8.2 3.1-11.3 0l-33.7-33.7c-3.1-3.1-3.1-8.2 0-11.3l33.7-33.7c3.1-3.1 8.2-3.1 11.3 0 3.1 3.1 3.1 8.2 0 11.4zm40 0c-3.1 3.1-3.1 8.2 0 11.3l28 28-28 28c-3.1 3.1-3.1 8.2 0 11.3 3.1 3.1 8.2 3.1 11.3 0l33.7-33.7c3.1-3.1 3.1-8.2 0-11.3l-33.7-33.7c-3.1-3.1-8.2-3.1-11.3 0z"/></g>
+  </g>
+</svg>

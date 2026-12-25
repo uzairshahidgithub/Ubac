@@ -1,0 +1,319 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.dock"
+          path="/org/gnome/shell/extensions/dock/">
+    <key name="dock-style" type="i">
+      <default>0</default>
+      <range min="0" max="1"/>
+      <summary>Dock style</summary>
+      <description>The look of the dock: like macOS, floating and magnifying, or like Windows 11, small icons in the middle of the bottom edge with no bar behind them. The Windows 11 style caps icons at 24 pixels and does not magnify (0=macOS, 1=Windows 11)</description>
+    </key>
+    <key name="icon-size" type="i">
+      <default>40</default>
+      <range min="16" max="128"/>
+      <summary>Icon size</summary>
+      <description>Size of dock icons in pixels (16-128)</description>
+    </key>
+    <key name="auto-hide" type="b">
+      <default>true</default>
+      <summary>Auto-hide</summary>
+      <description>Whether to auto-hide the dock when the pointer moves away. Off, the dock keeps its edge of the screen: maximized and tiled windows stop short of it.</description>
+    </key>
+    <key name="hide-when-maximized" type="b">
+      <default>true</default>
+      <summary>Hide under maximized and full-screen windows</summary>
+      <description>The dock stays up on the desktop and over small windows, and slides away while a maximized or full-screen window covers it; the screen edge brings it back. With Auto-hide on it hides whenever the pointer leaves; off, maximized windows stop short of the dock, so only a full-screen one covers it.</description>
+    </key>
+    <key name="minimized-in-dock" type="b">
+      <default>true</default>
+      <summary>Minimized windows at the end of the dock</summary>
+      <description>A minimized window of a pinned app goes to a thumbnail at the dock's right end, after a separator, as on macOS; a click brings it back. An app that is not pinned shows the overview (a window's thumbnail) as its icon while all its windows are minimized. Off, minimized windows go into their app's icon as GNOME has it.</description>
+    </key>
+    <key name="hide-system-dock" type="b">
+      <default>true</default>
+      <summary>Turn off the system's own dock</summary>
+      <description>While this dock is on, the docks the system brings (Ubuntu Dock, Dash to Dock) are turned off, and turned on again when this one is. GNOME's own dash in the Overview is always hidden.</description>
+    </key>
+    <key name="disabled-system-docks" type="as">
+      <default>[]</default>
+      <summary>Internal: system docks turned off by this dock</summary>
+      <description>The extensions to turn on again once this dock is off. Not a setting.</description>
+    </key>
+    <key name="fullscreen-reveal" type="b">
+      <default>true</default>
+      <summary>Hide over full-screen apps, show at the edge</summary>
+      <description>Over a full-screen app (a video, a game) the dock stays away, and the screen edge it sits on brings it back while the pointer is there. Off, it stays away until the app leaves.</description>
+    </key>
+    <key name="magnification-enabled" type="b">
+      <default>true</default>
+      <summary>Enable magnification</summary>
+      <description>Whether icons grow when the pointer hovers near the dock</description>
+    </key>
+    <key name="magnification-scale" type="d">
+      <default>1.4</default>
+      <summary>Magnification max scale</summary>
+      <description>Maximum scale applied to the icon directly under the cursor (1.0 = no magnification)</description>
+    </key>
+    <key name="magnification-falloff" type="i">
+      <default>100</default>
+      <summary>Magnification falloff distance</summary>
+      <description>How far (in pixels) the magnification wave reaches from the cursor</description>
+    </key>
+    <key name="running-indicators" type="b">
+      <default>true</default>
+      <summary>Show running indicators</summary>
+      <description>Show a small dot under icons of running apps</description>
+    </key>
+    <key name="running-indicator-style" type="i">
+      <default>0</default>
+      <summary>Running indicator style</summary>
+      <description>0 = a dot, two for several windows (macOS style), 1 = horizontal bar. The app in use has a pill in the accent colour.</description>
+    </key>
+    <key name="bounce-on-launch" type="b">
+      <default>true</default>
+      <summary>Bounce on launch</summary>
+      <description>Play a bounce animation on the dock icon when a new app is launched</description>
+    </key>
+    <key name="animation-duration" type="i">
+      <default>200</default>
+      <range min="0" max="1000"/>
+      <summary>Animation duration</summary>
+      <description>Duration of the show/hide animation in milliseconds (0 = instant, max 1000)</description>
+    </key>
+    <key name="magnification-framerate" type="i">
+      <default>60</default>
+      <range min="15" max="144"/>
+      <summary>Deprecated: magnification framerate</summary>
+      <description>No longer used: the animation follows the compositor's frame clock</description>
+    </key>
+    <key name="icon-spacing" type="i">
+      <default>0</default>
+      <range min="0" max="24"/>
+      <summary>Space between icons</summary>
+      <description>Room between two icons on top of the 8 pixels they always have (0-24)</description>
+    </key>
+    <key name="dock-padding" type="i">
+      <default>8</default>
+      <range min="2" max="40"/>
+      <summary>Dock padding</summary>
+      <description>The room between the dock's edge and its icons, in pixels (2-40)</description>
+    </key>
+    <key name="icon-theme" type="s">
+      <default>''</default>
+      <summary>Icon theme</summary>
+      <description>The icon theme the dock's icons come from. Empty: the desktop's own theme. Any theme installed on the computer.</description>
+    </key>
+    <key name="icon-style" type="s">
+      <choices>
+        <choice value="plain"/>
+        <choice value="rounded"/>
+        <choice value="circle"/>
+        <choice value="glass"/>
+      </choices>
+      <default>'plain'</default>
+      <summary>Icon shape</summary>
+      <description>A tile behind each icon: none, a rounded square, a circle or a glass tile</description>
+    </key>
+    <key name="icon-color" type="s">
+      <choices>
+        <choice value="original"/>
+        <choice value="muted"/>
+        <choice value="monochrome"/>
+      </choices>
+      <default>'original'</default>
+      <summary>Icon colours</summary>
+      <description>The icons' own colours, half faded, or in grey</description>
+    </key>
+    <key name="app-button-icon" type="s">
+      <choices>
+        <choice value="grid"/>
+        <choice value="list"/>
+        <choice value="search"/>
+        <choice value="menu"/>
+        <choice value="star"/>
+        <choice value="home"/>
+      </choices>
+      <default>'grid'</default>
+      <summary>Applications button icon</summary>
+      <description>The picture on the button that opens all applications</description>
+    </key>
+    <key name="icon-quality" type="i">
+      <default>2</default>
+      <summary>Icon quality multiplier</summary>
+      <description>Render icons at a minimum of N times native resolution; HiDPI and magnification may increase it automatically (1, 2, or 4)</description>
+    </key>
+    <key name="show-threshold" type="i">
+      <default>25</default>
+      <summary>Show threshold</summary>
+      <description>Distance in pixels from screen edge to trigger dock show</description>
+    </key>
+    <key name="dock-opacity" type="i">
+      <default>60</default>
+      <summary>Dock opacity</summary>
+      <description>Dock background opacity percentage (0-100)</description>
+    </key>
+    <key name="dock-background-color" type="s">
+      <default>'#1e1e1e'</default>
+      <summary>Dock background color</summary>
+      <description>Hex color for dock background (e.g. #1e1e1e)</description>
+    </key>
+    <key name="dock-border-radius" type="i">
+      <default>20</default>
+      <summary>Dock border radius</summary>
+      <description>Corner radius of the dock in pixels</description>
+    </key>
+    <key name="dock-blur-enabled" type="b">
+      <default>true</default>
+      <summary>Enable dock blur</summary>
+      <description>Apply blur effect behind the dock for a frosted glass look. Drawn by Niro's Blur extension, which has to be on.</description>
+    </key>
+    <key name="dock-position" type="i">
+      <default>0</default>
+      <summary>Dock position</summary>
+      <description>Position of the dock on screen (0=bottom, 1=left, 2=right, 3=top)</description>
+    </key>
+    <key name="enable-keyboard-nav" type="b">
+      <default>false</default>
+      <summary>Enable keyboard navigation</summary>
+      <description>Allow keyboard shortcuts to control the dock</description>
+    </key>
+    <key name="toggle-dock" type="as">
+      <default>['&lt;Super&gt;d']</default>
+      <summary>Toggle dock visibility</summary>
+      <description>Keyboard shortcut to toggle dock visibility</description>
+    </key>
+    <key name="focus-app-1" type="as">
+      <default>['&lt;Super&gt;1']</default>
+      <summary>Focus app 1</summary>
+      <description>Keyboard shortcut to focus the first app in the dock</description>
+    </key>
+    <key name="focus-app-2" type="as">
+      <default>['&lt;Super&gt;2']</default>
+      <summary>Focus app 2</summary>
+      <description>Keyboard shortcut to focus the second app in the dock</description>
+    </key>
+    <key name="focus-app-3" type="as">
+      <default>['&lt;Super&gt;3']</default>
+      <summary>Focus app 3</summary>
+      <description>Keyboard shortcut to focus the third app in the dock</description>
+    </key>
+    <key name="focus-app-4" type="as">
+      <default>['&lt;Super&gt;4']</default>
+      <summary>Focus app 4</summary>
+      <description>Keyboard shortcut to focus the fourth app in the dock</description>
+    </key>
+    <key name="focus-app-5" type="as">
+      <default>['&lt;Super&gt;5']</default>
+      <summary>Focus app 5</summary>
+      <description>Keyboard shortcut to focus the fifth app in the dock</description>
+    </key>
+    <key name="focus-app-6" type="as">
+      <default>['&lt;Super&gt;6']</default>
+      <summary>Focus app 6</summary>
+      <description>Keyboard shortcut to focus the sixth app in the dock</description>
+    </key>
+    <key name="focus-app-7" type="as">
+      <default>['&lt;Super&gt;7']</default>
+      <summary>Focus app 7</summary>
+      <description>Keyboard shortcut to focus the seventh app in the dock</description>
+    </key>
+    <key name="focus-app-8" type="as">
+      <default>['&lt;Super&gt;8']</default>
+      <summary>Focus app 8</summary>
+      <description>Keyboard shortcut to focus the eighth app in the dock</description>
+    </key>
+    <key name="focus-app-9" type="as">
+      <default>['&lt;Super&gt;9']</default>
+      <summary>Focus app 9</summary>
+      <description>Keyboard shortcut to focus the ninth app in the dock</description>
+    </key>
+    <key name="focus-app-10" type="as">
+      <default>['&lt;Super&gt;0']</default>
+      <summary>Focus app 10</summary>
+      <description>Keyboard shortcut to focus the tenth app in the dock</description>
+    </key>
+    <key name="stack-downloads" type="b">
+      <default>true</default>
+      <summary>Downloads stack</summary>
+      <description>A Downloads folder at the dock's end: a click lists its newest files</description>
+    </key>
+    <key name="stack-files" type="i">
+      <range min="5" max="30"/>
+      <default>12</default>
+      <summary>Files listed in a stack</summary>
+      <description>How many of the newest files a stack lists (5 to 30)</description>
+    </key>
+    <key name="download-active-seconds" type="i">
+      <range min="10" max="600"/>
+      <default>90</default>
+      <summary>Download still going after (seconds)</summary>
+      <description>The bar under Downloads shows while a partly downloaded file changed this recently (10 to 600 seconds). A download left behind stops counting after it.</description>
+    </key>
+    <key name="stack-trash" type="b">
+      <default>false</default>
+      <summary>Trash stack</summary>
+      <description>The Trash at the dock's end: a click lists what is in it, with a way to empty it</description>
+    </key>
+    <key name="stack-custom" type="s">
+      <default>''</default>
+      <summary>Folder stack</summary>
+      <description>A folder of your choice (its full path, such as /home/you/Projects) as a stack at the dock's end. Empty means none.</description>
+    </key>
+    <key name="stack-documents" type="b">
+      <default>false</default>
+      <summary>Documents stack</summary>
+      <description>A Documents folder at the dock's end: a click lists its newest files</description>
+    </key>
+    <key name="show-applications-button" type="b">
+      <default>true</default>
+      <summary>Show applications button</summary>
+      <description>Show a button to access all installed applications</description>
+    </key>
+    <key name="show-applications-button-position" type="i">
+      <default>0</default>
+      <range min="0" max="1"/>
+      <summary>Applications button position</summary>
+      <description>Position of the applications button (0=start, 1=end)</description>
+    </key>
+    <key name="custom-css" type="s">
+      <default>''</default>
+      <summary>Custom dock CSS</summary>
+      <description>Custom CSS stylesheet applied to the dock</description>
+    </key>
+    <key name="window-previews" type="b">
+      <default>true</default>
+      <summary>Window previews</summary>
+      <description>Show live thumbnail previews of app windows on hover</description>
+    </key>
+    <key name="preview-scale" type="i">
+      <default>200</default>
+      <summary>Preview thumbnail width</summary>
+      <description>Width of each preview thumbnail in pixels (100-400)</description>
+    </key>
+    <key name="show-running-apps" type="b">
+      <default>true</default>
+      <summary>Show running applications</summary>
+      <description>Show non-favorite running applications in the dock</description>
+    </key>
+    <key name="dock-workspace-mode" type="i">
+      <default>0</default>
+      <summary>Dock workspace mode</summary>
+      <description>Which workspaces show running apps (0=all, 1=current only)</description>
+    </key>
+    <key name="media-controls" type="b">
+      <default>false</default>
+      <summary>Enable media controls</summary>
+      <description>Show play/pause controls in the dock context menu when media is playing</description>
+    </key>
+    <key name="media-indicator" type="b">
+      <default>true</default>
+      <summary>Media indicator</summary>
+      <description>Show a music note indicator on the icon of the currently playing media app</description>
+    </key>
+    <key name="drag-reorder" type="b">
+      <default>true</default>
+      <summary>Drag to reorder</summary>
+      <description>Allow dragging pinned icons to reorder them</description>
+    </key>
+  </schema>
+</schemalist>

@@ -13,6 +13,7 @@ from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
 from controller import UbacController, WizardSelection  # noqa: E402
 from errors import UbacError  # noqa: E402
+from system.privileged import apply_system_setup_async, needs_root_system_setup  # noqa: E402
 from system.session_ctl import request_session_logout  # noqa: E402
 from system.sysinfo import probe_system  # noqa: E402
 from widgets.shape_blur import ShapeBlurLogoWidget  # noqa: E402
@@ -437,13 +438,24 @@ class UbacWizardWindow(Adw.Window):
         self._stack.set_visible_child_name("get_started")
 
     def _trigger_first_apply_logout(self) -> bool:
-        if self._on_first_apply_logout is not None:
-            self._on_first_apply_logout(self._show_get_started)
-        else:
-            request_session_logout(
-                delay_ms=0,
-                on_not_triggered=lambda _reason: self._show_get_started(),
+        def _finish_logout_flow() -> None:
+            if self._on_first_apply_logout is not None:
+                self._on_first_apply_logout(self._show_get_started)
+            else:
+                request_session_logout(
+                    delay_ms=0,
+                    on_not_triggered=lambda _reason: self._show_get_started(),
+                )
+
+        if self._on_first_apply_logout is None and needs_root_system_setup():
+            self._set_status("Requesting administrator permission...", 0.96)
+            apply_system_setup_async(
+                lambda _ok, _msg: _finish_logout_flow(),
+                install_apps=not self._ctl.apps.get_summary().all_installed,
             )
+            return GLib.SOURCE_REMOVE
+
+        _finish_logout_flow()
         return GLib.SOURCE_REMOVE
 
     def _handle_get_started_done(self) -> None:

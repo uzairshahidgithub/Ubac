@@ -8,11 +8,20 @@ from dataclasses import dataclass, field
 import os
 from pathlib import Path
 import shutil
+import threading
+from typing import Callable
 import uuid
 
 from errors import InvalidIconThemeError
 from modules.backup import BackupManager, RestorePoint
-from prefs import get_xdg_data_home, resolve_assets_root
+from modules.macos_icon_matcher import (
+    IconSyncReport,
+    ensure_pack_directories_indexed,
+    refresh_gtk_icon_cache,
+    sync_missing_icons_for_pack,
+    validate_icon_api_credentials,
+)
+from prefs import PreferencesStore, get_xdg_data_home, resolve_assets_root
 from system.gsettings_ctl import SCHEMA_INTERFACE, GSettingsController, WriteResult
 
 PREVIEW_ICON_NAMES: tuple[str, ...] = (
@@ -79,9 +88,11 @@ class IconManager:
         self,
         gsettings_ctl: GSettingsController,
         backup_mgr: BackupManager,
+        prefs_store: PreferencesStore | None = None,
     ) -> None:
         self._gs = gsettings_ctl
         self._backup = backup_mgr
+        self._prefs = prefs_store or getattr(backup_mgr, "_prefs", None) or PreferencesStore()
 
     @property
     def user_icons_dir(self) -> Path:
@@ -292,6 +303,167 @@ class IconManager:
             return None
         return self._backup.restore(rp.id, keys_only=keys_only)
 
+    def _ensure_writable_user_pack(self, pack_name: str) -> Path:
+        """Ensure `~/.local/share/icons/<pack_name>` is user-writable (converting read-only symlinks cleanly)."""
+        user_dest = self.user_icons_dir / pack_name
+        bundled_src = resolve_assets_root() / "icons" / pack_name
+        self.user_icons_dir.mkdir(parents=True, exist_ok=True)
+
+        if user_dest.is_symlink():
+            target = Path(os.path.realpath(user_dest))
+            user_dest.unlink()
+            user_dest.mkdir(parents=True, exist_ok=True)
+            if target.is_dir():
+                for child in target.iterdir():
+                    dst_child = user_dest / child.name
+                    if child.name in ("index.theme",):
+                        shutil.copy2(child, dst_child)
+                    elif child.name == "apps" and child.is_dir():
+                        dst_child.mkdir(parents=True, exist_ok=True)
+                        for sub in child.iterdir():
+                            dsub = dst_child / sub.name
+                            if sub.name == "256" and sub.is_dir():
+                                shutil.copytree(sub, dsub, symlinks=True)
+                            else:
+                                dsub.symlink_to(sub)
+                    else:
+                        dst_child.symlink_to(child)
+        elif not user_dest.exists() and bundled_src.is_dir():
+            user_dest.mkdir(parents=True, exist_ok=True)
+            for child in bundled_src.iterdir():
+                dst_child = user_dest / child.name
+                if child.name == "index.theme":
+                    shutil.copy2(child, dst_child)
+                elif child.name == "apps" and child.is_dir():
+                    dst_child.mkdir(parents=True, exist_ok=True)
+                    for sub in child.iterdir():
+                        dsub = dst_child / sub.name
+                        if sub.name == "256" and sub.is_dir():
+                            shutil.copytree(sub, dsub, symlinks=True)
+                        else:
+                            dsub.symlink_to(sub)
+                else:
+                    dst_child.symlink_to(child)
+
+        ensure_pack_directories_indexed(user_dest)
+        return user_dest
+
+    def get_icon_api_state(self) -> tuple[bool, str, str]:
+        """Return (enabled, mode, api_key) for the live Icon Analyzer."""
+        prefs = self._prefs.load()
+        mode = "free" if prefs.icon_api_mode == "free" else "custom"
+        return bool(prefs.icon_api_enabled), mode, str(prefs.icon_api_key or "")
+
+    def configure_icon_api(
+        self,
+        mode: str,
+        api_key: str = "",
+        *,
+        verify_remote: bool = True,
+    ) -> tuple[bool, str]:
+        """Validate Free or Custom macosicons.com API and persist enabled/disabled state."""
+        clean_mode = "free" if mode == "free" else "custom"
+        clean_key = api_key.strip() if clean_mode == "custom" else ""
+        ok, msg = validate_icon_api_credentials(
+            clean_mode,
+            clean_key,
+            verify_remote=verify_remote,
+        )
+        prefs = self._prefs.load()
+        prefs.icon_api_mode = clean_mode
+        if clean_mode == "custom":
+            prefs.icon_api_key = clean_key
+        prefs.icon_api_enabled = bool(ok)
+        self._prefs.save(prefs)
+        return ok, msg
+
+    def disable_icon_api(self) -> None:
+        """Disable live Icon Analyzer API access until re-confirmed."""
+        prefs = self._prefs.load()
+        prefs.icon_api_enabled = False
+        self._prefs.save(prefs)
+
+    def sync_missing_desktop_icons(
+        self,
+        pack_name: str = "Ubac-Icons-Dark",
+        use_api: bool | None = None,
+        api_key: str | None = None,
+        max_api_queries: int = 20,
+        force_rematch: bool = False,
+        on_progress: Callable[[str], None] | None = None,
+    ) -> IconSyncReport:
+        """Match any un-themed installed apps via macosicons API or squircle fallback."""
+        if pack_name not in UBAC_ICON_PACKS:
+            return IconSyncReport(pack_name=pack_name)
+        for dep in ("Ubac-Icons-Base", "Ubac-Icons-Dark"):
+            if dep != pack_name:
+                self._copy_bundled_pack_if_needed(dep)
+        user_dest = self._ensure_writable_user_pack(pack_name)
+        dark_mode = not pack_name.endswith("Light")
+
+        prefs = self._prefs.load()
+        effective_use_api = prefs.icon_api_enabled if use_api is None else bool(use_api)
+        effective_key = api_key
+        if effective_key is None and prefs.icon_api_enabled and prefs.icon_api_mode == "custom":
+            effective_key = prefs.icon_api_key
+
+        siblings = [
+            p
+            for p in (
+                self.user_icons_dir / "Ubac-Icons-Dark",
+                self.user_icons_dir / "Ubac-Icons-Base",
+                resolve_assets_root() / "icons" / "Ubac-Icons-Dark",
+                resolve_assets_root() / "icons" / "Ubac-Icons-Base",
+            )
+            if p.is_dir() and p != user_dest
+        ]
+        rep = sync_missing_icons_for_pack(
+            user_dest,
+            dark_mode=dark_mode,
+            sibling_dirs=siblings,
+            use_api=effective_use_api,
+            api_key=effective_key,
+            max_api_queries=max_api_queries,
+            force_rematch=force_rematch,
+            on_progress=on_progress,
+        )
+        refresh_gtk_icon_cache(user_dest)
+        return rep
+
+    def sync_missing_desktop_icons_async(
+        self,
+        pack_name: str = "Ubac-Icons-Dark",
+        use_api: bool | None = None,
+        api_key: str | None = None,
+        force_rematch: bool = False,
+        on_done: Callable[[IconSyncReport | None], None] | None = None,
+    ) -> None:
+        """Run missing icon matching in a daemon thread so UI never blocks."""
+        def _worker() -> None:
+            rep: IconSyncReport | None = None
+            try:
+                rep = self.sync_missing_desktop_icons(
+                    pack_name=pack_name,
+                    use_api=use_api,
+                    api_key=api_key,
+                    max_api_queries=30 if force_rematch else 20,
+                    force_rematch=force_rematch,
+                )
+            except Exception:
+                rep = None
+            if on_done is not None:
+                try:
+                    import gi
+
+                    gi.require_version("GLib", "2.0")
+                    from gi.repository import GLib
+
+                    GLib.idle_add(lambda r=rep: (on_done(r), False)[1])
+                except Exception:
+                    on_done(rep)
+
+        threading.Thread(target=_worker, daemon=True).start()
+
     @staticmethod
     def resolve_preview_icons(info: IconThemeInfo) -> dict[str, Path | None]:
         """Locate the 4 preview icon files inside an icon pack (searching Ubac-Icons-Dark/Base too)."""
@@ -308,6 +480,7 @@ class IconManager:
 
         candidate_subdirs = (
             "places/scalable",
+            "apps/256",
             "apps/scalable",
             "mimes/scalable",
             "preferences/32",

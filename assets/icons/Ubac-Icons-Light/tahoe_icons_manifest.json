@@ -1,0 +1,16 @@
+{
+  "curated_stats": {
+    "aliases": 4,
+    "dark": 0,
+    "light": 0,
+    "synthesized": 0
+  },
+  "dark_extra": {
+    "api": [],
+    "fallback": []
+  },
+  "light_extra": {
+    "api": [],
+    "fallback": []
+  }
+}

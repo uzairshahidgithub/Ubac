@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.snaptile" path="/org/gnome/shell/extensions/snaptile/">
+    <key name="enabled" type="b">
+      <default>true</default>
+      <summary>Remember and place windows</summary>
+      <description>Whether SnapTile remembers where application windows were and puts new windows there. Off: nothing is remembered or placed, and what is stored stays until it is cleared.</description>
+    </key>
+    <key name="per-workspace" type="b">
+      <default>false</default>
+      <summary>Remember per workspace</summary>
+      <description>Off: a new window gets the place its application was last given on any workspace. On: every workspace has its own place per application, and a window opened on a workspace without one is left to GNOME. Places are always saved with their workspace, so switching changes only which one is used. A window always opens on the workspace the user is on.</description>
+    </key>
+    <key name="places" type="s">
+      <default>'{}'</default>
+      <summary>Remembered places of application windows</summary>
+      <description>The size and position SnapTile remembers per application, as one JSON text. Unreadable text counts as nothing remembered.</description>
+    </key>
+    <key name="close-all-windows" type="b">
+      <default>false</default>
+      <summary>Request to close all windows</summary>
+      <description>Set by the preferences window when the user clears the memory and chooses to close all windows. The running extension closes the windows and sets it back to false at once; a request found at start is dropped.</description>
+    </key>
+    <key name="thirds-shortcuts" type="b">
+      <default>true</default>
+      <summary>Keyboard shortcuts for the thirds</summary>
+      <description>Whether the keyboard shortcuts for the left, middle and right third are active. Off: the keys go to the applications again.</description>
+    </key>
+    <key name="tile-left-third" type="as">
+      <default>['&lt;Control&gt;Left']</default>
+      <summary>Shortcut for the left third</summary>
+      <description>Keyboard shortcut that snaps the focused window into the left third of its monitor. An empty list switches the shortcut off.</description>
+    </key>
+    <key name="tile-middle-third" type="as">
+      <default>['&lt;Control&gt;Down']</default>
+      <summary>Shortcut for the middle third</summary>
+      <description>Keyboard shortcut that snaps the focused window into the middle third of its monitor. An empty list switches the shortcut off.</description>
+    </key>
+    <key name="tile-right-third" type="as">
+      <default>['&lt;Control&gt;Right']</default>
+      <summary>Shortcut for the right third</summary>
+      <description>Keyboard shortcut that snaps the focused window into the right third of its monitor. An empty list switches the shortcut off.</description>
+    </key>
+  </schema>
+</schemalist>

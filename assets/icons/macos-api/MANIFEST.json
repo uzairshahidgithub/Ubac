@@ -1,0 +1,82 @@
+{
+  "font-book": {
+    "appName": "Font Book",
+    "objectID": "7XuQ23as62",
+    "query": "Font Book",
+    "sha256": "5b68467092c44abe349dd92ef48ea183f123df187bf0ffd4f82cdac913a77cd6",
+    "slug": "font-book",
+    "url": "https://s3-new.macosicons.com/macosicons/parse/Font_Book_7XuQ23as62_lowResPng-fd332ffa72.png"
+  },
+  "macbook-pro": {
+    "appName": "MacBook Pro (Silver)",
+    "objectID": "0BdCC55zCQ",
+    "query": "MacBook Pro Silver",
+    "sha256": "b768557f4bba92417bef05e790c6cfdfd09758476c04b08b6d80088fe120f33f",
+    "slug": "macbook-pro",
+    "url": "https://s3-new.macosicons.com/macosicons/parse/MacBook_Pro__Silver__0BdCC55zCQ_lowResPng-0feee455b9.png"
+  },
+  "macintosh-hd": {
+    "appName": "Macintosh HD Drive",
+    "objectID": "Vh6ipVLn6f",
+    "query": "Macintosh HD",
+    "sha256": "ca3f3cf112e01a7023f1a7bd1514cb8a2d9a4402b601c07bf4126c85c0e19607",
+    "slug": "macintosh-hd",
+    "url": "https://s3-new.macosicons.com/macosicons/parse/low_res_Macintosh_HD_Drive_Vh6ipVLn6f-04589216ed.png"
+  },
+  "macos-os": {
+    "appName": "macOS Sequoia",
+    "objectID": "PaMhmIGQrF",
+    "query": "macOS Sequoia",
+    "sha256": "05dce323d35534ca71d2f49c01686137cd709d09d0cbea1a6a68e6b5b1164cd7",
+    "slug": "macos-os",
+    "url": "https://s3-new.macosicons.com/macosicons/parse/macOS_Sequoia_PaMhmIGQrF_lowResPng-e899c2aeab.png"
+  },
+  "sidebar-about": {
+    "appName": "System Information (Mac Mini Late 2018)",
+    "objectID": "VHx5EKkgfV",
+    "query": "System Information",
+    "sha256": "89badbaabe99df884193a35eff6b49b56cfb14e6d230268a15c07e61861cc732",
+    "slug": "sidebar-about",
+    "url": "https://s3-new.macosicons.com/macosicons/parse/System_Information__Mac_Mini_Late_2018__VHx5EKkgfV_lowResPng-a47b1dd1da.png"
+  },
+  "sidebar-appearance": {
+    "appName": "Arc (Dark Mode)",
+    "objectID": "e8FxNLHBTI",
+    "query": "Dark Mode",
+    "sha256": "60782ae593b04552bc6eae35cb76c4247c8b6ce74c6c28fd6a1b7d51858449c7",
+    "slug": "sidebar-appearance",
+    "url": "https://s3-new.macosicons.com/macosicons/parse/Arc__Dark_Mode__e8FxNLHBTI_lowResPng-677a327505.png"
+  },
+  "sidebar-extensions": {
+    "appName": "Gnome Extensions Manager",
+    "objectID": "05nn0S73uv",
+    "query": "Gnome Extensions",
+    "sha256": "2246498fdc812de95d21631d02b49e05450b0fa7d1a4e4bba121cbcfb6b027a7",
+    "slug": "sidebar-extensions",
+    "url": "https://s3-new.macosicons.com/macosicons/parse/Gnome_Extensions_Manager__Alt__05nn0S73uv_lowResPng-b92f9f50fa.png"
+  },
+  "sidebar-performance": {
+    "appName": "Activity Monitor",
+    "objectID": "6VQhaKTBEV",
+    "query": "Activity Monitor",
+    "sha256": "86c849c6df53b370012731fdbdd04128862353df9de6b9961de0e108074e88a2",
+    "slug": "sidebar-performance",
+    "url": "https://s3-new.macosicons.com/macosicons/parse/Activity_Monitor_6VQhaKTBEV_lowResPng-568e639018.png"
+  },
+  "system-settings": {
+    "appName": "System Settings",
+    "objectID": "77cDNHRgrl",
+    "query": "System Settings",
+    "sha256": "b40841135427b9ea8add07c0ccc5b873f69bffbe51b013ac51e369b6adbfa696",
+    "slug": "system-settings",
+    "url": "https://s3-new.macosicons.com/macosicons/parse/System_Settings_77cDNHRgrl_lowResPng-9c38341013.png"
+  },
+  "time-machine": {
+    "appName": "Time Machine Drive",
+    "objectID": "WbMsTac96d",
+    "query": "Time Machine",
+    "sha256": "0f0a312e70f285ab8ba439e10dc7071cb1505f1b6d72bf420de2669e7804a576",
+    "slug": "time-machine",
+    "url": "https://s3-new.macosicons.com/macosicons/parse/Time_Machine_Drive_WbMsTac96d_lowResPng-471730b66d.png"
+  }
+}
