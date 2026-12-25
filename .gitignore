@@ -1,0 +1,28 @@
+# Build & dependency outputs
+ubac-app/node_modules/
+ubac-app/dist/
+ubac-app/src-tauri/target/
+ubac-app/test-results/
+ubac-app/playwright-report/
+
+# Debian build & release binaries
+debian/ubac/
+debian/.debhelper/
+debian/files
+debian/*.log
+debian/*.substvars
+debian/debhelper-build-stamp
+dist/
+*.deb
+*.tar.xz
+*.tar.gz
+*.buildinfo
+*.changes
+
+# Legacy pre-packaging machine backup & caches
+Ubac-backup/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+screenshots/
+.DS_Store

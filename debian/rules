@@ -1,0 +1,45 @@
+#!/usr/bin/make -f
+export DH_VERBOSE = 0
+
+DH_PYTHON_SEQ := $(shell command -v dh_python3 >/dev/null 2>&1 && echo "--with python3" || echo "")
+TAURI_BIN := ubac-app/src-tauri/target/release/ubac-desktop
+FRONTEND_DIST := ubac-app/dist/index.html
+
+%:
+	dh $@ $(DH_PYTHON_SEQ)
+
+override_dh_auto_build:
+	python3 scripts/prepare_icon.py
+	python3 scripts/fetch-wallpapers.py
+	python3 scripts/stage_ubac_assets.py
+	@if [ ! -f "$(FRONTEND_DIST)" ] || [ -n "$$(find ubac-app/src ubac-app/index.html ubac-app/package.json ubac-app/vite.config.ts -newer "$(FRONTEND_DIST)" 2>/dev/null | head -n 1)" ]; then \
+		echo "Building Ubac frontend bundle (ubac-app/dist)..."; \
+		(cd ubac-app && npm run build); \
+	else \
+		echo "Using up-to-date ubac-app/dist"; \
+	fi
+	@if [ ! -x "$(TAURI_BIN)" ] || [ "$(FRONTEND_DIST)" -nt "$(TAURI_BIN)" ] || [ -n "$$(find ubac-app/src-tauri/src ubac-app/src-tauri/capabilities ubac-app/src-tauri/icons ubac-app/src-tauri/Cargo.toml ubac-app/src-tauri/tauri.conf.json ubac-app/src-tauri/build.rs -newer "$(TAURI_BIN)" 2>/dev/null | head -n 1)" ]; then \
+		echo "Building Ubac Tauri 2 desktop binary..."; \
+		cargo build --release --manifest-path ubac-app/src-tauri/Cargo.toml; \
+	else \
+		echo "Using up-to-date $(TAURI_BIN)"; \
+	fi
+
+override_dh_auto_test:
+	# Tests run explicitly in isolated D-Bus/Xvfb session via pytest
+
+override_dh_auto_install:
+	dh_auto_install
+	python3 scripts/prepare_icon.py --hicolor-dest debian/ubac/usr/share/icons/hicolor
+
+override_dh_fixperms:
+	dh_fixperms
+	chmod 0755 debian/ubac/usr/lib/ubac/ubac-desktop
+	chmod 0755 debian/ubac/usr/bin/ubac
+	chmod 0755 debian/ubac/usr/libexec/ubac/ubac-privileged-helper
+	chmod 0755 debian/ubac/usr/share/ubac/ubac-gui/main.py
+
+ifneq ($(DH_PYTHON_SEQ),)
+override_dh_python3:
+	dh_python3 /usr/share/ubac
+endif

@@ -1,0 +1,58 @@
+Source: ubac
+Section: gnome
+Priority: optional
+Maintainer: Muhammad Uzair <iuztech@proton.me>
+Build-Depends:
+ debhelper-compat (= 13),
+ dh-python,
+ imagemagick,
+ libayatana-appindicator3-dev,
+ libgtk-3-dev,
+ librsvg2-dev,
+ libsoup-3.0-dev,
+ libssl-dev,
+ libwebkit2gtk-4.1-dev,
+ pkg-config,
+ python3-all,
+ python3-pil
+Standards-Version: 4.6.2
+Homepage: https://github.com/uzairshahidgithub/Ubac
+Rules-Requires-Root: no
+
+Package: ubac
+Architecture: amd64
+Depends:
+ ${misc:Depends},
+ ${python3:Depends},
+ ${shlibs:Depends},
+ python3 (>= 3.10),
+ python3-gi,
+ python3-numpy,
+ python3-pil,
+ libwebkit2gtk-4.1-0,
+ libgtk-3-0t64 | libgtk-3-0,
+ libayatana-appindicator3-1,
+ librsvg2-2,
+ gir1.2-gtk-4.0,
+ gir1.2-adw-1,
+ gsettings-desktop-schemas,
+ dconf-cli,
+ fontconfig,
+ libglib2.0-bin,
+ pkexec | policykit-1
+Recommends:
+ gnome-shell-extension-user-theme | gnome-shell-extensions,
+ python3-fonttools,
+ zstd
+Description: macOS-inspired desktop experience and performance controller for Ubuntu GNOME
+ Ubac transforms Ubuntu 24.04 LTS and newer (GNOME Shell 45+, Wayland-first)
+ into a high-fidelity, performance-tuned macOS-like desktop experience powered
+ by a native Tauri 2 + React desktop shell backed by a Python GNOME engine
+ (with a legacy GTK4 fallback via UBAC_BACKEND_UI=gtk).
+ .
+ Every visual mutation writes directly to authoritative GNOME GSettings and
+ dconf schemas so native GNOME Settings always matches Ubac without shadow
+ state or background daemons. Includes a transactional first-run setup wizard,
+ Live Preview Typography & Emoji Studio, dynamic and fixed-variant accent
+ orchestration, icon and paired wallpaper galleries, hardware performance
+ profiles, and content-addressed restore points.

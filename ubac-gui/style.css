@@ -1,0 +1,469 @@
+/* Ubac GTK4 / libadwaita semantic stylesheet
+ * Solid high-contrast Apple-inspired pills/buttons and responsive cards.
+ */
+
+.ubac-sidebar-header {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.ubac-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78em;
+  font-weight: 600;
+  background-color: #52525b;
+  color: #ffffff;
+}
+
+.ubac-pill-pass {
+  background-color: #19873b;
+  color: #ffffff;
+}
+
+.ubac-pill-warn {
+  background-color: #c96a00;
+  color: #ffffff;
+}
+
+.ubac-pill-accent,
+.ubac-pill-blue {
+  background-color: #0066dc;
+  color: #ffffff;
+}
+
+button.ubac-btn-solid-primary {
+  background-color: #007aff;
+  background-image: none;
+  color: #ffffff;
+  font-weight: 600;
+  border-color: transparent;
+}
+
+button.ubac-btn-solid-primary:hover {
+  background-color: #0066dc;
+  color: #ffffff;
+}
+
+button.ubac-btn-solid-primary:active {
+  background-color: #0055b8;
+  color: #ffffff;
+}
+
+button.ubac-btn-solid-primary:disabled {
+  background-color: #6ea8f0;
+  color: #ffffff;
+  opacity: 0.85;
+}
+
+button.ubac-btn-solid-danger {
+  background-color: #d70015;
+  background-image: none;
+  color: #ffffff;
+  font-weight: 600;
+  border-color: transparent;
+}
+
+button.ubac-btn-solid-danger:hover {
+  background-color: #b80012;
+  color: #ffffff;
+}
+
+button.ubac-btn-solid-danger:active {
+  background-color: #99000f;
+  color: #ffffff;
+}
+
+button.ubac-btn-solid-secondary {
+  background-color: alpha(@window_fg_color, 0.11);
+  background-image: none;
+  color: @window_fg_color;
+  font-weight: 600;
+  border-color: transparent;
+}
+
+button.ubac-btn-solid-secondary:hover {
+  background-color: alpha(@window_fg_color, 0.17);
+}
+
+.ubac-suite-card {
+  padding: 20px;
+  border-radius: 16px;
+  background-color: @card_bg_color;
+  color: @card_fg_color;
+  border: 1px solid alpha(@borders, 0.55);
+  box-shadow: 0 2px 10px alpha(#000000, 0.08);
+}
+
+.ubac-glass-tile {
+  padding: 0;
+  border-radius: 20px;
+  min-height: 224px;
+  box-shadow: 0 10px 28px alpha(#000000, 0.14);
+}
+
+.ubac-glass-light {
+  color: #12151e;
+}
+
+.ubac-glass-dark {
+  color: #f4f7ff;
+}
+
+.ubac-glass-pill {
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.80em;
+  font-weight: 600;
+}
+
+.ubac-glass-light .ubac-glass-pill {
+  background-color: rgba(255, 255, 255, 0.64);
+  color: #12151e;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+}
+
+.ubac-glass-dark .ubac-glass-pill {
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #f4f7ff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+button.ubac-glass-btn {
+  background-image: none;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 8px 18px;
+  min-height: 36px;
+  transition: background-color 160ms ease-out, transform 140ms ease-out;
+}
+
+.ubac-glass-light button.ubac-glass-btn {
+  background-color: rgba(255, 255, 255, 0.68);
+  color: #12151e;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 2px 10px rgba(15, 23, 42, 0.08);
+}
+
+.ubac-glass-light button.ubac-glass-btn:hover {
+  background-color: rgba(255, 255, 255, 0.86);
+}
+
+.ubac-glass-light button.ubac-glass-btn:active {
+  background-color: rgba(255, 255, 255, 0.50);
+}
+
+.ubac-glass-dark button.ubac-glass-btn {
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #f4f7ff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 2px 12px rgba(0, 0, 0, 0.22);
+}
+
+.ubac-glass-dark button.ubac-glass-btn:hover {
+  background-color: rgba(255, 255, 255, 0.26);
+}
+
+.ubac-glass-dark button.ubac-glass-btn:active {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+button.ubac-glass-corner-btn {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+}
+
+.ubac-suite-title {
+  font-size: 1.72em;
+  font-weight: 800;
+  letter-spacing: -0.028em;
+  line-height: 1.15;
+}
+
+.ubac-glass-light .ubac-suite-title {
+  color: rgba(15, 22, 38, 0.78);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.76), 0 4px 12px rgba(255, 255, 255, 0.34);
+}
+
+.ubac-glass-dark .ubac-suite-title {
+  color: rgba(246, 249, 255, 0.84);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 16px rgba(0, 0, 0, 0.40);
+}
+
+.ubac-checklist-label {
+  font-size: 0.94em;
+  font-weight: 500;
+}
+
+.ubac-thought-line {
+  padding: 6px 10px;
+}
+
+button.ubac-thought-head {
+  padding: 4px 6px;
+  border-radius: 10px;
+}
+
+.ubac-thought-timer {
+  font-size: 0.88em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ubac-thought-step {
+  font-size: 0.88em;
+  font-weight: 500;
+}
+
+.ubac-onboard-subtitle {
+  font-size: 0.95em;
+  font-weight: 500;
+  opacity: 0.80;
+}
+
+.ubac-onboard-footer {
+  background-color: alpha(@window_bg_color, 0.44);
+  border-top: 1px solid alpha(@window_fg_color, 0.09);
+}
+
+.ubac-mac-eyebrow {
+  font-size: 0.96em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0.70;
+}
+
+.ubac-mac-wordmark {
+  font-size: 2.35em;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+
+.ubac-mac-subtitle {
+  font-size: 1.00em;
+  font-weight: 400;
+  opacity: 0.78;
+}
+
+button.ubac-mac-cta {
+  min-width: 176px;
+  min-height: 40px;
+  padding: 8px 26px;
+  font-size: 0.98em;
+  font-weight: 600;
+  background-image: linear-gradient(180deg, #1b8bff 0%, #0071e3 100%);
+  color: #ffffff;
+  border: 1px solid alpha(#ffffff, 0.20);
+  box-shadow: inset 0 1px 0 alpha(#ffffff, 0.32), 0 6px 18px alpha(#0071e3, 0.32);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms ease-out;
+}
+
+button.ubac-mac-cta:hover {
+  filter: brightness(1.06);
+}
+
+button.ubac-mac-cta:active {
+  filter: brightness(0.95);
+}
+
+.ubac-thought-surface {
+  min-width: 460px;
+  padding: 16px 22px;
+  border-radius: 16px;
+  background-color: alpha(@card_bg_color, 0.66);
+  border: 1px solid alpha(@window_fg_color, 0.12);
+  box-shadow: 0 8px 24px alpha(#000000, 0.14);
+}
+
+.ubac-onboard-status {
+  font-size: 0.80em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.86;
+}
+
+button.ubac-swatch-btn,
+button.ubac-swatch-btn:hover,
+button.ubac-swatch-btn:checked {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 2px;
+  border-radius: 999px;
+  background: transparent;
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.ubac-swatch-dot {
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 999px;
+  border: 1px solid alpha(#ffffff, 0.28);
+  color: #ffffff;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+button.ubac-swatch-btn:hover .ubac-swatch-dot {
+  transform: scale(1.08);
+}
+
+button.ubac-swatch-btn:checked .ubac-swatch-dot {
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 2px @window_bg_color, 0 0 0 4px @window_fg_color;
+}
+
+.ubac-swatch-blue   { background-color: #3584e4; background-image: none; }
+.ubac-swatch-teal   { background-color: #2190a4; background-image: none; }
+.ubac-swatch-green  { background-color: #3a944a; background-image: none; }
+.ubac-swatch-yellow { background-color: #c88800; background-image: none; }
+.ubac-swatch-orange { background-color: #ed5b00; background-image: none; }
+.ubac-swatch-red    { background-color: #e62d42; background-image: none; }
+.ubac-swatch-pink   { background-color: #d56199; background-image: none; }
+.ubac-swatch-purple { background-color: #9141ac; background-image: none; }
+.ubac-swatch-slate  { background-color: #6f8396; background-image: none; }
+.ubac-swatch-brown  { background-color: #986a44; background-image: none; }
+
+.ubac-gallery-card {
+  padding: 14px;
+  border-radius: 14px;
+  background-color: @card_bg_color;
+  color: @card_fg_color;
+  border: 1px solid alpha(@borders, 0.50);
+  transition: border-color 180ms ease-out, box-shadow 180ms ease-out;
+}
+
+.ubac-gallery-card-active {
+  border-color: #007aff;
+  box-shadow: 0 0 0 1px #007aff;
+}
+
+.ubac-wallpaper-thumb {
+  border-radius: 8px;
+  background-color: alpha(@window_fg_color, 0.06);
+}
+
+.ubac-log-view {
+  font-family: monospace;
+  font-size: 0.86em;
+  padding: 10px;
+  border-radius: 8px;
+}
+
+.ubac-get-started-wordmark {
+  font-size: 2.35em;
+  letter-spacing: -0.032em;
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+}
+
+.ubac-version-badge {
+  padding: 5px 13px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 6px 18px rgba(0, 0, 0, 0.24);
+}
+
+.ubac-version-badge-text {
+  font-size: 0.98em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+}
+
+.ubac-get-started-cta {
+  min-width: 184px;
+  min-height: 42px;
+  font-weight: 600;
+}
+
+button.ubac-star-border-btn,
+button.ubac-star-border-btn.suggested-action,
+button.ubac-star-border-btn.pill,
+button.ubac-star-border-btn.suggested-action.pill:focus-visible {
+  background: transparent;
+  background-color: transparent;
+  background-image: none;
+  border: 0;
+  border-color: transparent;
+  box-shadow: none;
+  outline: none;
+  border-radius: 14px;
+  color: #fafafa;
+  font-weight: 600;
+  padding: 12px 34px;
+  min-width: 172px;
+  min-height: 44px;
+}
+
+button.ubac-star-border-btn:hover,
+button.ubac-star-border-btn:active,
+button.ubac-star-border-btn.suggested-action:hover,
+button.ubac-star-border-btn.suggested-action:active {
+  background: transparent;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  outline: none;
+  color: #ffffff;
+}
+
+.ubac-get-started-caption {
+  color: rgba(255, 255, 255, 0.90);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+}
+
+.ubac-font-specimen-card {
+  padding: 20px 24px;
+  border-radius: 18px;
+}
+
+.ubac-font-hero-caption {
+  font-size: 0.90em;
+  font-weight: 700;
+  opacity: 0.78;
+}
+
+.ubac-font-specimen-preview {
+  padding: 8px 0;
+  line-height: 1.35;
+}
+
+button.ubac-chip-btn {
+  min-height: 28px;
+  padding: 3px 12px;
+  font-size: 0.82em;
+  font-weight: 600;
+}
+
+.ubac-pill-green {
+  background-color: #1f8854;
+  color: #ffffff;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.78em;
+  font-weight: 700;
+}
+
+.ubac-pill-amber {
+  background-color: #c87b00;
+  color: #ffffff;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.78em;
+  font-weight: 700;
+}
+
+.ubac-pill-red {
+  background-color: #c62828;
+  color: #ffffff;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.78em;
+  font-weight: 700;
+}

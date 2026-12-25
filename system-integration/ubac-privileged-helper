@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""Narrowly scoped Polkit root helper for installing validated theme/icon/font directories
+into /usr/share/themes, /usr/share/icons, /usr/share/fonts/truetype/ubac,
+applying /etc/fonts/conf.d/90-ubac-fonts.conf, or scheduling full Ubac package purge.
+
+Invoked ONLY via `pkexec /usr/libexec/ubac/ubac-privileged-helper`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import uuid
+import xml.etree.ElementTree as ET
+
+SAFE_NAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,80}$")
+FONT_EXTS = {".ttf", ".otf", ".ttc", ".woff2"}
+DEST_ROOTS = {
+    "theme": Path("/usr/share/themes"),
+    "icon": Path("/usr/share/icons"),
+    "font": Path("/usr/share/fonts/truetype/ubac"),
+}
+SYSTEM_FONTCONFIG_FILE = Path("/etc/fonts/conf.d/90-ubac-fonts.conf")
+
+
+def _validate_no_escaping_symlinks(source_dir: Path) -> None:
+    root_resolved = source_dir.resolve()
+    for entry in source_dir.rglob("*"):
+        if entry.is_symlink():
+            target = (entry.parent / os.readlink(entry)).resolve()
+            if not str(target).startswith(str(root_resolved) + os.sep) and target != root_resolved:
+                raise ValueError(f"Symlink escapes asset directory: {entry}")
+
+
+def _validate_structure(asset_type: str, source_dir: Path) -> None:
+    if asset_type == "theme":
+        if not any((source_dir / sub).is_dir() for sub in ("gtk-3.0", "gtk-4.0", "gnome-shell")):
+            raise ValueError("Source directory does not contain gtk-3.0, gtk-4.0, or gnome-shell.")
+    elif asset_type == "icon":
+        if not (source_dir / "index.theme").is_file():
+            raise ValueError("Icon directory lacks index.theme.")
+    elif asset_type == "font":
+        has_font = any(
+            p.is_file() and p.suffix.lower() in FONT_EXTS
+            for p in source_dir.rglob("*")
+        )
+        if not has_font:
+            raise ValueError("Font directory does not contain .ttf, .otf, .ttc, or .woff2 files.")
+
+
+def _normalize_permissions(root: Path) -> None:
+    os.chown(root, 0, 0)
+    os.chmod(root, 0o755)
+    for dirpath, dirnames, filenames in os.walk(root):
+        for d in dirnames:
+            dp = os.path.join(dirpath, d)
+            if not os.path.islink(dp):
+                os.chown(dp, 0, 0)
+                os.chmod(dp, 0o755)
+        for f in filenames:
+            fp = os.path.join(dirpath, f)
+            if not os.path.islink(fp):
+                os.chown(fp, 0, 0)
+                os.chmod(fp, 0o644)
+
+
+def _refresh_font_cache(target_dir: Path | None = None) -> None:
+    fc_cache = shutil.which("fc-cache")
+    if not fc_cache:
+        return
+    cmd = [fc_cache, "-f"]
+    if target_dir is not None:
+        cmd.append(str(target_dir))
+    subprocess.run(cmd, check=False, capture_output=True, timeout=20)
+
+
+def _install_fontconfig(source_file: Path) -> int:
+    if not source_file.is_file() or source_file.is_symlink():
+        print(f"Invalid Fontconfig XML source: {source_file}", file=sys.stderr)
+        return 3
+    try:
+        raw = source_file.read_text(encoding="utf-8")
+        root = ET.fromstring(raw)
+        if root.tag != "fontconfig":
+            raise ValueError("Root XML tag must be <fontconfig>")
+    except (OSError, ET.ParseError, ValueError) as exc:
+        print(f"Invalid Fontconfig XML: {exc}", file=sys.stderr)
+        return 4
+
+    SYSTEM_FONTCONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp_dest = SYSTEM_FONTCONFIG_FILE.parent / f".90-ubac-fonts.{uuid.uuid4().hex[:8]}.conf"
+    try:
+        shutil.copyfile(source_file, tmp_dest)
+        os.chown(tmp_dest, 0, 0)
+        os.chmod(tmp_dest, 0o644)
+        os.replace(tmp_dest, SYSTEM_FONTCONFIG_FILE)
+        _refresh_font_cache()
+    except OSError as exc:
+        tmp_dest.unlink(missing_ok=True)
+        print(f"Failed installing system fontconfig: {exc}", file=sys.stderr)
+        return 5
+    print(f"Installed system-wide Fontconfig rules at {SYSTEM_FONTCONFIG_FILE}")
+    return 0
+
+
+def _remove_fontconfig() -> int:
+    try:
+        SYSTEM_FONTCONFIG_FILE.unlink(missing_ok=True)
+        _refresh_font_cache()
+    except OSError as exc:
+        print(f"Failed removing system fontconfig: {exc}", file=sys.stderr)
+        return 5
+    print("Removed system-wide Ubac Fontconfig rules")
+    return 0
+
+
+def _schedule_uninstall() -> int:
+    """Spawn a detached root task to purge ubac after desktop reset and session logout."""
+    cmd = (
+        "sleep 2.5; "
+        "DEBIAN_FRONTEND=noninteractive dpkg --purge ubac >/dev/null 2>&1 || "
+        "DEBIAN_FRONTEND=noninteractive apt-get remove --purge -y ubac >/dev/null 2>&1"
+    )
+    try:
+        subprocess.Popen(
+            ["/bin/sh", "-c", cmd],
+            start_new_session=True,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            close_fds=True,
+        )
+    except OSError as exc:
+        print(f"Failed scheduling ubac uninstall: {exc}", file=sys.stderr)
+        return 6
+    print("Scheduled full ubac package removal")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Ubac Polkit system helper")
+    parser.add_argument(
+        "--action",
+        choices=("install-asset", "install-fontconfig", "remove-fontconfig", "schedule-uninstall"),
+        default="install-asset",
+    )
+    parser.add_argument("--type", choices=("theme", "icon", "font"), required=False)
+    parser.add_argument("--source", required=False)
+    parser.add_argument("--name", required=False)
+    args = parser.parse_args()
+
+    if os.geteuid() != 0:
+        print("ubac-privileged-helper must be invoked as root via pkexec.", file=sys.stderr)
+        return 1
+
+    if args.action == "schedule-uninstall":
+        return _schedule_uninstall()
+    if args.action == "install-fontconfig":
+        if not args.source:
+            print("--source is required for install-fontconfig.", file=sys.stderr)
+            return 2
+        return _install_fontconfig(Path(args.source))
+    if args.action == "remove-fontconfig":
+        return _remove_fontconfig()
+
+    if not args.type or not args.source or not args.name:
+        print("--type, --source, and --name are required for install-asset.", file=sys.stderr)
+        return 2
+
+    if not SAFE_NAME_RE.match(args.name) or ".." in args.name:
+        print(f"Rejected unsafe asset name: {args.name!r}", file=sys.stderr)
+        return 2
+
+    src = Path(args.source)
+    if not src.is_dir() or src.is_symlink():
+        print(f"Source directory is invalid: {src}", file=sys.stderr)
+        return 3
+
+    try:
+        _validate_no_escaping_symlinks(src)
+        _validate_structure(args.type, src)
+    except ValueError as exc:
+        print(f"Validation failed: {exc}", file=sys.stderr)
+        return 4
+
+    dest_root = DEST_ROOTS[args.type]
+    dest_root.mkdir(parents=True, exist_ok=True)
+    staging = dest_root / f".ubac-staging-{args.name}-{uuid.uuid4().hex[:8]}"
+    final_dest = dest_root / args.name
+
+    try:
+        shutil.copytree(src, staging, symlinks=True)
+        _normalize_permissions(staging)
+        if final_dest.exists():
+            shutil.rmtree(final_dest)
+        os.replace(staging, final_dest)
+        if args.type == "font":
+            _refresh_font_cache(final_dest)
+    except OSError as exc:
+        shutil.rmtree(staging, ignore_errors=True)
+        print(f"Failed installing {args.name}: {exc}", file=sys.stderr)
+        return 5
+
+    print(f"Installed {args.type} '{args.name}' into {final_dest}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

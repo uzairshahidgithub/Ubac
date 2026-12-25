@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=Ubac
+Comment=Ubac High-Fidelity macOS Desktop Theme for Ubuntu GNOME
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=Ubac
+MetacityTheme=Ubac
+IconTheme=Ubac-Icons-Dark
+CursorTheme=Ubac-Cursors
+ButtonLayout=:minimize,maximize,close
+

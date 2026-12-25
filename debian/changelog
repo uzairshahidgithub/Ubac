@@ -1,0 +1,8 @@
+ubac (1.0.0) noble; urgency=medium
+
+  * Initial release of Ubac GTK4/libadwaita desktop experience controller.
+  * Guided 6-step transactional setup wizard with hardware detection.
+  * Appearance, Icon Gallery, Paired Wallpaper Gallery, Performance, and
+    Restore Point modules backed directly by authoritative GNOME GSettings.
+
+ -- Muhammad Uzair <iuztech@proton.me>  Thu, 25 Dec 2026 21:15:00 +0500

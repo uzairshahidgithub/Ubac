@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Ubac
+Comment=Ubac Desktop Experience Controller
+Exec=ubac
+Icon=ubac
+Terminal=false
+Type=Application
+NoDisplay=true
+StartupNotify=true
+StartupWMClass=ubac

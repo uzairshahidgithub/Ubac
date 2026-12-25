@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.ubac.Desktop</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Ubac</name>
+  <summary>macOS-inspired desktop experience and performance controller for Ubuntu GNOME</summary>
+  <developer id="github.com/uzairshahidgithub">
+    <name>Muhammad Uzair</name>
+  </developer>
+  <description>
+    <p>
+      Ubac transforms Ubuntu 24.04 LTS and newer (GNOME 45+, Wayland-first) into a responsive,
+      high-fidelity macOS-style workspace from a single native GTK4 and libadwaita application.
+    </p>
+    <p>
+      Every visual setting writes directly to authoritative GNOME GSettings and dconf keys, so
+      native GNOME Settings always reflects the exact state displayed in Ubac.
+    </p>
+    <ul>
+      <li>Guided 6-step setup wizard with automatic hardware detection and transactional rollback</li>
+      <li>Appearance dashboard with dynamic accent synchronization and fixed-variant theme matching</li>
+      <li>Icon and light/dark paired wallpaper galleries with lazy thumbnail caching</li>
+      <li>Performance profiles (Balanced, Performance, Minimal) with individually reversible tweaks</li>
+      <li>Content-addressed restore points with pinning and portable .tar.zst export/import</li>
+    </ul>
+  </description>
+  <icon type="stock">ubac</icon>
+  <launchable type="desktop-id">ubac.desktop</launchable>
+  <categories>
+    <category>Settings</category>
+    <category>DesktopSettings</category>
+  </categories>
+  <url type="homepage">https://github.com/uzairshahidgithub/Ubac</url>
+  <url type="bugtracker">https://github.com/uzairshahidgithub/Ubac/issues</url>
+  <url type="contact">https://github.com/uzairshahidgithub</url>
+  <provides>
+    <binary>ubac</binary>
+  </provides>
+  <recommends>
+    <display_length compare="ge">360</display_length>
+  </recommends>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="1.0.0" date="2026-12-08">
+      <description>
+        <p>Initial release of Ubac for Ubuntu 24.04+ and GNOME 45 to 50.</p>
+      </description>
+    </release>
+  </releases>
+</component>

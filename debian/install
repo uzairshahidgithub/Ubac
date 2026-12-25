@@ -1,0 +1,10 @@
+ubac-app/src-tauri/target/release/ubac-desktop usr/lib/ubac
+ubac-gui usr/share/ubac
+assets usr/share/ubac
+assets/wallpapers/macos26/* usr/share/ubac/wallpapers/macos26
+system-integration/ubac usr/bin
+system-integration/ubac-privileged-helper usr/libexec/ubac
+system-integration/ubac.desktop usr/share/applications
+system-integration/io.ubac.Desktop.desktop usr/share/applications
+system-integration/io.ubac.Desktop.metainfo.xml usr/share/metainfo
+system-integration/io.ubac.Desktop.policy usr/share/polkit-1/actions

@@ -1,0 +1,457 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+.light {
+  color-scheme: light;
+  --macos-label: #1d1d1f;
+  --macos-secondary-label: rgba(29, 29, 31, 0.72);
+  --macos-tertiary-label: rgba(29, 29, 31, 0.54);
+  --macos-separator: rgba(0, 0, 0, 0.085);
+  --macos-separator-strong: rgba(0, 0, 0, 0.14);
+  --macos-window-bg: #f5f5f7;
+  --macos-sidebar-bg: rgba(242, 242, 246, 0.8);
+  --macos-titlebar-bg: rgba(248, 248, 250, 0.78);
+  --macos-control-bg: rgba(255, 255, 255, 0.92);
+  --macos-control-border: rgba(0, 0, 0, 0.11);
+  --macos-card-bg: #ffffff;
+  --macos-popover-bg: rgba(250, 250, 252, 0.88);
+  --macos-sheet-bg: rgba(248, 248, 250, 0.92);
+  --macos-hover: rgba(0, 0, 0, 0.048);
+  --macos-pressed: rgba(0, 0, 0, 0.085);
+  --macos-inset-bg: rgba(0, 0, 0, 0.055);
+  --macos-specular-border: rgba(255, 255, 255, 0.72);
+  --macos-window-border: rgba(0, 0, 0, 0.12);
+  --macos-scrollbar-thumb: rgba(0, 0, 0, 0.22);
+  --macos-scrollbar-thumb-hover: rgba(0, 0, 0, 0.36);
+
+  --macos-system-red: #ff3b30;
+  --macos-system-green: #248a3d;
+  --macos-system-orange: #c96a00;
+  --macos-system-yellow: #b37a00;
+  --macos-system-purple: #af52de;
+  --macos-system-pink: #ff2d55;
+  --macos-system-teal: #0071a4;
+  --macos-system-indigo: #5856d6;
+  --macos-system-gray: #6e6e73;
+
+  --macos-traffic-close: #ff5f57;
+  --macos-traffic-minimize: #febc2e;
+  --macos-traffic-zoom: #28c840;
+
+  --macos-shadow-window: 0 24px 64px -12px rgba(0, 0, 0, 0.18), 0 8px 20px -6px rgba(0, 0, 0, 0.08), 0 0 0 0.5px rgba(0, 0, 0, 0.1);
+  --macos-shadow-popover: 0 18px 44px -8px rgba(0, 0, 0, 0.16), 0 4px 12px -2px rgba(0, 0, 0, 0.07), 0 0 0 0.5px rgba(0, 0, 0, 0.1);
+  --macos-shadow-control: 0 1px 2px rgba(0, 0, 0, 0.06), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+
+  --macos-accent: #0062d1;
+  --macos-accent-raw: #007aff;
+  --macos-accent-soft: rgba(0, 122, 255, 0.12);
+  --macos-accent-ring: rgba(0, 122, 255, 0.45);
+  --macos-accent-fg: #ffffff;
+}
+
+.dark {
+  color-scheme: dark;
+  --macos-label: rgba(255, 255, 255, 0.93);
+  --macos-secondary-label: rgba(235, 235, 245, 0.7);
+  --macos-tertiary-label: rgba(235, 235, 245, 0.52);
+  --macos-separator: rgba(255, 255, 255, 0.1);
+  --macos-separator-strong: rgba(255, 255, 255, 0.16);
+  --macos-window-bg: #1c1c1e;
+  --macos-sidebar-bg: rgba(34, 34, 37, 0.8);
+  --macos-titlebar-bg: rgba(30, 30, 33, 0.76);
+  --macos-control-bg: rgba(255, 255, 255, 0.1);
+  --macos-control-border: rgba(255, 255, 255, 0.12);
+  --macos-card-bg: rgba(255, 255, 255, 0.055);
+  --macos-popover-bg: rgba(38, 38, 42, 0.88);
+  --macos-sheet-bg: rgba(32, 32, 36, 0.92);
+  --macos-hover: rgba(255, 255, 255, 0.07);
+  --macos-pressed: rgba(255, 255, 255, 0.12);
+  --macos-inset-bg: rgba(0, 0, 0, 0.28);
+  --macos-specular-border: rgba(255, 255, 255, 0.14);
+  --macos-window-border: rgba(255, 255, 255, 0.12);
+  --macos-scrollbar-thumb: rgba(255, 255, 255, 0.22);
+  --macos-scrollbar-thumb-hover: rgba(255, 255, 255, 0.36);
+
+  --macos-system-red: #ff544a;
+  --macos-system-green: #30d158;
+  --macos-system-orange: #ff9f0a;
+  --macos-system-yellow: #ffd60a;
+  --macos-system-purple: #bf5af2;
+  --macos-system-pink: #ff456b;
+  --macos-system-teal: #40cbe0;
+  --macos-system-indigo: #6e6ce8;
+  --macos-system-gray: #98989d;
+
+  --macos-shadow-window: 0 28px 72px -12px rgba(0, 0, 0, 0.62), 0 8px 24px -4px rgba(0, 0, 0, 0.38), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+  --macos-shadow-popover: 0 20px 48px -8px rgba(0, 0, 0, 0.55), 0 4px 14px -2px rgba(0, 0, 0, 0.32), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+  --macos-shadow-control: 0 1px 2px rgba(0, 0, 0, 0.32), inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
+
+  --macos-accent: #0062d1;
+  --macos-accent-raw: #0062d1;
+  --macos-accent-soft: rgba(10, 132, 255, 0.2);
+  --macos-accent-ring: rgba(10, 132, 255, 0.6);
+  --macos-accent-fg: #ffffff;
+}
+
+/* ─── 10 macOS Accent Themes (Light) ─── */
+:root[data-accent="blue"],
+.light[data-accent="blue"] {
+  --macos-accent: #0062d1;
+  --macos-accent-raw: #0062d1;
+  --macos-accent-soft: rgba(0, 122, 255, 0.12);
+  --macos-accent-ring: rgba(0, 122, 255, 0.45);
+  --macos-accent-fg: #ffffff;
+}
+
+:root[data-accent="purple"],
+.light[data-accent="purple"] {
+  --macos-accent: #8f39bf;
+  --macos-accent-raw: #af52de;
+  --macos-accent-soft: rgba(175, 82, 222, 0.12);
+  --macos-accent-ring: rgba(175, 82, 222, 0.45);
+  --macos-accent-fg: #ffffff;
+}
+
+:root[data-accent="pink"],
+.light[data-accent="pink"] {
+  --macos-accent: #c91843;
+  --macos-accent-raw: #ff2d55;
+  --macos-accent-soft: rgba(255, 45, 85, 0.12);
+  --macos-accent-ring: rgba(255, 45, 85, 0.45);
+  --macos-accent-fg: #ffffff;
+}
+
+:root[data-accent="red"],
+.light[data-accent="red"] {
+  --macos-accent: #cc2920;
+  --macos-accent-raw: #ff3b30;
+  --macos-accent-soft: rgba(255, 59, 48, 0.12);
+  --macos-accent-ring: rgba(255, 59, 48, 0.45);
+  --macos-accent-fg: #ffffff;
+}
+
+:root[data-accent="orange"],
+.light[data-accent="orange"] {
+  --macos-accent: #ff9500;
+  --macos-accent-raw: #ff9500;
+  --macos-accent-soft: rgba(255, 149, 0, 0.15);
+  --macos-accent-ring: rgba(255, 149, 0, 0.5);
+  --macos-accent-fg: #1d1d1f;
+}
+
+:root[data-accent="yellow"],
+.light[data-accent="yellow"] {
+  --macos-accent: #c88800;
+  --macos-accent-raw: #c88800;
+  --macos-accent-soft: rgba(200, 136, 0, 0.14);
+  --macos-accent-ring: rgba(200, 136, 0, 0.5);
+  --macos-accent-fg: #14120c;
+}
+
+:root[data-accent="green"],
+.light[data-accent="green"] {
+  --macos-accent: #1f7a35;
+  --macos-accent-raw: #248a3d;
+  --macos-accent-soft: rgba(36, 138, 61, 0.12);
+  --macos-accent-ring: rgba(36, 138, 61, 0.45);
+  --macos-accent-fg: #ffffff;
+}
+
+:root[data-accent="teal"],
+.light[data-accent="teal"] {
+  --macos-accent: #0071a4;
+  --macos-accent-raw: #0071a4;
+  --macos-accent-soft: rgba(0, 113, 164, 0.12);
+  --macos-accent-ring: rgba(0, 113, 164, 0.45);
+  --macos-accent-fg: #ffffff;
+}
+
+:root[data-accent="slate"],
+.light[data-accent="slate"] {
+  --macos-accent: #536473;
+  --macos-accent-raw: #5f7080;
+  --macos-accent-soft: rgba(95, 112, 128, 0.13);
+  --macos-accent-ring: rgba(95, 112, 128, 0.45);
+  --macos-accent-fg: #ffffff;
+}
+
+:root[data-accent="brown"],
+.light[data-accent="brown"] {
+  --macos-accent: #7a5436;
+  --macos-accent-raw: #8a6240;
+  --macos-accent-soft: rgba(138, 98, 64, 0.13);
+  --macos-accent-ring: rgba(138, 98, 64, 0.45);
+  --macos-accent-fg: #ffffff;
+}
+
+/* ─── 10 macOS Accent Themes (Dark) ─── */
+.dark[data-accent="blue"],
+.dark [data-accent="blue"] {
+  --macos-accent: #0062d1;
+  --macos-accent-raw: #0062d1;
+  --macos-accent-soft: rgba(10, 132, 255, 0.2);
+  --macos-accent-ring: rgba(10, 132, 255, 0.6);
+  --macos-accent-fg: #ffffff;
+}
+
+.dark[data-accent="purple"],
+.dark [data-accent="purple"] {
+  --macos-accent: #bf5af2;
+  --macos-accent-raw: #bf5af2;
+  --macos-accent-soft: rgba(191, 90, 242, 0.18);
+  --macos-accent-ring: rgba(191, 90, 242, 0.58);
+  --macos-accent-fg: #120918;
+}
+
+.dark[data-accent="pink"],
+.dark [data-accent="pink"] {
+  --macos-accent: #ff375f;
+  --macos-accent-raw: #ff375f;
+  --macos-accent-soft: rgba(255, 55, 95, 0.18);
+  --macos-accent-ring: rgba(255, 55, 95, 0.58);
+  --macos-accent-fg: #19080c;
+}
+
+.dark[data-accent="red"],
+.dark [data-accent="red"] {
+  --macos-accent: #ff453a;
+  --macos-accent-raw: #ff453a;
+  --macos-accent-soft: rgba(255, 69, 58, 0.18);
+  --macos-accent-ring: rgba(255, 69, 58, 0.58);
+  --macos-accent-fg: #180807;
+}
+
+.dark[data-accent="orange"],
+.dark [data-accent="orange"] {
+  --macos-accent: #ff9f0a;
+  --macos-accent-raw: #ff9f0a;
+  --macos-accent-soft: rgba(255, 159, 10, 0.18);
+  --macos-accent-ring: rgba(255, 159, 10, 0.58);
+  --macos-accent-fg: #171005;
+}
+
+.dark[data-accent="yellow"],
+.dark [data-accent="yellow"] {
+  --macos-accent: #ffd60a;
+  --macos-accent-raw: #ffd60a;
+  --macos-accent-soft: rgba(255, 214, 10, 0.16);
+  --macos-accent-ring: rgba(255, 214, 10, 0.58);
+  --macos-accent-fg: #171303;
+}
+
+.dark[data-accent="green"],
+.dark [data-accent="green"] {
+  --macos-accent: #30d158;
+  --macos-accent-raw: #30d158;
+  --macos-accent-soft: rgba(48, 209, 88, 0.17);
+  --macos-accent-ring: rgba(48, 209, 88, 0.58);
+  --macos-accent-fg: #08170c;
+}
+
+.dark[data-accent="teal"],
+.dark [data-accent="teal"] {
+  --macos-accent: #40cbe0;
+  --macos-accent-raw: #40cbe0;
+  --macos-accent-soft: rgba(64, 203, 224, 0.17);
+  --macos-accent-ring: rgba(64, 203, 224, 0.58);
+  --macos-accent-fg: #07171a;
+}
+
+.dark[data-accent="slate"],
+.dark [data-accent="slate"] {
+  --macos-accent: #8e9baa;
+  --macos-accent-raw: #8e9baa;
+  --macos-accent-soft: rgba(142, 155, 170, 0.18);
+  --macos-accent-ring: rgba(142, 155, 170, 0.58);
+  --macos-accent-fg: #111519;
+}
+
+.dark[data-accent="brown"],
+.dark [data-accent="brown"] {
+  --macos-accent: #ac8e68;
+  --macos-accent-raw: #ac8e68;
+  --macos-accent-soft: rgba(172, 142, 104, 0.18);
+  --macos-accent-ring: rgba(172, 142, 104, 0.58);
+  --macos-accent-fg: #16110b;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--macos-window-bg);
+    color: var(--macos-label);
+    font-family:
+      "Ubac Sans",
+      "SF Pro Display",
+      "SF Pro Text",
+      -apple-system,
+      BlinkMacSystemFont,
+      "Inter",
+      "Ubuntu Sans",
+      sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    border-color: var(--macos-separator);
+  }
+
+  ::selection {
+    background: var(--macos-accent-soft);
+    color: var(--macos-label);
+  }
+
+  input,
+  textarea {
+    caret-color: var(--macos-accent);
+  }
+
+  a {
+    text-underline-offset: 3px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--macos-accent);
+    outline-offset: 2px;
+  }
+
+  button,
+  [role="button"] {
+    user-select: none;
+  }
+
+  /* Custom thin macOS overlay scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--macos-scrollbar-thumb) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--macos-scrollbar-thumb);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--macos-scrollbar-thumb-hover);
+  }
+
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vibrancy-sidebar {
+    background: var(--macos-sidebar-bg);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+  }
+
+  .vibrancy-popover {
+    background: var(--macos-popover-bg);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+  }
+
+  .vibrancy-sheet {
+    background: var(--macos-sheet-bg);
+    backdrop-filter: blur(32px) saturate(170%);
+    -webkit-backdrop-filter: blur(32px) saturate(170%);
+  }
+
+  .macos-titlebar {
+    background: var(--macos-titlebar-bg);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+  }
+
+  .ubac-specular-frame {
+    box-shadow:
+      inset 0 1px 0 var(--macos-specular-border),
+      var(--macos-shadow-window);
+    border: 1px solid var(--macos-window-border);
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+@keyframes ubac-star-orbit {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ubac-spark-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes ubac-heatwave-drift {
+  0% {
+    background-position: 0% 50%, 100% 30%, 50% 80%;
+  }
+  50% {
+    background-position: 60% 25%, 30% 70%, 80% 40%;
+  }
+  100% {
+    background-position: 0% 50%, 100% 30%, 50% 80%;
+  }
+}
+
+.ubac-star-orbit {
+  animation: ubac-star-orbit 4.8s linear infinite;
+}
+
+.ubac-spark-shimmer {
+  animation: ubac-spark-shimmer 1.8s cubic-bezier(0.32, 0.72, 0, 1) infinite;
+}
+
+.ubac-heatwave-css {
+  animation: ubac-heatwave-drift 16s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ubac-star-orbit,
+  .ubac-spark-shimmer,
+  .ubac-heatwave-css {
+    animation: none !important;
+  }
+}

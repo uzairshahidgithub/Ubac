@@ -1,0 +1,14 @@
+[Desktop Entry]
+Name=Ubac
+GenericName=Desktop Experience Controller
+Comment=Transform Ubuntu GNOME into a high-fidelity, performance-tuned macOS experience
+Exec=ubac %U
+Icon=ubac
+Terminal=false
+Type=Application
+Categories=Settings;DesktopSettings;GTK;
+Keywords=ubac;macos;theme;icons;wallpaper;appearance;typography;
+MimeType=x-scheme-handler/ubac;application/x-ubac-backup;
+StartupNotify=true
+StartupWMClass=ubac
+X-GNOME-UsesNotifications=true

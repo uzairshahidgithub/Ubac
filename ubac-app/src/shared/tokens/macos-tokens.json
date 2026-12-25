@@ -1,0 +1,124 @@
+{
+  "name": "Ubac macOS HIG Tokens",
+  "version": "1.0.0",
+  "colors": {
+    "light": {
+      "label": "#1D1D1F",
+      "secondaryLabel": "rgba(29, 29, 31, 0.68)",
+      "tertiaryLabel": "rgba(29, 29, 31, 0.44)",
+      "separator": "rgba(0, 0, 0, 0.08)",
+      "windowBackground": "#F5F5F7",
+      "sidebarBackground": "rgba(246, 246, 248, 0.78)",
+      "controlBackground": "rgba(255, 255, 255, 0.90)",
+      "elevatedCardBackground": "#FFFFFF",
+      "hoverTint": "rgba(0, 0, 0, 0.05)",
+      "pressedTint": "rgba(0, 0, 0, 0.09)",
+      "systemBlue": "#007AFF",
+      "systemRed": "#FF3B30",
+      "systemGreen": "#34C759",
+      "systemOrange": "#FF9500",
+      "systemYellow": "#FFCC00",
+      "systemPurple": "#AF52DE",
+      "systemPink": "#FF2D55",
+      "systemTeal": "#30B0C7",
+      "systemIndigo": "#5856D6",
+      "systemGray": "#8E8E93",
+      "trafficClose": "#FF5F57",
+      "trafficMinimize": "#FEBC2E",
+      "trafficZoom": "#28C840"
+    },
+    "dark": {
+      "label": "rgba(255, 255, 255, 0.92)",
+      "secondaryLabel": "rgba(235, 235, 245, 0.66)",
+      "tertiaryLabel": "rgba(235, 235, 245, 0.42)",
+      "separator": "rgba(255, 255, 255, 0.10)",
+      "windowBackground": "#1E1E1E",
+      "sidebarBackground": "rgba(38, 38, 40, 0.78)",
+      "controlBackground": "rgba(255, 255, 255, 0.10)",
+      "elevatedCardBackground": "rgba(255, 255, 255, 0.055)",
+      "hoverTint": "rgba(255, 255, 255, 0.07)",
+      "pressedTint": "rgba(255, 255, 255, 0.12)",
+      "systemBlue": "#0A84FF",
+      "systemRed": "#FF453A",
+      "systemGreen": "#30D158",
+      "systemOrange": "#FF9F0A",
+      "systemYellow": "#FFD60A",
+      "systemPurple": "#BF5AF2",
+      "systemPink": "#FF375F",
+      "systemTeal": "#40CBE0",
+      "systemIndigo": "#5E5CE6",
+      "systemGray": "#8E8E93",
+      "trafficClose": "#FF5F57",
+      "trafficMinimize": "#FEBC2E",
+      "trafficZoom": "#28C840"
+    },
+    "accents": {
+      "blue": { "light": "#007AFF", "dark": "#0A84FF", "label": "Blue" },
+      "purple": { "light": "#AF52DE", "dark": "#BF5AF2", "label": "Purple" },
+      "pink": { "light": "#FF2D55", "dark": "#FF375F", "label": "Pink" },
+      "red": { "light": "#FF3B30", "dark": "#FF453A", "label": "Red" },
+      "orange": { "light": "#FF9500", "dark": "#FF9F0A", "label": "Orange" },
+      "yellow": { "light": "#C88800", "dark": "#FFD60A", "label": "Yellow" },
+      "green": { "light": "#248A3D", "dark": "#30D158", "label": "Green" },
+      "teal": { "light": "#0071A4", "dark": "#40CBE0", "label": "Teal" },
+      "slate": { "light": "#5F7080", "dark": "#8E9BAA", "label": "Graphite" },
+      "brown": { "light": "#8A6240", "dark": "#AC8E68", "label": "Brown" }
+    }
+  },
+  "typography": {
+    "sans": "\"Ubac Sans\", \"SF Pro Display\", \"SF Pro Text\", -apple-system, BlinkMacSystemFont, \"Inter\", \"Ubuntu Sans\", sans-serif",
+    "serif": "\"Ubac Serif\", \"New York\", \"Source Serif 4\", Georgia, serif",
+    "mono": "\"Ubac Mono\", \"SF Mono\", \"JetBrainsMono Nerd Font\", \"Ubuntu Sans Mono\", monospace",
+    "scale": {
+      "display": { "size": "32px", "lineHeight": "1.12", "weight": 700, "tracking": "-0.028em" },
+      "title1": { "size": "22px", "lineHeight": "1.2", "weight": 700, "tracking": "-0.02em" },
+      "title2": { "size": "17px", "lineHeight": "1.28", "weight": 600, "tracking": "-0.015em" },
+      "headline": { "size": "14px", "lineHeight": "1.35", "weight": 600, "tracking": "-0.01em" },
+      "body": { "size": "13px", "lineHeight": "1.45", "weight": 400, "tracking": "0em" },
+      "subheadline": { "size": "12px", "lineHeight": "1.4", "weight": 400, "tracking": "0em" },
+      "caption": { "size": "11px", "lineHeight": "1.35", "weight": 500, "tracking": "0.01em" }
+    }
+  },
+  "spacing": {
+    "unit": 4,
+    "xs": "4px",
+    "sm": "8px",
+    "md": "12px",
+    "lg": "16px",
+    "xl": "20px",
+    "2xl": "24px",
+    "3xl": "32px"
+  },
+  "radius": {
+    "micro": "4px",
+    "segmentInner": "5px",
+    "control": "7px",
+    "card": "10px",
+    "popover": "10px",
+    "sheet": "12px",
+    "window": "12px",
+    "pill": "9999px"
+  },
+  "blur": {
+    "vibrancy": "blur(28px) saturate(180%)",
+    "popover": "blur(24px) saturate(180%)",
+    "sheet": "blur(32px) saturate(170%)"
+  },
+  "motion": {
+    "spring": {
+      "snappy": { "type": "spring", "stiffness": 380, "damping": 30, "mass": 0.8 },
+      "gentle": { "type": "spring", "stiffness": 180, "damping": 22, "mass": 1.0 },
+      "pop": { "type": "spring", "stiffness": 420, "damping": 24, "mass": 0.7 }
+    },
+    "ease": {
+      "macOS": [0.32, 0.72, 0, 1]
+    },
+    "durationMs": {
+      "press": 100,
+      "fast": 120,
+      "base": 180,
+      "medium": 240,
+      "slow": 320
+    }
+  }
+}

@@ -1,0 +1,10 @@
+MacOS-26-Gnome Wallpaper Collection
+===================================
+
+Bundled wallpapers in this directory are sourced from the MacOS-26-Gnome project:
+  Upstream Repository : https://github.com/xnoviiq/MacOS-26-Gnome
+  Wallpaper Subtree   : https://github.com/xnoviiq/MacOS-26-Gnome/tree/main/wallpapers
+  Upstream Commit SHA : c3eb105e79d9ea832ffacf188196065ad5c68a8d
+
+All artwork remains credited to the MacOS-26-Gnome authors and original artists.
+Bundled by Ubac for offline first-class GNOME background integration.

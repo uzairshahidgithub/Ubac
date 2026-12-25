@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="gnome-clipboard">
+  <schema id="org.gnome.shell.extensions.gnome-clipboard" path="/org/gnome/shell/extensions/gnome-clipboard/">
+    <!-- See also: https://developer.gnome.org/glib/stable/gvariant-format-strings.html -->
+
+    <key type="u" name="history-size">
+      <default>100</default>
+      <summary>Maximum size of history</summary>
+    </key>
+
+    <key type="b" name="clipboard-timer">
+      <default>false</default>
+      <summary>Read clipboard by timer</summary>
+    </key>
+
+    <key type="u" name="timer-interval">
+      <default>1000</default>
+      <summary>Timer interval (Millisecond)</summary>
+    </key>
+
+    <key type="b" name="save-pinned">
+      <default>false</default>
+      <summary>Save only pinned items</summary>
+    </key>
+
+    <key type="b" name="show-notifications">
+      <default>false</default>
+      <summary>Show notifications</summary>
+    </key>
+
+    <key type="b" name="store-images">
+      <default>true</default>
+      <summary>Store images</summary>
+      <description>Whether images copied to the clipboard are saved in the history.</description>
+    </key>
+
+    <key type="u" name="max-image-size">
+      <default>10</default>
+      <summary>Maximum image size (MB)</summary>
+      <description>Images larger than this size, in megabytes, are ignored.</description>
+    </key>
+
+    <key type="as" name="blacklist">
+      <default>[]</default>
+      <summary>Application blacklist</summary>
+    </key>
+
+    <key type="as" name="shortcut-menu">
+      <default>[]</default>
+      <summary>Shortcut to open history menu</summary>
+      <description>Keyboard shortcut to toggle the clipboard history menu.</description>
+    </key>
+
+    <key type="as" name="shortcut-clear">
+      <default>[]</default>
+      <summary>Shortcut to clear history</summary>
+      <description>Keyboard shortcut to clear all non-pinned clipboard items.</description>
+    </key>
+
+    <key type="as" name="shortcut-next">
+      <default>[]</default>
+      <summary>Shortcut to select next item</summary>
+      <description>Keyboard shortcut to cycle to the next item in history without opening the menu.</description>
+    </key>
+
+    <key type="as" name="shortcut-prev">
+      <default>[]</default>
+      <summary>Shortcut to select previous item</summary>
+      <description>Keyboard shortcut to cycle to the previous item in history without opening the menu.</description>
+    </key>
+
+    <key type="as" name="shortcut-capture">
+      <default>[]</default>
+      <summary>Shortcut to toggle capture</summary>
+      <description>Keyboard shortcut to pause and resume capturing clipboard items.</description>
+    </key>
+
+    <key type="u" name="log-level">
+      <default>2</default>
+      <summary>
+          Derive some log4j level/order
+          0 - OFF
+          1 - ERROR
+          2 - WARN
+          3 - INFO
+          4 - DEBUG
+      </summary>
+    </key>
+
+  </schema>
+</schemalist>
