@@ -116,11 +116,13 @@ class ThemeEngine:
         dconf_ctl: DconfController,
         dbus_client: GnomeShellDBusClient,
         backup_mgr: BackupManager,
+        icon_mgr: object | None = None,
     ) -> None:
         self._gs = gsettings_ctl
         self._dconf = dconf_ctl
         self._dbus = dbus_client
         self._backup = backup_mgr
+        self._icons = icon_mgr
         self._skin = DesktopSkinManager(gsettings_ctl)
 
     @property
@@ -231,11 +233,24 @@ class ThemeEngine:
 
         if bundled_dir.is_dir():
             self.user_themes_dir.mkdir(parents=True, exist_ok=True)
-            if not user_dir.is_dir():
+            need_sync = not user_dir.is_dir()
+            if not need_sync:
+                b_css = bundled_dir / "gnome-shell" / "gnome-shell.css"
+                u_css = user_dir / "gnome-shell" / "gnome-shell.css"
+                if b_css.is_file() and (
+                    not u_css.is_file()
+                    or b_css.stat().st_size != u_css.stat().st_size
+                    or b_css.stat().st_mtime_ns != u_css.stat().st_mtime_ns
+                ):
+                    need_sync = True
+            if need_sync:
                 staging = self.user_themes_dir / f".staging-{theme_name}-{uuid.uuid4().hex[:6]}"
                 shutil.copytree(bundled_dir, staging, symlinks=True)
-                if user_dir.exists():
-                    shutil.rmtree(user_dir)
+                if user_dir.exists() or user_dir.is_symlink():
+                    if user_dir.is_symlink():
+                        user_dir.unlink()
+                    else:
+                        shutil.rmtree(user_dir)
                 os.replace(staging, user_dir)
             # Also mirror into ~/.themes/<theme_name> for legacy GTK3/Shell lookups if missing
             legacy_root = Path.home() / ".themes"
@@ -413,10 +428,32 @@ class ThemeEngine:
 
         if self._gs.get_string(SCHEMA_INTERFACE, "gtk-theme", "") == "Ubac":
             self._skin.sync_user_gtk_config(scheme)
+            is_dark_mode = scheme == "prefer-dark"
             self._skin.configure_dock(
-                is_dark=(scheme == "prefer-dark"),
+                is_dark=is_dark_mode,
                 enable_blur=True,
             )
+
+        # Synchronize Dark/Light Ubac icon theme automatically when switching mode
+        cur_icon = self._gs.get_string(SCHEMA_INTERFACE, "icon-theme", "")
+        if cur_icon.startswith("Ubac-Icons") or self._gs.get_string(SCHEMA_INTERFACE, "gtk-theme", "") == "Ubac":
+            target_icon_pack = "Ubac-Icons-Dark" if scheme == "prefer-dark" else "Ubac-Icons-Light"
+            icon_mgr = self._icons
+            if icon_mgr is None:
+                from modules.icon_manager import IconManager
+
+                icon_mgr = IconManager(self._gs, self._backup)
+            try:
+                icon_mgr.apply_icon_theme(target_icon_pack, create_snapshot=False)
+                if self._gs.has_schema("org.gnome.shell.extensions.dock", "icon-style"):
+                    self._gs.set_string(
+                        "org.gnome.shell.extensions.dock",
+                        "icon-style",
+                        "dark" if scheme == "prefer-dark" else "default",
+                        strict=False,
+                    )
+            except Exception:
+                pass
 
         synced = False
         if pair_wallpapers and wallpaper_mgr is not None:

@@ -13,7 +13,7 @@ from modules.backup import BackupManager, RestorePoint
 from modules.desktop_skin import DesktopSkinManager
 from modules.extensions_manager import UBAC_REQUIRED_EXTENSIONS, ExtensionsManager
 from modules.font_manager import FontManager
-from modules.icon_manager import IconManager, IconThemeInfo
+from modules.icon_manager import UBAC_ICON_PACKS, IconManager, IconThemeInfo
 from modules.performance import PROFILES, PerformanceManager
 from modules.theme_engine import ThemeEngine
 from modules.wallpaper_manager import WallpaperItem, WallpaperManager, path_to_file_uri
@@ -95,8 +95,8 @@ class UbacController:
         self.dbus = dbus_client or GnomeShellDBusClient()
 
         self.backup = BackupManager(self.gsettings, self.dconf, self.prefs_store)
-        self.themes = ThemeEngine(self.gsettings, self.dconf, self.dbus, self.backup)
         self.icons = IconManager(self.gsettings, self.backup, self.prefs_store)
+        self.themes = ThemeEngine(self.gsettings, self.dconf, self.dbus, self.backup, icon_mgr=self.icons)
         self.wallpapers = WallpaperManager(self.gsettings, self.backup)
         self.performance = PerformanceManager(
             self.gsettings, self.dconf, self.dbus, self.prefs_store
@@ -330,7 +330,7 @@ class UbacController:
         live = self.gsettings.snapshot_live_appearance()
         return (
             live.get("gtk_theme") == "Ubac"
-            and live.get("icon_theme") in ("Ubac-Icons-Dark", "Ubac-Icons-Light")
+            and live.get("icon_theme") in UBAC_ICON_PACKS
         )
 
     def get_suite_modification_status(self) -> UbacSuiteStatus:
@@ -339,12 +339,12 @@ class UbacController:
         gtk_ok = live.get("gtk_theme") == "Ubac"
         shell_val = live.get("shell_theme", "")
         theme_ok = gtk_ok and (shell_val == "Ubac" or not shell_val)
-        icons_ok = live.get("icon_theme") in ("Ubac-Icons-Dark", "Ubac-Icons-Light")
+        icons_ok = live.get("icon_theme") in UBAC_ICON_PACKS
 
         ext_states = self.extensions.list_ubac_extensions(include_schema_keys=False)
         exts_ok = bool(ext_states) and all(s.installed and s.enabled for s in ext_states)
 
-        layout_ok = live.get("button_layout", "") == "close,minimize,maximize:"
+        layout_ok = live.get("button_layout", "") == ":minimize,maximize,close"
         wp_uri = live.get("picture_uri", "")
         wp_ok = (
             self.wallpapers.find_active_wallpaper() is not None
@@ -353,12 +353,21 @@ class UbacController:
             or "macos26" in wp_uri
         )
 
+        gdm_ok = theme_ok and (
+            os.environ.get("UBAC_TEST_ISOLATED") == "1"
+            or (
+                Path("/usr/share/gdm/dconf/95-ubac-settings").is_file()
+                and Path("/usr/share/gnome-shell/theme/Ubac/gnome-shell-theme.gresource").is_file()
+            )
+        )
+
         items = [
             UbacSuiteItemStatus("theme", "Ubac Theme", theme_ok),
             UbacSuiteItemStatus("icons", "Ubac Icons", icons_ok),
             UbacSuiteItemStatus("extensions", "GNOME Extensions", exts_ok),
             UbacSuiteItemStatus("layout", "Dock and Controls", layout_ok),
             UbacSuiteItemStatus("wallpaper", "Wallpapers", wp_ok),
+            UbacSuiteItemStatus("gdm", "Lock & GDM", gdm_ok),
         ]
         return UbacSuiteStatus(items=items)
 
@@ -375,11 +384,8 @@ class UbacController:
                 shutil.copytree(cursor_src, user_cursors, symlinks=True)
         self.gsettings.set_string(SCHEMA_INTERFACE, "cursor-theme", "Ubac-Cursors", strict=False)
 
-    def apply_full_ubac_suite(
-        self,
-        on_progress: Callable[[float, str], None] | None = None,
-    ) -> WizardExecutionResult:
-        """Apply the complete Ubac macOS experience (theme, icons, cursors, extensions, layout, wallpaper)."""
+    def build_live_selection(self) -> WizardSelection:
+        """Capture current desktop appearance settings into a WizardSelection."""
         live = self.gsettings.snapshot_live_appearance()
         scheme = live.get("color_scheme") or "prefer-dark"
         if scheme not in ("prefer-light", "prefer-dark", "default"):
@@ -389,29 +395,39 @@ class UbacController:
             live.get("icon_theme") == "Ubac-Icons-Light" or scheme == "prefer-light"
         ) else "Ubac-Icons-Dark"
 
-        # Preserve already-active Ubac wallpaper or slideshow
         active_wp = self.wallpapers.find_active_wallpaper()
         skip_wp = self.wallpapers.get_active_slideshow_folder() is not None
+        prefs = self.prefs_store.load()
 
-        sel = WizardSelection(
-            profile=self.prefs_store.load().active_profile_hint or "balanced",
+        return WizardSelection(
+            profile=prefs.active_profile_hint or "balanced",
             color_scheme=scheme,
             accent_color=accent,
             theme_name="Ubac",
             icon_theme=icon_pack,
             wallpaper_id=active_wp.id if active_wp is not None else "",
             skip_wallpaper=skip_wp,
+            create_restore_next_time=prefs.create_restore_before_next_change,
         )
-        first_time_setup = self.prefs_store.get_onboarding_stage() == "wizard"
+
+    def apply_full_ubac_suite(
+        self,
+        on_progress: Callable[[float, str], None] | None = None,
+        *,
+        selection: WizardSelection | None = None,
+        mark_wizard_applied: bool = True,
+    ) -> WizardExecutionResult:
+        """Apply the complete Ubac macOS experience (theme, icons, cursors, extensions, layout, wallpaper)."""
+        sel = selection if selection is not None else self.build_live_selection()
         res = self.execute_wizard(
             sel,
             on_progress=on_progress,
-            mark_wizard_applied=first_time_setup,
+            mark_wizard_applied=mark_wizard_applied,
         )
         self._install_ubac_cursors_if_available()
         self.fonts.sync_browser_fonts()
         api_enabled = bool(self.prefs_store.load().icon_api_enabled)
-        self.icons.sync_missing_desktop_icons_async(icon_pack, use_api=api_enabled)
+        self.icons.sync_missing_desktop_icons_async(sel.icon_theme, use_api=api_enabled)
         return res
 
     def reset_to_ubuntu_defaults(self) -> list[str]:
@@ -460,6 +476,7 @@ class UbacController:
             "/org/gnome/shell/extensions/dash-to-dock/",
             "/org/gnome/shell/extensions/blur-my-shell/",
             "/org/gnome/shell/extensions/macos-control-center/",
+            "/org/gnome/shell/extensions/Logo-menu/",
             "/org/gnome/shell/extensions/kiwi/",
             "/org/gnome/shell/extensions/clipboard-indicator/",
             "/org/gnome/shell/extensions/system-monitor/",
@@ -479,6 +496,7 @@ class UbacController:
 
         actions.extend(self.desktop_skin.reset_user_gtk_config())
         actions.extend(self.apps.restore_user_app_defaults())
+        actions.extend(self.icons.normalize_desktop_icon_overrides(clean_only=True))
 
         # 2b. Reset GNOME fonts, per-language Fontconfig, and browser font overrides
         actions.extend(self.fonts.reset_all_to_defaults(remove_custom_fonts=True))
@@ -490,6 +508,8 @@ class UbacController:
             Path.home() / ".themes" / "Ubac",
             xdg_data / "icons" / "Ubac-Icons-Dark",
             xdg_data / "icons" / "Ubac-Icons-Light",
+            xdg_data / "icons" / "Ubac-Icons-Clear",
+            xdg_data / "icons" / "Ubac-Icons-Tinted",
             xdg_data / "icons" / "Ubac-Icons-Base",
             xdg_data / "icons" / "Ubac-Cursors",
             get_ubac_data_dir(),

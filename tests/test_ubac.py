@@ -56,6 +56,9 @@ def sandbox_ctl(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> UbacControll
     cache.mkdir(parents=True, exist_ok=True)
     home_dir.mkdir(parents=True, exist_ok=True)
     sys_ext.mkdir(parents=True, exist_ok=True)
+    host_ubuntu_dock = Path("/usr/share/gnome-shell/extensions/ubuntu-dock@ubuntu.com")
+    if host_ubuntu_dock.is_dir():
+        (sys_ext / "ubuntu-dock@ubuntu.com").symlink_to(host_ubuntu_dock)
 
     # Note: keep shell's XDG_CONFIG_HOME intact so ca.desrt.dconf daemon and Gio.Settings
     # share the exact same isolated dconf database started with dbus-run-session.
@@ -168,7 +171,7 @@ def test_tc03_ubac_icon_packs_and_rollback(
     sandbox_ctl: UbacController,
     tmp_path: Path,
 ) -> None:
-    # 1. Only Ubac Dark & Light packs appear (no external MacOS-Like-Dark / MacTahoe names)
+    # 1. Strictly 2 Ubac icon packs appear cleanly (Dark and Light)
     packs = sandbox_ctl.icons.list_ubac_icon_packs()
     pack_names = [p.internal_name for p in packs]
     assert pack_names == ["Ubac-Icons-Dark", "Ubac-Icons-Light"]
@@ -555,11 +558,13 @@ def test_v2_04_extensions_tab_only_ubac_and_authentic_schemas(
     from modules.extensions_manager import UBAC_REQUIRED_EXTENSIONS
 
     states = sandbox_ctl.extensions.list_ubac_extensions(include_schema_keys=False)
-    assert len(states) == len(UBAC_REQUIRED_EXTENSIONS) == 10
-    cc_pre = next(s for s in states if s.spec.uuid == "macos-control-center@keyunge.dev")
-    assert cc_pre.installed is False
-    dock_pre = next(s for s in states if s.spec.uuid == "dock@niro.local")
-    assert dock_pre.installed is False
+    assert len(states) == len(UBAC_REQUIRED_EXTENSIONS) == 9
+    logo_pre = next(s for s in states if s.spec.uuid == "logomenu@aryan_k")
+    assert logo_pre.installed is False
+    kiwi_pre = next(s for s in states if s.spec.uuid == "kiwi@kemma")
+    assert kiwi_pre.installed is False
+    dock_pre = next(s for s in states if s.spec.uuid == "ubuntu-dock@ubuntu.com")
+    assert dock_pre.installed is True
     clip_pre = next(s for s in states if s.spec.uuid == "clipboard-indicator@tudmotu.com")
     assert clip_pre.installed is False
 
@@ -570,12 +575,11 @@ def test_v2_04_extensions_tab_only_ubac_and_authentic_schemas(
     full_states = sandbox_ctl.extensions.list_ubac_extensions(include_schema_keys=True)
     assert all(s.installed for s in full_states)
     expected_schemas = {
-        "macos-control-center@keyunge.dev": "org.gnome.shell.extensions.macos-control-center",
-        "dock@niro.local": "org.gnome.shell.extensions.dock",
+        "ubuntu-dock@ubuntu.com": "org.gnome.shell.extensions.dash-to-dock",
+        "logomenu@aryan_k": "org.gnome.shell.extensions.logo-menu",
         "kiwi@kemma": "org.gnome.shell.extensions.kiwi",
         "clipboard-indicator@tudmotu.com": "org.gnome.shell.extensions.clipboard-indicator",
         "system-monitor@gnome-shell-extensions.gcampax.github.com": "org.gnome.shell.extensions.system-monitor",
-        "snaptile@muse83": "org.gnome.shell.extensions.snaptile",
         "emoji-copy@felipeftn": "org.gnome.shell.extensions.emoji-copy",
     }
     for uid, expected_sid in expected_schemas.items():
@@ -583,12 +587,23 @@ def test_v2_04_extensions_tab_only_ubac_and_authentic_schemas(
         assert st.schema_id == expected_sid
         assert len(st.keys) >= 1
 
-    # Mutate SnapTile and Clipboard Indicator authentic GSettings keys + verify read-back
-    snap_st = next(s for s in full_states if s.spec.uuid == "snaptile@muse83")
+    # Mutate Logo Menu authentic GSettings key + verify read-back
+    logo_st = next(s for s in full_states if s.spec.uuid == "logomenu@aryan_k")
+    lmut = sandbox_ctl.extensions.set_extension_key(
+        "logomenu@aryan_k",
+        logo_st.schema_id,
+        "menu-button-icon-image",
+        5,
+    )
+    assert lmut.write_result.matched is True
+    assert lmut.write_result.actual == 5
+
+    # Mutate Kiwi authentic GSettings key + verify read-back
+    kiwi_st = next(s for s in full_states if s.spec.uuid == "kiwi@kemma")
     mut = sandbox_ctl.extensions.set_extension_key(
-        "snaptile@muse83",
-        snap_st.schema_id,
-        "per-workspace",
+        "kiwi@kemma",
+        kiwi_st.schema_id,
+        "hide-activities-button",
         True,
     )
     assert mut.write_result.matched is True
@@ -798,6 +813,7 @@ def test_v4_01_glass_hero_tile_live_gradient_arrow_reveal_and_minimal_cards(
         "GNOME Extensions",
         "Dock and Controls",
         "Wallpapers",
+        "Lock & GDM",
     ]
     win.close()
 
@@ -927,7 +943,34 @@ def test_v5_01_heatwave_shapeblur_thoughtline_and_tile_layout(
         assert app._main_window.is_visible() is True
         assert not popup_win.is_visible()
         assert sandbox_ctl.prefs_store.get_onboarding_stage() == "dashboard"
-        app._main_window.close()
+
+        # 4. Clicking Apply / Reapply inside Dashboard launches apply popup -> loading -> auto-logout -> stage="get_started"
+        reapply_logout: list[bool] = []
+        set_logout_test_hook(lambda: reapply_logout.append(True))
+        app._main_window.hero_apply_button.emit("clicked")
+        while GLib.MainContext.default().pending():
+            GLib.MainContext.default().iteration(False)
+        reapply_win = next(
+            (w for w in app.get_windows() if isinstance(w, UbacWizardWindow) and w.is_visible()),
+            None,
+        )
+        assert reapply_win is not None
+        deadline = time.monotonic() + 12.0
+        while time.monotonic() < deadline:
+            while GLib.MainContext.default().pending():
+                GLib.MainContext.default().iteration(False)
+            if reapply_logout:
+                break
+            time.sleep(0.02)
+        assert reapply_logout == [True]
+        assert sandbox_ctl.prefs_store.get_onboarding_stage() == "get_started"
+        reapply_win.close()
+
+        # 5. Next launch after Reapply logout presents Ubac 1.0 Continue popup again cleanly
+        app.do_activate()
+        popup2 = next((w for w in app.get_windows() if isinstance(w, GetStartedWindow) and w.is_visible()), None)
+        assert popup2 is not None
+        popup2.close()
     finally:
         set_logout_test_hook(None)
 
@@ -1261,6 +1304,7 @@ def test_v7_01_tahoe_skin_dock_blur_tiling_and_macos_icon_matcher(
     sandbox_ctl: UbacController,
     tmp_path: Path,
 ) -> None:
+    import hashlib
     from PIL import Image
 
     from modules.macos_icon_matcher import (
@@ -1277,36 +1321,84 @@ def test_v7_01_tahoe_skin_dock_blur_tiling_and_macos_icon_matcher(
     bms_css = (REPO_ROOT / "assets" / "extensions" / "blur-my-shell@aunetx" / "stylesheet.css").read_text(
         encoding="utf-8", errors="ignore"
     )
-    dock_css = (REPO_ROOT / "assets" / "extensions" / "dock@niro.local" / "stylesheet.css").read_text(
-        encoding="utf-8", errors="ignore"
-    )
-    bms_targets = (
-        REPO_ROOT / "assets" / "extensions" / "blur-my-shell@aunetx" / "components" / "dock" / "dock_targets.js"
-    ).read_text(encoding="utf-8", errors="ignore")
-
-    assert "UBAC-TAHOE-LIQUID-GLASS-BEGIN" in gtk4_light
-    assert "UBAC-TAHOE-LIQUID-GLASS-BEGIN" in gtk4_dark
-    assert "UBAC-TAHOE-CORE-APPS-BEGIN" in gtk4_light
-    assert "UBAC-TAHOE-CORE-APPS-BEGIN" in gtk4_dark
-    assert "--window-bg-color: #f4f7fc;" in gtk4_light
-    assert "--window-bg-color: #1c1d21;" in gtk4_dark
-    assert gtk4_light != gtk4_dark
-    assert "UBAC-TAHOE-LIQUID-GLASS-BEGIN" in gtk3_light
     assert "UBAC-TAHOE-SHELL-BEGIN" in shell_css
     assert "UBAC-TAHOE-SHELL-BEGIN" in bms_css
-    assert "UBAC-TAHOE-DOCK-BEGIN" in dock_css
-    assert "niroDock" in bms_targets
+    assert "height: 30px !important;" in shell_css
+    assert "icon-size: 16px !important;" in shell_css
+    assert "width: 15px !important;" not in shell_css
 
-    # 2. Verify Control Center Apple SF symbols & Tahoe Light/Dark folders + icons
-    shell_status = u_theme / "gnome-shell" / "icons" / "scalable" / "status"
+    # Dock and Light overview pipelines use fast single-pass blur with lowest light veil
+    from modules.desktop_skin import _build_tahoe_blur_pipelines_variant
+    pipelines = _build_tahoe_blur_pipelines_variant().unpack()
+    for pipe_key in ("pipeline_dock", "pipeline_dock_light", "pipeline_default_light"):
+        fx_list = pipelines[pipe_key]["effects"]
+        assert len(fx_list) == 1, f"{pipe_key} must use single-pass blur, got {fx_list}"
+        assert fx_list[0]["type"] == "dual_kawase_blur"
+    assert "background-color: rgba(255, 255, 255, 0.16) !important;" in bms_css
+
+    # Kiwi window title strips "-- ..." / "— ..." subtitles cleanly & defaults show-window-subtitle=false
+    kiwi_schema = (REPO_ROOT / "assets" / "extensions" / "kiwi@kemma" / "schemas" / "org.gnome.shell.extensions.kiwi.gschema.xml").read_text(encoding="utf-8")
+    assert '<key name="show-window-subtitle" type="b">\n        <default>false</default>' in kiwi_schema
+    kiwi_title_js = (REPO_ROOT / "assets" / "extensions" / "kiwi@kemma" / "apps" / "windowTitle.js").read_text(encoding="utf-8")
+    assert "windowTitle.indexOf(' -- ')" in kiwi_title_js
+
+    # Dock blur rounded corners avoid matrix/fwidth NaN and align strictly interior to dash-background
+    kawase_js = (REPO_ROOT / "assets" / "extensions" / "blur-my-shell@aunetx" / "effects" / "blur" / "kawase_passes.js").read_text(encoding="utf-8")
+    assert "bms_antialias_width" not in kawase_js.split("corner_coverage", 1)[1]
+    assert "pipelineSynced" in (REPO_ROOT / "assets" / "extensions" / "blur-my-shell@aunetx" / "components" / "dock" / "dock_surface.js").read_text(encoding="utf-8")
+    assert "_dock_has_straight_corners" in (REPO_ROOT / "assets" / "extensions" / "blur-my-shell@aunetx" / "components" / "dock" / "dock_targets.js").read_text(encoding="utf-8")
+
+    # Verify Light <-> Dark mode switches Ubac-Icons-Light and Ubac-Icons-Dark automatically
+    sandbox_ctl.themes.apply_theme("Ubac", create_snapshot=False, apply_shell=False)
+    sandbox_ctl.themes.apply_color_scheme("prefer-light")
+    assert sandbox_ctl.gsettings.get_string(SCHEMA_INTERFACE, "icon-theme") == "Ubac-Icons-Light"
+    sandbox_ctl.themes.apply_color_scheme("prefer-dark")
+    assert sandbox_ctl.gsettings.get_string(SCHEMA_INTERFACE, "icon-theme") == "Ubac-Icons-Dark"
+
+    # Verify Light pack never inherits Dark pack and distinct Light vs Dark app icons exist
+    light_idx_txt = (REPO_ROOT / "assets" / "icons" / "Ubac-Icons-Light" / "index.theme").read_text(encoding="utf-8")
+    assert "Ubac-Icons-Dark" not in light_idx_txt
+    for app_stem in ("org.gnome.Nautilus", "discord", "telegram", "firefox", "google-chrome", "brave", "virtualbox", "antigravity-ide"):
+        l_png = REPO_ROOT / "assets" / "icons" / "Ubac-Icons-Light" / "apps" / "256" / f"{app_stem}.png"
+        assert l_png.is_file(), f"Missing Light mode icon for {app_stem}"
+        d_png = REPO_ROOT / "assets" / "icons" / "Ubac-Icons-Dark" / "apps" / "256" / f"{app_stem}.png"
+        if d_png.is_file():
+            assert hashlib.sha256(l_png.read_bytes()).digest() != hashlib.sha256(d_png.read_bytes()).digest(), (
+                f"Expected distinct Light vs Dark icon for {app_stem}"
+            )
+
+    # 2. Verify Control Center Apple SF symbols, accurate Wi-Fi bars, Ubuntu emblem, & Tahoe folders
+    shell_icons_root = u_theme / "gnome-shell" / "icons" / "scalable"
+    shell_status = shell_icons_root / "status"
     for sym in (
+        "network-wireless-signal-none-symbolic.svg",
+        "network-wireless-signal-weak-symbolic.svg",
+        "network-wireless-signal-ok-symbolic.svg",
+        "network-wireless-signal-good-symbolic.svg",
         "network-wireless-signal-excellent-symbolic.svg",
+        "network-wireless-disabled-symbolic.svg",
         "bluetooth-active-symbolic.svg",
         "audio-volume-high-symbolic.svg",
+        "audio-volume-low-symbolic.svg",
         "view-more-symbolic.svg",
         "battery-level-100-symbolic.svg",
+        "preferences-system-symbolic.svg",
+        "emblem-system-symbolic.svg",
+        "org.gnome.Settings-symbolic.svg",
     ):
         assert (shell_status / sym).is_file(), f"Missing Control Center SVG: {sym}"
+    # Weak/Ok/Excellent Wi-Fi bars must be visually distinct (not identical paths)
+    wifi_weak_txt = (shell_status / "network-wireless-signal-weak-symbolic.svg").read_text(encoding="utf-8")
+    wifi_ok_txt = (shell_status / "network-wireless-signal-ok-symbolic.svg").read_text(encoding="utf-8")
+    wifi_good_txt = (shell_status / "network-wireless-signal-good-symbolic.svg").read_text(encoding="utf-8")
+    assert wifi_weak_txt != wifi_ok_txt and wifi_ok_txt != wifi_good_txt
+    assert wifi_weak_txt.count('opacity="0.3"') == 2 and wifi_ok_txt.count('opacity="0.3"') == 1
+    # Top-left panel logo must be Ubuntu Circle-of-Friends emblem, never Apple logo
+    start_svg = (shell_icons_root / "places" / "start-here-symbolic.svg").read_text(encoding="utf-8")
+    assert "10.176 10.551" in start_svg and "286.57" not in start_svg
+    # Light-mode Quick Settings checked state & slider colors must be present in BMS stylesheet
+    assert ".bms-popup-background-light .quick-toggle:checked" in bms_css
+    assert ".bms-popup-background-light .slider" in bms_css
 
     for pack in ("Ubac-Icons-Light", "Ubac-Icons-Dark"):
         pdir = REPO_ROOT / "assets" / "icons" / pack
@@ -1334,6 +1426,31 @@ def test_v7_01_tahoe_skin_dock_blur_tiling_and_macos_icon_matcher(
     removed_gtk = sandbox_ctl.desktop_skin.reset_user_gtk_config()
     assert removed_gtk
     assert not (cfg4 / "gtk.css").exists()
+
+    # 3b. Verify Blur my Shell Tahoe pipelines build & serialize cleanly with GLib.Variant("a{sa{sv}}")
+    from modules.desktop_skin import SCHEMA_BMS, SCHEMA_BMS_DOCK, _build_tahoe_blur_pipelines_variant
+
+    pv = _build_tahoe_blur_pipelines_variant()
+    unpacked_pipelines = pv.unpack()
+    for pname in (
+        "pipeline_default",
+        "pipeline_default_light",
+        "pipeline_panel",
+        "pipeline_panel_light",
+        "pipeline_dock",
+        "pipeline_dock_light",
+    ):
+        assert pname in unpacked_pipelines
+    # Both Dark & Light dock pipelines stay single-pass dual_kawase_blur so built-in SDF corners clip cleanly
+    assert len(unpacked_pipelines["pipeline_dock"]["effects"]) == 1
+    assert unpacked_pipelines["pipeline_dock"]["effects"][0]["type"] == "dual_kawase_blur"
+    assert len(unpacked_pipelines["pipeline_dock_light"]["effects"]) == 1
+    assert unpacked_pipelines["pipeline_dock_light"]["effects"][0]["type"] == "dual_kawase_blur"
+    if sandbox_ctl.desktop_skin._gs.has_schema(SCHEMA_BMS, "pipelines"):
+        sandbox_ctl.desktop_skin.configure_blur_my_shell(True, is_dark=False)
+        saved_p = sandbox_ctl.desktop_skin._gs.get_settings(SCHEMA_BMS).get_value("pipelines").unpack()
+        assert "pipeline_dock_light" in saved_p
+        assert sandbox_ctl.desktop_skin._gs.get_settings(SCHEMA_BMS_DOCK).get_int("style-dash-to-dock") == 1
 
     # 4. Verify macOS icons API selector & 4x supersampled squircle fallback synthesizer
     hits = [
@@ -1440,4 +1557,64 @@ def test_v8_01_icon_api_popup_gating_and_core_apps_replacement(
         assert getattr(win, "_icon_api_popup", None) is not None
         win._icon_api_popup.close()
         win.close()
+
+
+def test_v9_01_gdm_lockscreen_monogram_and_gresource(sandbox_ctl: UbacController) -> None:
+    from PIL import Image
+
+    gdm_dir = REPO_ROOT / "assets" / "gdm"
+    dark_svg = gdm_dir / "ubac-logo-text-dark.svg"
+    light_svg = gdm_dir / "ubac-logo-text.svg"
+    assert dark_svg.is_file() and light_svg.is_file()
+
+    dark_txt = dark_svg.read_text(encoding="utf-8")
+    light_txt = light_svg.read_text(encoding="utf-8")
+    assert "#e95420" not in dark_txt
+    assert "<path" not in dark_txt and "<path" not in light_txt
+    assert "<text" not in dark_txt and "<text" not in light_txt
+    assert 'aria-label="Ubac Logo"' in dark_txt and "data:image/png;base64," in dark_txt
+    assert 'aria-label="Ubac Logo"' in light_txt and "data:image/png;base64," in light_txt
+    assert "#ffffff" in dark_txt and "#1c1d21" in light_txt
+    assert "ubuntu" not in dark_txt.lower() and "ubuntu" not in light_txt.lower()
+
+    backdrop = REPO_ROOT / "assets" / "themes" / "Ubac" / "gnome-shell" / "assets" / "ubac-gdm-backdrop.jpg"
+    assert backdrop.is_file()
+    with Image.open(backdrop) as im:
+        assert im.size == (1920, 1080)
+
+    gres = gdm_dir / "gnome-shell-theme.gresource"
+    assert gres.is_file()
+    lst = subprocess.run(["gresource", "list", str(gres)], check=True, capture_output=True, text=True)
+    res_paths = set(lst.stdout.splitlines())
+    for required in (
+        "/org/gnome/shell/theme/gdm.css",
+        "/org/gnome/shell/theme/gnome-shell.css",
+        "/org/gnome/shell/theme/Yaru/gnome-shell.css",
+        "/org/gnome/shell/theme/Yaru/gnome-shell-dark.css",
+        "/org/gnome/shell/theme/assets/ubac-gdm-backdrop.jpg",
+        "/org/gnome/shell/theme/Yaru/assets/ubac-gdm-backdrop.jpg",
+        "/org/gnome/shell/theme/gnome-shell-start.svg",
+    ):
+        assert required in res_paths, f"Missing {required} in compiled GDM gresource"
+
+    gdm_css = subprocess.run(
+        ["gresource", "extract", str(gres), "/org/gnome/shell/theme/gdm.css"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    assert "UBAC-GDM-LOCKSCREEN-BEGIN" in gdm_css
+    assert "ubac-gdm-backdrop.jpg" in gdm_css
+    assert "#06182c" not in gdm_css and "#101216" in gdm_css
+    assert "gdm3theme-blur" in gdm_css
+    assert ".unlock-dialog-clock" in gdm_css
+    assert ".login-dialog-user-list-item" in gdm_css
+    assert "width: 30px !important" not in gdm_css
+
+    status = sandbox_ctl.get_suite_modification_status()
+    assert any(item.key == "gdm" and item.label == "Lock & GDM" for item in status.items)
+
+    sh_chk = subprocess.run(["sh", "-n", str(REPO_ROOT / "debian" / "prerm")], capture_output=True, text=True)
+    assert sh_chk.returncode == 0, sh_chk.stderr
+
 

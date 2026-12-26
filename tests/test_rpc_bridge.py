@@ -16,6 +16,7 @@ if str(GUI_ROOT) not in sys.path:
     sys.path.insert(0, str(GUI_ROOT))
 
 from controller import UbacController  # noqa: E402
+from modules.extensions_manager import UBAC_REQUIRED_EXTENSIONS  # noqa: E402
 from prefs import PreferencesStore  # noqa: E402
 from rpc_bridge import UbacAssetServer, UbacRpcBridge  # noqa: E402
 from system.session_ctl import set_logout_test_hook  # noqa: E402
@@ -100,7 +101,7 @@ def test_rpc_http_endpoint_and_path_traversal_blocked(isolated_bridge) -> None:
 
     # Appearance, extensions, performance, backups, and about endpoints return valid payloads
     assert bridge.dispatch("appearance.getState")["suiteStatus"]["items"]
-    assert len(bridge.dispatch("extensions.list")["extensions"]) == 10
+    assert len(bridge.dispatch("extensions.list")["extensions"]) == len(UBAC_REQUIRED_EXTENSIONS) == 9
     assert len(bridge.dispatch("performance.getState")["profiles"]) == 3
     assert "points" in bridge.dispatch("backups.list")
 

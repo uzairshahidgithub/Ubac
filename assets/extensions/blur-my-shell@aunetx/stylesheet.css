@@ -4176,19 +4176,26 @@ StBoxLayout > StWidget > #dash.dark-dash > .dash-background,
 .light-dash.dash-background,
 #dash.light-dash > .dash-background.light-dash,
 #dash.light-dash .dash-background,
+#dashtodockContainer.bottom #dash.light-dash .dash-background,
+#dashtodockContainer.bottom.shrink #dash.light-dash .dash-background,
 .light-dash .multimonitor-dock .dash-background,
 .multimonitor-dock.light-dash .dash-background {
-    background: rgba(255, 255, 255, 0.22) !important;
-    background-color: rgba(255, 255, 255, 0.22) !important;
-    border: 1px solid rgba(255, 255, 255, 0.62) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 10px 30px rgba(0, 0, 0, 0.14) !important;
-    border-radius: 22px !important;
+    background: rgba(255, 255, 255, 0.32) !important;
+    background-color: rgba(255, 255, 255, 0.32) !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 8px 26px rgba(0, 0, 0, 0.14) !important;
+    border-radius: 23px !important;
+    padding: 0 !important;
+    margin: 0 !important;
 }
 
 .light-dash .dash-separator,
 #dash.light-dash .dash-separator,
+#dashtodockContainer.bottom #dash.light-dash .dash-separator,
 .multimonitor-dock.light-dash .dash-separator {
-    background-color: rgba(15, 23, 42, 0.20) !important;
+    background-color: rgba(15, 23, 42, 0.14) !important;
+    width: 1px !important;
+    margin: 12px 6px 15px 6px !important;
 }
 
 .light-dash .app-grid-running-dot,
@@ -4196,36 +4203,123 @@ StBoxLayout > StWidget > #dash.dark-dash > .dash-background,
 .light-dash .running-dot,
 #dash.light-dash .app-grid-running-dot,
 #dash.light-dash .app-well-app-running-dot,
-#dash.light-dash .running-dot {
-    background-color: rgba(18, 22, 32, 0.84) !important;
+#dash.light-dash .running-dot,
+#dashtodockContainer #dash.light-dash .app-grid-running-dot,
+#dashtodockContainer #dash.light-dash .app-well-app-running-dot,
+#dashtodockContainer #dash.light-dash .running-dot,
+#dashtodockContainer #dash.light-dash StWidget.focused .app-grid-running-dot,
+#dashtodockContainer #dash.light-dash StWidget.focused .app-well-app-running-dot {
+    width: 4px !important;
+    height: 4px !important;
+    border-radius: 99px !important;
+    margin-bottom: 0px !important;
+    offset-y: 7px !important;
+    offset-x: 0px !important;
+    border: none !important;
+    background-color: rgba(18, 22, 32, 0.85) !important;
 }
 
 .dark-dash .dash-background,
 .dark-dash.dash-background,
 #dash.dark-dash > .dash-background.dark-dash,
 #dash.dark-dash .dash-background,
+#dashtodockContainer.bottom #dash.dark-dash .dash-background,
+#dashtodockContainer.bottom.shrink #dash.dark-dash .dash-background,
 .dark-dash .multimonitor-dock .dash-background,
 .multimonitor-dock.dark-dash .dash-background {
-    background: rgba(24, 26, 34, 0.44) !important;
-    background-color: rgba(24, 26, 34, 0.44) !important;
-    border: 1px solid rgba(255, 255, 255, 0.20) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 34px rgba(0, 0, 0, 0.40) !important;
-    border-radius: 22px !important;
+    background: rgba(24, 26, 34, 0.34) !important;
+    background-color: rgba(24, 26, 34, 0.34) !important;
+    border: 1px solid rgba(255, 255, 255, 0.045) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 28px rgba(0, 0, 0, 0.26) !important;
+    border-radius: 23px !important;
+    padding: 0 !important;
+    margin: 0 !important;
 }
 
 .dark-dash .dash-separator,
 #dash.dark-dash .dash-separator,
+#dashtodockContainer.bottom #dash.dark-dash .dash-separator,
 .multimonitor-dock.dark-dash .dash-separator {
+    background-color: rgba(255, 255, 255, 0.14) !important;
+    width: 1px !important;
+    margin: 12px 6px 15px 6px !important;
+}
+
+.dark-dash .app-grid-running-dot,
+.dark-dash .app-well-app-running-dot,
+.dark-dash .running-dot,
+#dash.dark-dash .app-grid-running-dot,
+#dash.dark-dash .app-well-app-running-dot,
+#dash.dark-dash .running-dot,
+#dashtodockContainer #dash.dark-dash .app-grid-running-dot,
+#dashtodockContainer #dash.dark-dash .app-well-app-running-dot,
+#dashtodockContainer #dash.dark-dash .running-dot,
+#dashtodockContainer #dash.dark-dash StWidget.focused .app-grid-running-dot,
+#dashtodockContainer #dash.dark-dash StWidget.focused .app-well-app-running-dot {
+    width: 4px !important;
+    height: 4px !important;
+    border-radius: 99px !important;
+    margin-bottom: 0px !important;
+    offset-y: 7px !important;
+    offset-x: 0px !important;
+    border: none !important;
+    background-color: rgba(255, 255, 255, 0.88) !important;
+}
+
+/* App Folder Light & Dark Blur + Lowest Clean Light Overview Transparency */
+.overview-components-light #overviewGroup,
+.overview-components-light #overviewGroup.blurred-overview,
+.overview-components-light .apps-scroll-view,
+.overview-components-light #appDisplay {
+    background-color: transparent !important;
+}
+
+.search-entry.overview-components-light,
+.overview-components-light #overviewGroup .search-entry {
+    background-color: rgba(255, 255, 255, 0.22) !important;
+    border: 1px solid rgba(255, 255, 255, 0.36) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.40), 0 4px 14px rgba(15, 23, 42, 0.08) !important;
+    color: rgba(15, 20, 30, 0.92) !important;
+}
+
+.search-entry.overview-components-light:focus,
+.overview-components-light #overviewGroup .search-entry:focus {
+    background-color: rgba(255, 255, 255, 0.30) !important;
+    border-color: rgba(255, 255, 255, 0.54) !important;
+}
+
+.overview-components-light #overviewGroup .search-section-content,
+.overview-components-light #overviewGroup .page-navigation-arrow,
+.overview-components-light #appDisplay .overview-tile.app-folder,
+.overview-components-light #appDisplay .app-folder,
+.overview-components-light #overviewGroup .overview-tile.app-folder,
+.overview-components-light #overviewGroup .app-folder {
+    background-color: rgba(255, 255, 255, 0.16) !important;
+    border: 1px solid rgba(255, 255, 255, 0.26) !important;
+}
+
+.overview-components-light #overviewGroup .page-navigation-arrow:hover,
+.overview-components-light #overviewGroup .page-navigation-arrow:focus,
+.overview-components-light #overviewGroup .search-section .overview-tile:hover,
+.overview-components-light #overviewGroup .search-section .grid-search-result:hover,
+.overview-components-light #appDisplay .app-folder:hover,
+.overview-components-light #overviewGroup .app-folder:hover {
     background-color: rgba(255, 255, 255, 0.24) !important;
 }
 
-/* App Folder Light & Dark Blur + Text Color Clarity */
+.overview-components-light #overviewGroup .page-navigation-arrow:active,
+.overview-components-light #overviewGroup .search-section .overview-tile:active,
+.overview-components-light #appDisplay .app-folder:active,
+.overview-components-light #overviewGroup .app-folder:active {
+    background-color: rgba(255, 255, 255, 0.32) !important;
+}
+
 .app-folder-dialog.appfolder-dialogs-light {
     color: rgba(15, 20, 30, 0.94) !important;
-    background-color: rgba(255, 255, 255, 0.36) !important;
-    border: 1px solid rgba(255, 255, 255, 0.66) !important;
+    background-color: rgba(255, 255, 255, 0.24) !important;
+    border: 1px solid rgba(255, 255, 255, 0.48) !important;
     border-radius: 28px !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.80), 0 18px 48px rgba(0, 0, 0, 0.16) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.62), 0 18px 48px rgba(0, 0, 0, 0.14) !important;
 }
 
 .app-folder-dialog.appfolder-dialogs-dark {
@@ -4236,56 +4330,327 @@ StBoxLayout > StWidget > #dash.dark-dash > .dash-background,
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 20px 52px rgba(0, 0, 0, 0.42) !important;
 }
 
-/* Light/Dark Popup & Quick Settings Frosted Control Pills */
+/* Light Mode Control Center (Quick Settings), Sliders, Submenus & Notification Center */
 .bms-popup-background-light .popup-menu-content,
 .bms-popup-background-light .quick-settings,
-.bms-popup-background-light .quick-toggle-menu,
-.bms-popup-background-light .message,
+.bms-popup-background-light .datemenu-popover,
+.bms-popup-background-light .osd-window,
 .bms-popup-surface-light .popup-menu-content,
-.bms-popup-surface-light .quick-settings {
-    background: rgba(255, 255, 255, 0.36) !important;
-    border: 1px solid rgba(255, 255, 255, 0.62) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.80), 0 16px 40px rgba(0, 0, 0, 0.14) !important;
+.bms-popup-surface-light .quick-settings,
+.bms-popup-surface-light .datemenu-popover {
+    background: rgba(244, 246, 250, 0.68) !important;
+    border: 1px solid rgba(255, 255, 255, 0.78) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 16px 40px rgba(15, 23, 42, 0.14) !important;
     color: rgba(15, 20, 30, 0.92) !important;
 }
 
 .bms-popup-background-light .quick-toggle,
 .bms-popup-background-light .quick-toggle-has-menu .quick-toggle-menu-button,
-.bms-popup-background-light .icon-button,
-.bms-popup-background-light .button {
-    background-color: rgba(255, 255, 255, 0.48) !important;
-    border: 1px solid rgba(255, 255, 255, 0.64) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2px 6px rgba(15, 23, 42, 0.06) !important;
+.bms-popup-background-light .quick-settings .icon-button,
+.bms-popup-background-light .quick-settings-system-item .icon-button,
+.bms-popup-background-light .quick-settings-system-item .button,
+.bms-popup-background-light .quick-settings-system-item .power-item,
+.bms-popup-background-light .popup-menu-content .button,
+.bms-popup-surface-light .quick-toggle,
+.bms-popup-surface-light .quick-toggle-has-menu .quick-toggle-menu-button,
+.bms-popup-surface-light .quick-settings .icon-button,
+.bms-popup-surface-light .quick-settings-system-item .icon-button {
+    background-color: rgba(255, 255, 255, 0.60) !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 1px 3px rgba(15, 23, 42, 0.05) !important;
     color: rgba(15, 20, 30, 0.92) !important;
 }
 
-.bms-popup-background-light .quick-toggle:hover,
-.bms-popup-background-light .icon-button:hover,
-.bms-popup-background-light .button:hover {
-    background-color: rgba(255, 255, 255, 0.68) !important;
+.bms-popup-background-light .quick-toggle .quick-toggle-title,
+.bms-popup-background-light .quick-toggle StLabel,
+.bms-popup-surface-light .quick-toggle .quick-toggle-title {
+    color: rgba(15, 20, 30, 0.92) !important;
 }
 
+.bms-popup-background-light .quick-toggle .quick-toggle-subtitle,
+.bms-popup-surface-light .quick-toggle .quick-toggle-subtitle {
+    color: rgba(15, 20, 30, 0.58) !important;
+}
+
+.bms-popup-background-light .quick-toggle:hover,
+.bms-popup-background-light .quick-toggle-has-menu .quick-toggle-menu-button:hover,
+.bms-popup-background-light .quick-settings .icon-button:hover,
+.bms-popup-background-light .quick-settings-system-item .icon-button:hover,
+.bms-popup-background-light .popup-menu-content .button:hover,
+.bms-popup-surface-light .quick-toggle:hover,
+.bms-popup-surface-light .quick-toggle-has-menu .quick-toggle-menu-button:hover,
+.bms-popup-surface-light .quick-settings .icon-button:hover {
+    background-color: rgba(255, 255, 255, 0.84) !important;
+    border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+.bms-popup-background-light .quick-toggle:checked,
+.bms-popup-background-light .quick-toggle-has-menu .quick-toggle-menu-button:checked,
+.bms-popup-surface-light .quick-toggle:checked,
+.bms-popup-surface-light .quick-toggle-has-menu .quick-toggle-menu-button:checked {
+    background-color: -st-accent-color !important;
+    border-color: transparent !important;
+    color: #ffffff !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 8px st-transparentize(-st-accent-color, 0.65) !important;
+}
+
+.bms-popup-background-light .quick-toggle:checked .quick-toggle-title,
+.bms-popup-background-light .quick-toggle:checked StLabel,
+.bms-popup-background-light .quick-toggle:checked StIcon,
+.bms-popup-surface-light .quick-toggle:checked .quick-toggle-title,
+.bms-popup-surface-light .quick-toggle:checked StIcon {
+    color: #ffffff !important;
+}
+
+.bms-popup-background-light .quick-toggle:checked .quick-toggle-subtitle,
+.bms-popup-surface-light .quick-toggle:checked .quick-toggle-subtitle {
+    color: rgba(255, 255, 255, 0.88) !important;
+}
+
+.bms-popup-background-light .quick-toggle:checked:hover,
+.bms-popup-background-light .quick-toggle:hover:checked,
+.bms-popup-background-light .quick-toggle-has-menu .quick-toggle-menu-button:checked:hover,
+.bms-popup-surface-light .quick-toggle:checked:hover,
+.bms-popup-surface-light .quick-toggle-has-menu .quick-toggle-menu-button:checked:hover {
+    background-color: st-darken(-st-accent-color, 5%) !important;
+    color: #ffffff !important;
+}
+
+.bms-popup-background-light .quick-slider,
+.bms-popup-surface-light .quick-slider {
+    background-color: rgba(255, 255, 255, 0.56) !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.86) !important;
+}
+
+.bms-popup-background-light .quick-slider .icon-button,
+.bms-popup-surface-light .quick-slider .icon-button {
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: rgba(15, 20, 30, 0.84) !important;
+}
+
+.bms-popup-background-light .slider,
+.bms-popup-surface-light .slider {
+    color: #ffffff !important;
+    -barlevel-height: 24px !important;
+    height: 24px !important;
+    -slider-handle-radius: 12px !important;
+    -barlevel-background-color: rgba(15, 23, 42, 0.14) !important;
+    -barlevel-active-background-color: #ffffff !important;
+    -barlevel-overdrive-color: #ff3b30 !important;
+}
+
+.bms-popup-background-light .quick-toggle-menu,
+.bms-popup-surface-light .quick-toggle-menu {
+    background: rgba(255, 255, 255, 0.74) !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 10px 28px rgba(15, 23, 42, 0.12) !important;
+    color: rgba(15, 20, 30, 0.92) !important;
+}
+
+.bms-popup-background-light .quick-toggle-menu .header .title {
+    color: rgba(15, 20, 30, 0.94) !important;
+}
+
+.bms-popup-background-light .quick-toggle-menu .header .subtitle {
+    color: rgba(15, 20, 30, 0.62) !important;
+}
+
+.bms-popup-background-light .quick-toggle-menu .header .icon {
+    background-color: rgba(15, 23, 42, 0.09) !important;
+    color: rgba(15, 20, 30, 0.88) !important;
+}
+
+.bms-popup-background-light .quick-toggle-menu .header .icon.active {
+    background-color: -st-accent-color !important;
+    color: #ffffff !important;
+}
+
+.bms-popup-background-light .quick-toggle-menu .popup-menu-item,
+.bms-popup-background-light .popup-menu-item,
+.bms-popup-surface-light .quick-toggle-menu .popup-menu-item,
+.bms-popup-surface-light .popup-menu-item {
+    color: rgba(15, 20, 30, 0.90) !important;
+}
+
+.bms-popup-background-light .quick-toggle-menu .popup-menu-item:hover,
+.bms-popup-background-light .quick-toggle-menu .popup-menu-item:focus,
+.bms-popup-background-light .quick-toggle-menu .popup-menu-item.selected,
+.bms-popup-background-light .popup-menu-item:hover,
+.bms-popup-background-light .popup-menu-item:focus,
+.bms-popup-background-light .popup-menu-item.selected {
+    background-color: rgba(15, 23, 42, 0.08) !important;
+    color: rgba(15, 20, 30, 0.96) !important;
+}
+
+.bms-popup-background-light .popup-separator-menu-item .popup-separator-menu-item-separator {
+    background-color: rgba(15, 23, 42, 0.10) !important;
+}
+
+.bms-popup-background-light .message,
+.bms-popup-background-light .events-button,
+.bms-popup-background-light .world-clocks-button,
+.bms-popup-background-light .weather-button {
+    background-color: rgba(255, 255, 255, 0.62) !important;
+    border: 1px solid rgba(15, 23, 42, 0.07) !important;
+    color: rgba(15, 20, 30, 0.92) !important;
+}
+
+.bms-popup-background-light .message:hover,
+.bms-popup-background-light .events-button:hover,
+.bms-popup-background-light .world-clocks-button:hover,
+.bms-popup-background-light .weather-button:hover {
+    background-color: rgba(255, 255, 255, 0.84) !important;
+}
+
+.bms-popup-background-light .datemenu-today-button .day-label {
+    color: #e0352b !important;
+}
+
+/* Dark Mode Control Center & Quick Settings Popups */
 .bms-popup-background-dark .popup-menu-content,
 .bms-popup-background-dark .quick-settings,
-.bms-popup-background-dark .quick-toggle-menu,
+.bms-popup-background-dark .datemenu-popover,
 .bms-popup-background-dark .message,
 .bms-popup-surface-dark .popup-menu-content,
-.bms-popup-surface-dark .quick-settings {
-    background: rgba(24, 26, 34, 0.46) !important;
-    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+.bms-popup-surface-dark .quick-settings,
+.bms-popup-surface-dark .datemenu-popover {
+    background: rgba(24, 26, 34, 0.56) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 18px 44px rgba(0, 0, 0, 0.44) !important;
+    color: rgba(248, 250, 255, 0.94) !important;
+}
+
+.bms-popup-background-dark .quick-toggle-menu,
+.bms-popup-surface-dark .quick-toggle-menu {
+    background: rgba(30, 32, 42, 0.72) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
     color: rgba(248, 250, 255, 0.94) !important;
 }
 
 .bms-popup-background-dark .quick-toggle,
 .bms-popup-background-dark .quick-toggle-has-menu .quick-toggle-menu-button,
-.bms-popup-background-dark .icon-button,
+.bms-popup-background-dark .quick-settings .icon-button,
+.bms-popup-background-dark .quick-settings-system-item .icon-button,
 .bms-popup-background-dark .button {
-    background-color: rgba(255, 255, 255, 0.11) !important;
-    border: 1px solid rgba(255, 255, 255, 0.16) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+    background-color: rgba(255, 255, 255, 0.10) !important;
+    border: 1px solid rgba(255, 255, 255, 0.10) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+    color: rgba(248, 250, 255, 0.94) !important;
+}
+
+.bms-popup-background-dark .quick-toggle:hover,
+.bms-popup-background-dark .quick-toggle-has-menu .quick-toggle-menu-button:hover,
+.bms-popup-background-dark .quick-settings .icon-button:hover,
+.bms-popup-background-dark .quick-settings-system-item .icon-button:hover {
+    background-color: rgba(255, 255, 255, 0.17) !important;
+}
+
+.bms-popup-background-dark .quick-toggle:checked,
+.bms-popup-background-dark .quick-toggle-has-menu .quick-toggle-menu-button:checked,
+.bms-popup-surface-dark .quick-toggle:checked,
+.bms-popup-surface-dark .quick-toggle-has-menu .quick-toggle-menu-button:checked {
+    background-color: -st-accent-color !important;
+    border-color: transparent !important;
+    color: #ffffff !important;
+}
+
+.bms-popup-background-dark .quick-slider .icon-button {
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+.bms-popup-background-dark .slider {
+    color: #ffffff !important;
+    -barlevel-height: 24px !important;
+    height: 24px !important;
+    -slider-handle-radius: 12px !important;
+    -barlevel-background-color: rgba(255, 255, 255, 0.16) !important;
+    -barlevel-active-background-color: rgba(255, 255, 255, 0.92) !important;
+}
+
+/* Status bar sizing, icon parity & no stuck focus rectangle when Blur my Shell is active */
+#panel,
+#panel.transparent-panel,
+#panel.contrasted-panel {
+    height: 30px !important;
+}
+
+#panel .panel-button,
+.panel-light-text #panel .panel-button {
+    border-radius: 7px !important;
+    -natural-hpadding: 8px !important;
+    -minimum-hpadding: 5px !important;
+    margin: 2px 1px !important;
+    padding: 0 4px !important;
+}
+
+#panel .panel-button:focus,
+.panel-light-text #panel .panel-button:focus,
+.panel-light-text #panel .panel-button.clock-display:focus .clock {
+    background-color: transparent !important;
+    box-shadow: none !important;
+}
+
+#panel .panel-button:hover,
+#panel .panel-button:active,
+#panel .panel-button:checked,
+.panel-light-text #panel .panel-button:hover,
+.panel-light-text #panel .panel-button:active,
+.panel-light-text #panel .panel-button:checked {
+    background-color: rgba(255, 255, 255, 0.16) !important;
+    box-shadow: none !important;
+}
+
+#panel .panel-status-indicators-box,
+#panel .panel-status-menu-box {
+    spacing: 8px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+#panel .panel-button StIcon,
+#panel .panel-button .system-status-icon,
+#panel .panel-button .system-monitor-stat-section-icon,
+#panel .panel-button .app-menu-icon > StIcon,
+#panel .panel-button .menu-button,
+#panel .logo-menu-icon,
+#panel .panel-button .popup-menu-icon {
+    icon-size: 16px !important;
+    padding: 0 !important;
+    margin: 0 !important;
 }
 /* UBAC-TAHOE-SHELL-END */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

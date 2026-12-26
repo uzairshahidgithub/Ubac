@@ -9,7 +9,14 @@ import St from 'gi://St';
 import GLib from 'gi://GLib';
 
 import * as Config from 'resource:///org/gnome/shell/misc/config.js';
+import { ExtensionState } from 'resource:///org/gnome/shell/misc/extensionUtils.js';
 import { AppMenu } from 'resource:///org/gnome/shell/ui/appMenu.js';
+
+const LOGO_MENU_UUID = 'logomenu@aryan_k';
+
+function isLogoMenuActive() {
+    return Main.extensionManager?.lookup(LOGO_MENU_UUID)?.state === ExtensionState.ACTIVE;
+}
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
@@ -136,6 +143,11 @@ class WindowTitleIndicator extends PanelMenu.Button {
 
         this._overviewHiddenId = Main.overview.connect('hidden',
             () => this._onOverviewHidden());
+        this._extStateId = Main.extensionManager.connect('extension-state-changed',
+            (_manager, ext) => {
+                if (ext?.uuid === LOGO_MENU_UUID)
+                    this._onFocusedWindowChanged();
+            });
     }
 
     // Nothing exposes which overview preview is under the pointer, so watch the
@@ -237,15 +249,28 @@ class WindowTitleIndicator extends PanelMenu.Button {
             return;
         }
 
-        const dashIndex = Math.max(windowTitle.lastIndexOf(' - '), windowTitle.lastIndexOf(' — '));
-        if (dashIndex !== -1) {
-            windowTitle = windowTitle.substring(0, dashIndex);
+        const splitCandidates = [
+            windowTitle.indexOf(' — '),
+            windowTitle.indexOf(' - '),
+            windowTitle.indexOf(' -- '),
+        ].filter(idx => idx > 0);
+        if (splitCandidates.length > 0) {
+            windowTitle = windowTitle.substring(0, Math.min(...splitCandidates)).trim();
         }
 
         if (app) {
             this._icon.gicon = app.get_icon();
-            this._label.text = this._settings.get_boolean('show-window-subtitle')
-                ? ` ${app.get_name()} — ${windowTitle}` : ` ${app.get_name()}`;
+            let cleanAppName = app.get_name();
+            const appSplit = [
+                cleanAppName.indexOf(' — '),
+                cleanAppName.indexOf(' - '),
+                cleanAppName.indexOf(' -- '),
+            ].filter(idx => idx > 0);
+            if (appSplit.length > 0) {
+                cleanAppName = cleanAppName.substring(0, Math.min(...appSplit)).trim();
+            }
+            this._label.text = this._settings.get_boolean('show-window-subtitle') && windowTitle
+                ? ` ${cleanAppName} — ${windowTitle}` : ` ${cleanAppName}`;
             this._menu.setApp(app);
         } else {
             this._icon.gicon = null;
@@ -385,12 +410,18 @@ class WindowTitleIndicator extends PanelMenu.Button {
     // reactive change re-syncs St's hover state from an enter/leave count that
     // an actor hidden under the pointer leaves stuck, latching the hover pill on.
     _clearDisplay() {
-        this._label.text = '';
-        this._icon.gicon = null;
         if (this.menu.isOpen)
             this.menu.close(MENU_CLOSE_ARGS);
         this._menu.setApp(null);
-        this.hide();
+        if (isLogoMenuActive()) {
+            this._icon.gicon = null;
+            this._label.text = '';
+            this.hide();
+            return;
+        }
+        this._icon.icon_name = 'start-here-symbolic';
+        this._label.text = ' Ubac';
+        this.show();
     }
 
     _syncMenuAlignment() {
@@ -432,6 +463,8 @@ class WindowTitleIndicator extends PanelMenu.Button {
         Main.overview.disconnect(this._overviewShowingId);
         Main.overview.disconnect(this._overviewHidingId);
         Main.overview.disconnect(this._overviewHiddenId);
+        if (this._extStateId)
+            Main.extensionManager.disconnect(this._extStateId);
         this._menu.disconnect(this._menuOpenStateId);
         global.display.disconnect(this._focusWindowSignal);
         if (this._focusWindow)

@@ -245,14 +245,20 @@ export class DockSurface {
 
     update_corner_radius() {
         const { radius, corners } = get_dock_corners(this.dash_background);
-        if (radius === this.corner_settings.radius && corners === this.corner_settings.corners)
+        const effectiveRadius = this.is_static ? radius : Math.max(0, radius - 1);
+        const pipelineSynced = !this.pipeline || this.pipeline.cornerRadius === effectiveRadius;
+        if (
+            effectiveRadius === this.corner_settings.radius
+            && corners === this.corner_settings.corners
+            && pipelineSynced
+        )
             return;
 
-        Object.assign(this.corner_settings, { radius, corners });
+        Object.assign(this.corner_settings, { radius: effectiveRadius, corners });
         if (this.rounded_pipeline)
             this.rounded_pipeline.update();
         else
-            this.pipeline?.set_corner_radius(radius);
+            this.pipeline?.set_corner_radius(effectiveRadius);
     }
 
     update_visibility() {
@@ -320,8 +326,16 @@ export class DockSurface {
             const geometry = this.get_dynamic_geometry();
             if (!Object.values(geometry).every(Number.isFinite))
                 return;
-            this.background.set_position(geometry.x, geometry.y);
-            this.background.set_size(geometry.width, geometry.height);
+            const inset = geometry.width > 6 && geometry.height > 6 ? 1 : 0;
+            const x1 = Math.ceil(geometry.x) + inset;
+            const y1 = Math.ceil(geometry.y) + inset;
+            const x2 = Math.floor(geometry.x + geometry.width) - inset;
+            const y2 = Math.floor(geometry.y + geometry.height) - inset;
+            this.background.set_position(x1, y1);
+            this.background.set_size(
+                Math.max(1, x2 - x1),
+                Math.max(1, y2 - y1)
+            );
         }
         this.update_corner_radius();
     }

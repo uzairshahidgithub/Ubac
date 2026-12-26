@@ -144,8 +144,13 @@ treeview.view:disabled:selected, gridview > child:disabled:selected, flowbox > f
 }
 
 spinbutton > text > selection, entry > text > selection, label > selection, textview > text selection:focus, textview > text selection {
-  color: #dedede;
-  background-color: alpha(#0088FF,0.25);
+  color: #ffffff;
+  background-color: #0071e3;
+}
+
+spinbutton > text > selection:backdrop, entry > text > selection:backdrop, label > selection:backdrop, textview > text selection:backdrop {
+  color: #f4f7ff;
+  background-color: rgba(0, 113, 227, 0.42);
 }
 
 .linked:not(.vertical) > dropdown > box > button.combo:dir(ltr), .linked:not(.vertical) > dropdown > box > button.combo:dir(rtl), .linked:not(.vertical) > combobox > box > button.combo:dir(ltr), .linked:not(.vertical) > combobox > box > button.combo:dir(rtl), .linked > menubutton:not(:only-child) > button {
@@ -6596,8 +6601,13 @@ row.expander.property .nautilus-file-chooser .nautilus-grid-view child.activatab
 .nautilus-window .sidebar-pane placessidebar .navigation-sidebar:not(.view) > row:selected,
 #NautilusFileChooser .sidebar-pane placessidebar .navigation-sidebar:not(.view) > row:selected,
 .nautilus-file-chooser .sidebar-pane placessidebar .navigation-sidebar:not(.view) > row:selected {
-  background-color: rgba(255, 255, 255, 0.06);
-  color: #0088FF;
+  background-color: @accent_bg_color;
+  color: #ffffff;
+}
+
+.nautilus-window .sidebar-pane placessidebar .navigation-sidebar:not(.view) > row:selected label,
+.nautilus-window .sidebar-pane placessidebar .navigation-sidebar:not(.view) > row:selected image {
+  color: #ffffff;
 }
 
 .nautilus-window .sidebar-pane > separator.horizontal,
@@ -9673,6 +9683,33 @@ popover > contents {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 /* >>> UBAC-TAHOE-CORE-APPS-BEGIN */
 /* Native GNOME Files (Finder Tahoe Dark matching screenshot) */
 window.nautilus-window.csd {
@@ -9721,6 +9758,33 @@ window.text-editor.csd {
   background-color: #1c1d21;
 }
 /* <<< UBAC-TAHOE-CORE-APPS-END */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

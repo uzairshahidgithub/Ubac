@@ -230,6 +230,20 @@ class UbacApplication(Adw.Application):
         )
         wiz.present()
 
+    def present_apply_popup(self, selection: object | None = None) -> UbacWizardWindow:
+        """Show the animated Apply/Reapply popup with live loading and automatic session logout."""
+        self._sync_adw_color_scheme(force_dark=True)
+        wiz = UbacWizardWindow(
+            app=self,
+            controller=self._controller,
+            on_finished=self._enter_home_from_popup,
+            auto_start=True,
+            on_first_apply_logout=self._logout_after_first_apply,
+            selection=selection,  # type: ignore[arg-type]
+        )
+        wiz.present()
+        return wiz
+
     def present_get_started(self) -> None:
         self._sync_adw_color_scheme(force_dark=True)
         win = GetStartedWindow(

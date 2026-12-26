@@ -56,8 +56,10 @@ def needs_root_system_setup() -> bool:
         Path("/usr/share/themes/Ubac/index.theme"),
         Path("/usr/share/icons/Ubac-Icons-Dark/index.theme"),
         Path("/usr/share/icons/Ubac-Icons-Light/index.theme"),
-        Path("/usr/share/gnome-shell/extensions/dock@niro.local/metadata.json"),
-        Path("/usr/share/gnome-shell/extensions/macos-control-center@keyunge.dev/metadata.json"),
+        Path("/usr/share/gnome-shell/extensions/blur-my-shell@aunetx/metadata.json"),
+        Path("/usr/share/gnome-shell/theme/Ubac/gnome-shell-theme.gresource"),
+        Path("/usr/share/pixmaps/ubac-logo-text-dark.svg"),
+        Path("/usr/share/gdm/dconf/95-ubac-settings"),
     )
     if any(not p.is_file() for p in checks):
         return True
@@ -214,14 +216,62 @@ def apply_system_setup_async(
     *,
     install_apps: bool = True,
     fontconfig_file: Path | None = None,
+    color_scheme: str = "",
+    accent_color: str = "",
+    wallpaper_path: str = "",
 ) -> None:
-    """Authorize once via Polkit popup and install system-wide theme/icons/fonts/core apps."""
+    """Authorize once via Polkit popup and install system-wide theme/icons/GDM/fonts/core apps."""
     extra = ["--action", "apply-system-setup", "--source", str(resolve_assets_root())]
     if fontconfig_file is not None and fontconfig_file.is_file():
         extra.extend(["--fontconfig", str(fontconfig_file.resolve())])
+    if color_scheme in ("prefer-dark", "prefer-light", "default"):
+        extra.extend(["--color-scheme", color_scheme])
+    if accent_color:
+        extra.extend(["--accent", accent_color])
+    if wallpaper_path:
+        clean_wp = wallpaper_path
+        if clean_wp.startswith("file://"):
+            try:
+                clean_wp, _host = GLib.filename_from_uri(clean_wp)
+            except GLib.Error:
+                clean_wp = ""
+        if clean_wp and Path(clean_wp).is_file():
+            extra.extend(["--wallpaper", str(Path(clean_wp).resolve())])
     if install_apps:
         extra.append("--install-apps")
     _run_helper_action_async(extra, "Applied system-wide Ubac integration.", on_complete)
+
+
+def apply_gdm_theme_async(
+    on_complete: Callable[[bool, str], None],
+    *,
+    color_scheme: str = "prefer-dark",
+    accent_color: str = "blue",
+    wallpaper_path: str = "",
+) -> None:
+    """Apply Ubac GDM Lockscreen theme and Ubac monogram logo via Polkit."""
+    extra = ["--action", "apply-gdm-theme", "--source", str(resolve_assets_root())]
+    if color_scheme in ("prefer-dark", "prefer-light", "default"):
+        extra.extend(["--color-scheme", color_scheme])
+    if accent_color:
+        extra.extend(["--accent", accent_color])
+    if wallpaper_path:
+        clean_wp = wallpaper_path
+        if clean_wp.startswith("file://"):
+            try:
+                clean_wp, _host = GLib.filename_from_uri(clean_wp)
+            except GLib.Error:
+                clean_wp = ""
+        if clean_wp and Path(clean_wp).is_file():
+            extra.extend(["--wallpaper", str(Path(clean_wp).resolve())])
+    _run_helper_action_async(extra, "Applied Ubac GDM Lockscreen theme.", on_complete)
+
+
+def restore_gdm_theme_async(
+    on_complete: Callable[[bool, str], None],
+) -> None:
+    """Restore stock Ubuntu Yaru GDM Lockscreen theme via Polkit."""
+    _run_helper_action_async(["--action", "restore-gdm-theme"], "Restored stock GDM theme.", on_complete)
 
 
 def restore_core_apps_async(

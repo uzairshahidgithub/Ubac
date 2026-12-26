@@ -22,6 +22,8 @@ GTK_BEGIN = "/* UBAC-TAHOE-LIQUID-GLASS-BEGIN */"
 GTK_END = "/* UBAC-TAHOE-LIQUID-GLASS-END */"
 SHELL_BEGIN = "/* UBAC-TAHOE-SHELL-BEGIN */"
 SHELL_END = "/* UBAC-TAHOE-SHELL-END */"
+GDM_BEGIN = "/* UBAC-GDM-LOCKSCREEN-BEGIN */"
+GDM_END = "/* UBAC-GDM-LOCKSCREEN-END */"
 DOCK_BEGIN = "/* >>> UBAC-TAHOE-DOCK-BEGIN */"
 DOCK_END = "/* <<< UBAC-TAHOE-DOCK-END */"
 APPS_BEGIN = "/* >>> UBAC-TAHOE-CORE-APPS-BEGIN */"
@@ -583,27 +585,27 @@ menu,
 """
 
 _SHELL_TAHOE_BLOCK = r"""
-/* 1. Top Status Bar: 100% transparent on Home with macOS 26 tight icon sizing & spacing */
+/* 1. Top Status Bar: macOS 26 30px menu bar height, uniform 16px icons, clean pill radius & zero cutouts */
 #panel,
 #panel.transparent-panel,
-#panel:overview {
+#panel:overview,
+#panel.in-overview {
   background-color: transparent !important;
   box-shadow: none !important;
   border: none !important;
-  height: 26px !important;
+  border-radius: 0 !important;
+  height: 30px !important;
   font-size: 13px !important;
   font-weight: 500 !important;
 }
 
 #panel .panel-button,
-#panel .panel-status-indicators-box,
-#panel .panel-status-menu-box,
-#panel .panel-button > *,
 #panel StWidget.panel-button {
-  -natural-hpadding: 6px !important;
-  -minimum-hpadding: 4px !important;
-  border-radius: 6px !important;
+  -natural-hpadding: 8px !important;
+  -minimum-hpadding: 5px !important;
+  border-radius: 7px !important;
   margin: 2px 1px !important;
+  padding: 0 4px !important;
   background-color: transparent !important;
   background-image: none !important;
   border: none !important;
@@ -612,88 +614,156 @@ _SHELL_TAHOE_BLOCK = r"""
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28) !important;
 }
 
+#panel .panel-status-indicators-box,
+#panel .panel-status-menu-box {
+  background-color: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  spacing: 8px !important;
+}
+
+#panel .panel-button:focus {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
 #panel .panel-button:hover,
 #panel .panel-button:active,
 #panel .panel-button:overview,
 #panel .panel-button:checked {
-  background-color: rgba(255, 255, 255, 0.14) !important;
+  background-color: rgba(255, 255, 255, 0.16) !important;
+  box-shadow: none !important;
 }
 
+#panel .panel-button StIcon,
 #panel .panel-button .system-status-icon,
-#panel .panel-button .app-menu-icon > StIcon {
-  icon-size: 14px !important;
-  padding: 2px 3px !important;
+#panel .panel-button .system-monitor-stat-section-icon,
+#panel .panel-button .app-menu-icon > StIcon,
+#panel .panel-button .menu-button,
+#panel .logo-menu-icon,
+#panel .panel-button .popup-menu-icon {
+  icon-size: 16px !important;
+  padding: 0 !important;
   margin: 0 !important;
   icon-shadow: 0 1px 2px rgba(0, 0, 0, 0.28) !important;
 }
 
-#panel .panel-status-indicators-box {
-  spacing: 2px !important;
-}
-
 #panel .panel-button.clock-display .clock {
-  padding: 0 7px !important;
+  padding: 0 8px !important;
   margin: 0 !important;
-  border-radius: 6px !important;
+  border-radius: 7px !important;
   font-weight: 500 !important;
   font-size: 13px !important;
 }
 
-/* 2. Floating Liquid Glass Dock geometry, margins, icon spacing, separator & tiny running dots */
+/* 2. Floating macOS Tahoe Liquid Glass Dock: concentric 23px corners, accurate icon padding & clean below-icon dot */
 #dashtodockContainer.bottom #dash,
 #dashtodockContainer.bottom.shrink #dash {
   margin-bottom: 8px !important;
-  padding: 0 6px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
 #dashtodockContainer.bottom #dash .dash-background,
 #dashtodockContainer.bottom.shrink #dash .dash-background,
 #dash .dash-background {
-  border-radius: 22px !important;
-  padding: 4px 10px !important;
-  margin-bottom: 0 !important;
+  border-radius: 23px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background-color: rgba(24, 26, 34, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.045);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 28px rgba(0, 0, 0, 0.26);
 }
 
 #dashtodockContainer.bottom #dash #dashtodockDashContainer,
 #dashtodockContainer.bottom.shrink #dash #dashtodockDashContainer {
-  padding: 4px 6px !important;
+  padding: 0 12px !important;
 }
 
 #dashtodockContainer.bottom #dash .dash-item-container,
 #dashtodockContainer.bottom.shrink #dash .dash-item-container {
-  margin: 0 2.5px !important;
+  margin: 0 4px !important;
+}
+
+#dashtodockContainer.bottom #dash .dash-item-container:ltr:first-child,
+#dashtodockContainer.bottom #dash .dash-item-container:rtl:last-child,
+#dashtodockContainer.bottom.shrink #dash .dash-item-container:ltr:first-child,
+#dashtodockContainer.bottom.shrink #dash .dash-item-container:rtl:last-child {
+  margin-left: 0 !important;
+}
+
+#dashtodockContainer.bottom #dash .dash-item-container:ltr:last-child,
+#dashtodockContainer.bottom #dash .dash-item-container:rtl:first-child,
+#dashtodockContainer.bottom.shrink #dash .dash-item-container:ltr:last-child,
+#dashtodockContainer.bottom.shrink #dash .dash-item-container:rtl:first-child {
+  margin-right: 0 !important;
 }
 
 #dashtodockContainer.bottom #dash .dash-item-container .overview-tile,
 #dashtodockContainer.bottom #dash .dash-item-container .app-well-app,
 #dashtodockContainer.bottom #dash .dash-item-container .show-apps,
+#dashtodockContainer.bottom #dash .dash-item-container .app-well-app:ltr:first-child,
+#dashtodockContainer.bottom #dash .dash-item-container .app-well-app:ltr:last-child,
+#dashtodockContainer.bottom #dash .dash-item-container .show-apps:ltr:first-child,
+#dashtodockContainer.bottom #dash .dash-item-container .show-apps:ltr:last-child,
+#dashtodockContainer.bottom #dash .dash-item-container .overview-tile:ltr:first-child,
+#dashtodockContainer.bottom #dash .dash-item-container .overview-tile:ltr:last-child,
 #dashtodockContainer.bottom.shrink #dash .dash-item-container .overview-tile,
 #dashtodockContainer.bottom.shrink #dash .dash-item-container .app-well-app,
-#dashtodockContainer.bottom.shrink #dash .dash-item-container .show-apps {
-  padding: 5px 2px 9px 2px !important;
+#dashtodockContainer.bottom.shrink #dash .dash-item-container .show-apps,
+#dashtodockContainer.bottom.shrink #dash .dash-item-container .app-well-app:ltr:first-child,
+#dashtodockContainer.bottom.shrink #dash .dash-item-container .app-well-app:ltr:last-child {
+  padding: 11px 1px 14px 1px !important;
+  margin: 0 !important;
 }
 
-#dashtodockContainer.bottom #dash .dash-item-container .overview-icon,
+#dashtodockContainer.bottom #dash .dash-item-container .overview-tile .overview-icon,
+#dashtodockContainer.bottom #dash .dash-item-container .overview-tile:focus .overview-icon,
+#dashtodockContainer.bottom #dash .dash-item-container .overview-tile.focused .overview-icon,
+#dashtodockContainer.bottom #dash .dash-item-container .app-well-app .overview-icon,
+#dashtodockContainer.bottom #dash .dash-item-container .app-well-app:focus .overview-icon,
+#dashtodockContainer.bottom #dash .dash-item-container .app-well-app.focused .overview-icon,
 #dashtodockContainer.bottom #dash .dash-item-container .show-apps .overview-icon {
-  border-radius: 16px !important;
-  padding: 3px !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  border-radius: 13px !important;
+  padding: 0px !important;
+}
+
+#dashtodockContainer.bottom #dash .dash-item-container .overview-tile:hover .overview-icon,
+#dashtodockContainer.bottom #dash .dash-item-container .app-well-app:hover .overview-icon,
+#dashtodockContainer.bottom #dash .dash-item-container .show-apps:hover .overview-icon {
+  background-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 #dashtodockContainer.bottom #dash .dash-separator,
 #dashtodockContainer.bottom.shrink #dash .dash-separator,
 #dash .dash-separator {
   width: 1px !important;
-  margin: 8px 6px 10px 6px !important;
+  margin: 12px 6px 15px 6px !important;
 }
 
 #dashtodockContainer #dash .app-well-app-running-dot,
 #dashtodockContainer #dash .app-grid-running-dot,
+#dashtodockContainer #dash .running-dot,
+#dashtodockContainer #dash StWidget.focused .app-well-app-running-dot,
+#dashtodockContainer #dash StWidget.focused .app-grid-running-dot,
 #dash .app-well-app-running-dot,
-#dash .app-grid-running-dot {
+#dash .app-grid-running-dot,
+#dash .running-dot {
   width: 4px !important;
   height: 4px !important;
   border-radius: 99px !important;
-  margin-bottom: 2px !important;
+  margin-bottom: 0px !important;
+  offset-y: 7px !important;
+  offset-x: 0px !important;
+  border: none !important;
+  background-color: rgba(255, 255, 255, 0.88);
 }
 
 /* 3. App Folders: allow Blur My Shell blur + crisp frosted folder tiles */
@@ -716,10 +786,55 @@ _SHELL_TAHOE_BLOCK = r"""
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 20px 52px rgba(0, 0, 0, 0.34);
 }
 
-/* 4. Control Center (Quick Settings), Popups & Liquid Glass Buttons */
+/* 4. Control Center (Quick Settings), Notification Center, Popups & Liquid Glass */
+.popup-menu-content {
+  background-color: rgba(28, 30, 38, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 24px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 18px 46px rgba(0, 0, 0, 0.38);
+}
+
 .quick-settings {
-  border-radius: 28px !important;
+  background-color: transparent;
+  border-radius: 26px !important;
   padding: 14px !important;
+  margin-top: 8px !important;
+}
+
+.quick-settings-grid {
+  spacing-rows: 10px !important;
+  spacing-columns: 10px !important;
+}
+
+.popup-menu .message,
+.message-list .message {
+  background-color: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px !important;
+}
+
+.osd-window {
+  background-color: rgba(28, 30, 38, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 24px !important;
+}
+
+.quick-settings .quick-toggle,
+.quick-settings .quick-toggle-has-menu,
+.quick-settings .quick-menu-toggle {
+  border-radius: 16px !important;
+}
+
+.quick-settings .quick-toggle-has-menu .quick-toggle:ltr {
+  border-radius: 16px 0 0 16px !important;
+}
+
+.quick-settings .quick-toggle-has-menu .quick-toggle:ltr:last-child {
+  border-radius: 16px !important;
+}
+
+.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button:ltr {
+  border-radius: 0 16px 16px 0 !important;
 }
 
 .quick-settings .quick-toggle,
@@ -727,12 +842,26 @@ _SHELL_TAHOE_BLOCK = r"""
 .quick-settings .quick-toggle-has-menu .quick-toggle-menu-button,
 .quick-settings .icon-button,
 .popup-menu-content .button {
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
-.popup-menu-content {
-  border-radius: 20px !important;
+.quick-settings .quick-slider {
+  border-radius: 16px !important;
+  padding: 4px 6px !important;
+}
+
+.quick-settings .quick-slider .icon-button {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.quick-toggle-menu {
+  background-color: rgba(32, 34, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .popup-menu-item {
@@ -754,25 +883,328 @@ _SHELL_TAHOE_BLOCK = r"""
 }
 """
 
+_SHELL_GDM_LOCKSCREEN_BLOCK = r"""
+/* Ubac Unified GDM Login & Lockscreen Aesthetic (GNOME 46-51+ compatible):
+   Built directly around mfabijanic/gdm3theme-blur (pure blurred active wallpaper)
+   with neutral translucent glass chrome and native -st-accent-color highlights. */
+
+#lockDialogGroup {
+  background-color: #101216 !important;
+  background-image: url("assets/ubac-gdm-backdrop.jpg") !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+}
+
+#lockDialogGroup #panel,
+#panel.lock-screen,
+#panel.unlock-screen,
+#panel.login-screen {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border: none !important;
+  color: rgba(255, 255, 255, 0.96) !important;
+}
+
+#lockDialogGroup #panel .panel-button,
+#panel.lock-screen .panel-button,
+#panel.unlock-screen .panel-button,
+#panel.login-screen .panel-button,
+#lockDialogGroup #panel StLabel,
+#panel.lock-screen StLabel,
+#panel.unlock-screen StLabel,
+#panel.login-screen StLabel,
+#lockDialogGroup #panel StIcon,
+#panel.lock-screen StIcon,
+#panel.unlock-screen StIcon,
+#panel.login-screen StIcon,
+#lockDialogGroup #panel .clock,
+#panel.lock-screen .clock,
+#panel.unlock-screen .clock,
+#panel.login-screen .clock {
+  color: rgba(255, 255, 255, 0.96) !important;
+  background-color: transparent !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.42) !important;
+  icon-shadow: 0 1px 4px rgba(0, 0, 0, 0.42) !important;
+}
+
+/* Lockscreen Hero Clock & Liquid Glass Unlock Hint Pill */
+.unlock-dialog-clock {
+  color: rgba(255, 255, 255, 0.96) !important;
+  text-align: center;
+  spacing: 10px !important;
+  padding-bottom: 2em;
+}
+
+.unlock-dialog-clock .unlock-dialog-clock-time,
+.unlock-dialog-clock-time {
+  font-size: 74pt !important;
+  font-weight: 200 !important;
+  font-feature-settings: normal !important;
+  text-shadow: 0 6px 28px rgba(0, 0, 0, 0.46) !important;
+  padding-top: 24px !important;
+}
+
+.unlock-dialog-clock .unlock-dialog-clock-date,
+.unlock-dialog-clock-date {
+  font-size: 16pt !important;
+  font-weight: 500 !important;
+  color: rgba(255, 255, 255, 0.88) !important;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.36) !important;
+}
+
+.unlock-dialog-clock .unlock-dialog-clock-hint,
+.unlock-dialog-clock-hint {
+  margin-top: 22px !important;
+  padding: 8px 22px !important;
+  border-radius: 999px !important;
+  font-size: 10.5pt !important;
+  font-weight: 500 !important;
+  color: rgba(255, 255, 255, 0.92) !important;
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+  transition-duration: 220ms !important;
+}
+
+/* User Avatar Halo & Vertical Nameplate */
+.login-dialog .user-widget .user-icon,
+.unlock-dialog .user-widget .user-icon {
+  border: 2px solid rgba(255, 255, 255, 0.38) !important;
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38) !important;
+}
+
+.login-dialog .user-widget.vertical .user-widget-label,
+.unlock-dialog .user-widget.vertical .user-widget-label {
+  color: #ffffff !important;
+  font-size: 1.48em !important;
+  font-weight: 600 !important;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.46) !important;
+  padding-top: 12px !important;
+  padding-bottom: 10px !important;
+}
+
+.login-dialog .user-widget.horizontal .user-widget-label,
+.unlock-dialog .user-widget.horizontal .user-widget-label {
+  color: rgba(255, 255, 255, 0.96) !important;
+  font-weight: 600 !important;
+}
+
+/* Blurred Liquid Glass Multi-User Selector Pills */
+.login-dialog-user-list-view {
+  width: 24em;
+  -st-vfade-offset: 2em;
+}
+
+.login-dialog-user-list-view .login-dialog-user-list,
+.login-dialog .login-dialog-user-list {
+  spacing: 10px !important;
+}
+
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item,
+.login-dialog .login-dialog-user-list .login-dialog-user-list-item,
+.login-dialog-user-list-item {
+  border-radius: 999px !important;
+  padding: 8px 14px !important;
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  border: 1px solid rgba(255, 255, 255, 0.20) !important;
+  color: rgba(255, 255, 255, 0.94) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.20) !important;
+  transition: background-color 180ms ease-out, border-color 180ms ease-out, box-shadow 180ms ease-out !important;
+}
+
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:hover,
+.login-dialog .login-dialog-user-list .login-dialog-user-list-item:hover,
+.login-dialog-user-list-item:hover {
+  background-color: rgba(255, 255, 255, 0.22) !important;
+  border-color: rgba(255, 255, 255, 0.40) !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.34) !important;
+}
+
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:selected,
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:focus,
+.login-dialog .login-dialog-user-list:expanded .login-dialog-user-list-item:selected,
+.login-dialog-user-list-item:focus {
+  background-color: st-mix(-st-accent-color, rgba(255, 255, 255, 0.22), 34%) !important;
+  border: 1px solid st-transparentize(-st-accent-color, 0.20) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.38) !important;
+  color: #ffffff !important;
+}
+
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:logged-in .user-icon,
+.login-dialog .login-dialog-user-list:expanded .login-dialog-user-list-item:logged-in .user-icon {
+  border-color: -st-accent-color !important;
+}
+
+/* HighUbunterra + Accent-Aware Frosted Password Entry Pill */
+.login-dialog .login-dialog-prompt-layout,
+.unlock-dialog .login-dialog-prompt-layout {
+  width: 24em;
+  spacing: 10px;
+}
+
+.login-dialog .login-dialog-prompt-label,
+.unlock-dialog .login-dialog-prompt-label {
+  color: rgba(255, 255, 255, 0.80) !important;
+  font-weight: 500 !important;
+}
+
+.login-dialog StEntry,
+.unlock-dialog StEntry {
+  min-width: 19em !important;
+  min-height: 2.35em !important;
+  padding: 6px 16px !important;
+  border-radius: 9999px !important;
+  background-color: rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+  color: #ffffff !important;
+  caret-color: #ffffff !important;
+  selection-background-color: -st-accent-color !important;
+  selected-background-color: -st-accent-color !important;
+  selected-color: #ffffff !important;
+  transition: background-color 180ms ease-out, border-color 180ms ease-out, box-shadow 180ms ease-out !important;
+}
+
+.login-dialog StEntry:focus,
+.unlock-dialog StEntry:focus {
+  background-color: rgba(255, 255, 255, 0.24) !important;
+  border: 1px solid rgba(255, 255, 255, 0.54) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 0 0 2px st-transparentize(-st-accent-color, 0.28) !important;
+  color: #ffffff !important;
+}
+
+.login-dialog StEntry StLabel.hint-text,
+.unlock-dialog StEntry StLabel.hint-text {
+  color: rgba(255, 255, 255, 0.62) !important;
+}
+
+/* Frosted Liquid Glass Buttons & Corner Controls */
+.login-dialog .modal-dialog-button,
+.unlock-dialog .modal-dialog-button,
+.login-dialog .login-dialog-auth-menu-button,
+.unlock-dialog .login-dialog-auth-menu-button,
+.login-dialog-not-listed-button {
+  border-radius: 999px !important;
+  padding: 6px 18px !important;
+  color: #ffffff !important;
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.26) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.26) !important;
+  transition: background-color 180ms ease-out, border-color 180ms ease-out, box-shadow 180ms ease-out !important;
+}
+
+.login-dialog .modal-dialog-button:hover,
+.login-dialog .modal-dialog-button:focus,
+.unlock-dialog .modal-dialog-button:hover,
+.unlock-dialog .modal-dialog-button:focus,
+.login-dialog .login-dialog-auth-menu-button:hover,
+.unlock-dialog .login-dialog-auth-menu-button:hover,
+.login-dialog-not-listed-button:hover {
+  background-color: rgba(255, 255, 255, 0.26) !important;
+  border-color: rgba(255, 255, 255, 0.46) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.40) !important;
+}
+
+.login-dialog .modal-dialog-button:default,
+.unlock-dialog .modal-dialog-button:default {
+  background-color: st-mix(-st-accent-color, rgba(255, 255, 255, 0.22), 58%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.42) !important;
+  color: #ffffff !important;
+}
+
+.login-dialog .cancel-button,
+.login-dialog .switch-user-button,
+.login-dialog .login-dialog-session-list-button,
+.login-dialog .login-dialog-button.a11y-button,
+.unlock-dialog .cancel-button,
+.unlock-dialog .switch-user-button,
+.unlock-dialog .login-dialog-session-list-button {
+  width: 38px !important;
+  height: 38px !important;
+  padding: 0 !important;
+  border-radius: 9999px !important;
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.26) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+  color: #ffffff !important;
+  transition: background-color 180ms ease-out, border-color 180ms ease-out !important;
+}
+
+.login-dialog .cancel-button:hover,
+.login-dialog .switch-user-button:hover,
+.login-dialog .login-dialog-session-list-button:hover,
+.login-dialog .login-dialog-button.a11y-button:hover,
+.unlock-dialog .cancel-button:hover,
+.unlock-dialog .switch-user-button:hover,
+.unlock-dialog .login-dialog-session-list-button:hover {
+  background-color: rgba(255, 255, 255, 0.26) !important;
+  border-color: rgba(255, 255, 255, 0.46) !important;
+}
+
+/* Lockscreen Frosted Notification Cards */
+.unlock-dialog-notifications-container .message,
+.unlock-dialog-notifications-container .unlock-dialog-notification-source {
+  padding: 12px 16px !important;
+  border-radius: 18px !important;
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.26) !important;
+  color: #ffffff !important;
+}
+
+.unlock-dialog-notification-count-text {
+  background-color: -st-accent-color !important;
+  color: #ffffff !important;
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+}
+
+.login-dialog .login-dialog-auth-list-item,
+.unlock-dialog .login-dialog-auth-list-item {
+  border-radius: 14px !important;
+  padding: 8px 12px !important;
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  border: 1px solid rgba(255, 255, 255, 0.20) !important;
+  color: #ffffff !important;
+}
+
+.login-dialog .login-dialog-auth-list-item:selected,
+.login-dialog .login-dialog-auth-list-item:focus,
+.unlock-dialog .login-dialog-auth-list-item:focus {
+  background-color: st-mix(-st-accent-color, rgba(255, 255, 255, 0.22), 34%) !important;
+  border: 1px solid st-transparentize(-st-accent-color, 0.20) !important;
+}
+"""
+
 _BMS_TAHOE_ADDITION = r"""
 /* UBAC TAHOE LIQUID GLASS BLUR TUNING */
 .light-dash .dash-background,
 .light-dash.dash-background,
 #dash.light-dash > .dash-background.light-dash,
 #dash.light-dash .dash-background,
+#dashtodockContainer.bottom #dash.light-dash .dash-background,
+#dashtodockContainer.bottom.shrink #dash.light-dash .dash-background,
 .light-dash .multimonitor-dock .dash-background,
 .multimonitor-dock.light-dash .dash-background {
-    background: rgba(255, 255, 255, 0.22) !important;
-    background-color: rgba(255, 255, 255, 0.22) !important;
-    border: 1px solid rgba(255, 255, 255, 0.62) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 10px 30px rgba(0, 0, 0, 0.14) !important;
-    border-radius: 22px !important;
+    background: rgba(255, 255, 255, 0.32) !important;
+    background-color: rgba(255, 255, 255, 0.32) !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 8px 26px rgba(0, 0, 0, 0.14) !important;
+    border-radius: 23px !important;
+    padding: 0 !important;
+    margin: 0 !important;
 }
 
 .light-dash .dash-separator,
 #dash.light-dash .dash-separator,
+#dashtodockContainer.bottom #dash.light-dash .dash-separator,
 .multimonitor-dock.light-dash .dash-separator {
-    background-color: rgba(15, 23, 42, 0.20) !important;
+    background-color: rgba(15, 23, 42, 0.14) !important;
+    width: 1px !important;
+    margin: 12px 6px 15px 6px !important;
 }
 
 .light-dash .app-grid-running-dot,
@@ -780,36 +1212,123 @@ _BMS_TAHOE_ADDITION = r"""
 .light-dash .running-dot,
 #dash.light-dash .app-grid-running-dot,
 #dash.light-dash .app-well-app-running-dot,
-#dash.light-dash .running-dot {
-    background-color: rgba(18, 22, 32, 0.84) !important;
+#dash.light-dash .running-dot,
+#dashtodockContainer #dash.light-dash .app-grid-running-dot,
+#dashtodockContainer #dash.light-dash .app-well-app-running-dot,
+#dashtodockContainer #dash.light-dash .running-dot,
+#dashtodockContainer #dash.light-dash StWidget.focused .app-grid-running-dot,
+#dashtodockContainer #dash.light-dash StWidget.focused .app-well-app-running-dot {
+    width: 4px !important;
+    height: 4px !important;
+    border-radius: 99px !important;
+    margin-bottom: 0px !important;
+    offset-y: 7px !important;
+    offset-x: 0px !important;
+    border: none !important;
+    background-color: rgba(18, 22, 32, 0.85) !important;
 }
 
 .dark-dash .dash-background,
 .dark-dash.dash-background,
 #dash.dark-dash > .dash-background.dark-dash,
 #dash.dark-dash .dash-background,
+#dashtodockContainer.bottom #dash.dark-dash .dash-background,
+#dashtodockContainer.bottom.shrink #dash.dark-dash .dash-background,
 .dark-dash .multimonitor-dock .dash-background,
 .multimonitor-dock.dark-dash .dash-background {
-    background: rgba(24, 26, 34, 0.44) !important;
-    background-color: rgba(24, 26, 34, 0.44) !important;
-    border: 1px solid rgba(255, 255, 255, 0.20) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 34px rgba(0, 0, 0, 0.40) !important;
-    border-radius: 22px !important;
+    background: rgba(24, 26, 34, 0.34) !important;
+    background-color: rgba(24, 26, 34, 0.34) !important;
+    border: 1px solid rgba(255, 255, 255, 0.045) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 28px rgba(0, 0, 0, 0.26) !important;
+    border-radius: 23px !important;
+    padding: 0 !important;
+    margin: 0 !important;
 }
 
 .dark-dash .dash-separator,
 #dash.dark-dash .dash-separator,
+#dashtodockContainer.bottom #dash.dark-dash .dash-separator,
 .multimonitor-dock.dark-dash .dash-separator {
+    background-color: rgba(255, 255, 255, 0.14) !important;
+    width: 1px !important;
+    margin: 12px 6px 15px 6px !important;
+}
+
+.dark-dash .app-grid-running-dot,
+.dark-dash .app-well-app-running-dot,
+.dark-dash .running-dot,
+#dash.dark-dash .app-grid-running-dot,
+#dash.dark-dash .app-well-app-running-dot,
+#dash.dark-dash .running-dot,
+#dashtodockContainer #dash.dark-dash .app-grid-running-dot,
+#dashtodockContainer #dash.dark-dash .app-well-app-running-dot,
+#dashtodockContainer #dash.dark-dash .running-dot,
+#dashtodockContainer #dash.dark-dash StWidget.focused .app-grid-running-dot,
+#dashtodockContainer #dash.dark-dash StWidget.focused .app-well-app-running-dot {
+    width: 4px !important;
+    height: 4px !important;
+    border-radius: 99px !important;
+    margin-bottom: 0px !important;
+    offset-y: 7px !important;
+    offset-x: 0px !important;
+    border: none !important;
+    background-color: rgba(255, 255, 255, 0.88) !important;
+}
+
+/* App Folder Light & Dark Blur + Lowest Clean Light Overview Transparency */
+.overview-components-light #overviewGroup,
+.overview-components-light #overviewGroup.blurred-overview,
+.overview-components-light .apps-scroll-view,
+.overview-components-light #appDisplay {
+    background-color: transparent !important;
+}
+
+.search-entry.overview-components-light,
+.overview-components-light #overviewGroup .search-entry {
+    background-color: rgba(255, 255, 255, 0.22) !important;
+    border: 1px solid rgba(255, 255, 255, 0.36) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.40), 0 4px 14px rgba(15, 23, 42, 0.08) !important;
+    color: rgba(15, 20, 30, 0.92) !important;
+}
+
+.search-entry.overview-components-light:focus,
+.overview-components-light #overviewGroup .search-entry:focus {
+    background-color: rgba(255, 255, 255, 0.30) !important;
+    border-color: rgba(255, 255, 255, 0.54) !important;
+}
+
+.overview-components-light #overviewGroup .search-section-content,
+.overview-components-light #overviewGroup .page-navigation-arrow,
+.overview-components-light #appDisplay .overview-tile.app-folder,
+.overview-components-light #appDisplay .app-folder,
+.overview-components-light #overviewGroup .overview-tile.app-folder,
+.overview-components-light #overviewGroup .app-folder {
+    background-color: rgba(255, 255, 255, 0.16) !important;
+    border: 1px solid rgba(255, 255, 255, 0.26) !important;
+}
+
+.overview-components-light #overviewGroup .page-navigation-arrow:hover,
+.overview-components-light #overviewGroup .page-navigation-arrow:focus,
+.overview-components-light #overviewGroup .search-section .overview-tile:hover,
+.overview-components-light #overviewGroup .search-section .grid-search-result:hover,
+.overview-components-light #appDisplay .app-folder:hover,
+.overview-components-light #overviewGroup .app-folder:hover {
     background-color: rgba(255, 255, 255, 0.24) !important;
 }
 
-/* App Folder Light & Dark Blur + Text Color Clarity */
+.overview-components-light #overviewGroup .page-navigation-arrow:active,
+.overview-components-light #overviewGroup .search-section .overview-tile:active,
+.overview-components-light #appDisplay .app-folder:active,
+.overview-components-light #overviewGroup .app-folder:active {
+    background-color: rgba(255, 255, 255, 0.32) !important;
+}
+
 .app-folder-dialog.appfolder-dialogs-light {
     color: rgba(15, 20, 30, 0.94) !important;
-    background-color: rgba(255, 255, 255, 0.36) !important;
-    border: 1px solid rgba(255, 255, 255, 0.66) !important;
+    background-color: rgba(255, 255, 255, 0.24) !important;
+    border: 1px solid rgba(255, 255, 255, 0.48) !important;
     border-radius: 28px !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.80), 0 18px 48px rgba(0, 0, 0, 0.16) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.62), 0 18px 48px rgba(0, 0, 0, 0.14) !important;
 }
 
 .app-folder-dialog.appfolder-dialogs-dark {
@@ -820,72 +1339,317 @@ _BMS_TAHOE_ADDITION = r"""
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 20px 52px rgba(0, 0, 0, 0.42) !important;
 }
 
-/* Light/Dark Popup & Quick Settings Frosted Control Pills */
+/* Light Mode Control Center (Quick Settings), Sliders, Submenus & Notification Center */
 .bms-popup-background-light .popup-menu-content,
 .bms-popup-background-light .quick-settings,
-.bms-popup-background-light .quick-toggle-menu,
-.bms-popup-background-light .message,
+.bms-popup-background-light .datemenu-popover,
+.bms-popup-background-light .osd-window,
 .bms-popup-surface-light .popup-menu-content,
-.bms-popup-surface-light .quick-settings {
-    background: rgba(255, 255, 255, 0.36) !important;
-    border: 1px solid rgba(255, 255, 255, 0.62) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.80), 0 16px 40px rgba(0, 0, 0, 0.14) !important;
+.bms-popup-surface-light .quick-settings,
+.bms-popup-surface-light .datemenu-popover {
+    background: rgba(244, 246, 250, 0.68) !important;
+    border: 1px solid rgba(255, 255, 255, 0.78) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 16px 40px rgba(15, 23, 42, 0.14) !important;
     color: rgba(15, 20, 30, 0.92) !important;
 }
 
 .bms-popup-background-light .quick-toggle,
 .bms-popup-background-light .quick-toggle-has-menu .quick-toggle-menu-button,
-.bms-popup-background-light .icon-button,
-.bms-popup-background-light .button {
-    background-color: rgba(255, 255, 255, 0.48) !important;
-    border: 1px solid rgba(255, 255, 255, 0.64) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2px 6px rgba(15, 23, 42, 0.06) !important;
+.bms-popup-background-light .quick-settings .icon-button,
+.bms-popup-background-light .quick-settings-system-item .icon-button,
+.bms-popup-background-light .quick-settings-system-item .button,
+.bms-popup-background-light .quick-settings-system-item .power-item,
+.bms-popup-background-light .popup-menu-content .button,
+.bms-popup-surface-light .quick-toggle,
+.bms-popup-surface-light .quick-toggle-has-menu .quick-toggle-menu-button,
+.bms-popup-surface-light .quick-settings .icon-button,
+.bms-popup-surface-light .quick-settings-system-item .icon-button {
+    background-color: rgba(255, 255, 255, 0.60) !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 1px 3px rgba(15, 23, 42, 0.05) !important;
     color: rgba(15, 20, 30, 0.92) !important;
 }
 
-.bms-popup-background-light .quick-toggle:hover,
-.bms-popup-background-light .icon-button:hover,
-.bms-popup-background-light .button:hover {
-    background-color: rgba(255, 255, 255, 0.68) !important;
+.bms-popup-background-light .quick-toggle .quick-toggle-title,
+.bms-popup-background-light .quick-toggle StLabel,
+.bms-popup-surface-light .quick-toggle .quick-toggle-title {
+    color: rgba(15, 20, 30, 0.92) !important;
 }
 
+.bms-popup-background-light .quick-toggle .quick-toggle-subtitle,
+.bms-popup-surface-light .quick-toggle .quick-toggle-subtitle {
+    color: rgba(15, 20, 30, 0.58) !important;
+}
+
+.bms-popup-background-light .quick-toggle:hover,
+.bms-popup-background-light .quick-toggle-has-menu .quick-toggle-menu-button:hover,
+.bms-popup-background-light .quick-settings .icon-button:hover,
+.bms-popup-background-light .quick-settings-system-item .icon-button:hover,
+.bms-popup-background-light .popup-menu-content .button:hover,
+.bms-popup-surface-light .quick-toggle:hover,
+.bms-popup-surface-light .quick-toggle-has-menu .quick-toggle-menu-button:hover,
+.bms-popup-surface-light .quick-settings .icon-button:hover {
+    background-color: rgba(255, 255, 255, 0.84) !important;
+    border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+.bms-popup-background-light .quick-toggle:checked,
+.bms-popup-background-light .quick-toggle-has-menu .quick-toggle-menu-button:checked,
+.bms-popup-surface-light .quick-toggle:checked,
+.bms-popup-surface-light .quick-toggle-has-menu .quick-toggle-menu-button:checked {
+    background-color: -st-accent-color !important;
+    border-color: transparent !important;
+    color: #ffffff !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 8px st-transparentize(-st-accent-color, 0.65) !important;
+}
+
+.bms-popup-background-light .quick-toggle:checked .quick-toggle-title,
+.bms-popup-background-light .quick-toggle:checked StLabel,
+.bms-popup-background-light .quick-toggle:checked StIcon,
+.bms-popup-surface-light .quick-toggle:checked .quick-toggle-title,
+.bms-popup-surface-light .quick-toggle:checked StIcon {
+    color: #ffffff !important;
+}
+
+.bms-popup-background-light .quick-toggle:checked .quick-toggle-subtitle,
+.bms-popup-surface-light .quick-toggle:checked .quick-toggle-subtitle {
+    color: rgba(255, 255, 255, 0.88) !important;
+}
+
+.bms-popup-background-light .quick-toggle:checked:hover,
+.bms-popup-background-light .quick-toggle:hover:checked,
+.bms-popup-background-light .quick-toggle-has-menu .quick-toggle-menu-button:checked:hover,
+.bms-popup-surface-light .quick-toggle:checked:hover,
+.bms-popup-surface-light .quick-toggle-has-menu .quick-toggle-menu-button:checked:hover {
+    background-color: st-darken(-st-accent-color, 5%) !important;
+    color: #ffffff !important;
+}
+
+.bms-popup-background-light .quick-slider,
+.bms-popup-surface-light .quick-slider {
+    background-color: rgba(255, 255, 255, 0.56) !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.86) !important;
+}
+
+.bms-popup-background-light .quick-slider .icon-button,
+.bms-popup-surface-light .quick-slider .icon-button {
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: rgba(15, 20, 30, 0.84) !important;
+}
+
+.bms-popup-background-light .slider,
+.bms-popup-surface-light .slider {
+    color: #ffffff !important;
+    -barlevel-height: 24px !important;
+    height: 24px !important;
+    -slider-handle-radius: 12px !important;
+    -barlevel-background-color: rgba(15, 23, 42, 0.14) !important;
+    -barlevel-active-background-color: #ffffff !important;
+    -barlevel-overdrive-color: #ff3b30 !important;
+}
+
+.bms-popup-background-light .quick-toggle-menu,
+.bms-popup-surface-light .quick-toggle-menu {
+    background: rgba(255, 255, 255, 0.74) !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 10px 28px rgba(15, 23, 42, 0.12) !important;
+    color: rgba(15, 20, 30, 0.92) !important;
+}
+
+.bms-popup-background-light .quick-toggle-menu .header .title {
+    color: rgba(15, 20, 30, 0.94) !important;
+}
+
+.bms-popup-background-light .quick-toggle-menu .header .subtitle {
+    color: rgba(15, 20, 30, 0.62) !important;
+}
+
+.bms-popup-background-light .quick-toggle-menu .header .icon {
+    background-color: rgba(15, 23, 42, 0.09) !important;
+    color: rgba(15, 20, 30, 0.88) !important;
+}
+
+.bms-popup-background-light .quick-toggle-menu .header .icon.active {
+    background-color: -st-accent-color !important;
+    color: #ffffff !important;
+}
+
+.bms-popup-background-light .quick-toggle-menu .popup-menu-item,
+.bms-popup-background-light .popup-menu-item,
+.bms-popup-surface-light .quick-toggle-menu .popup-menu-item,
+.bms-popup-surface-light .popup-menu-item {
+    color: rgba(15, 20, 30, 0.90) !important;
+}
+
+.bms-popup-background-light .quick-toggle-menu .popup-menu-item:hover,
+.bms-popup-background-light .quick-toggle-menu .popup-menu-item:focus,
+.bms-popup-background-light .quick-toggle-menu .popup-menu-item.selected,
+.bms-popup-background-light .popup-menu-item:hover,
+.bms-popup-background-light .popup-menu-item:focus,
+.bms-popup-background-light .popup-menu-item.selected {
+    background-color: rgba(15, 23, 42, 0.08) !important;
+    color: rgba(15, 20, 30, 0.96) !important;
+}
+
+.bms-popup-background-light .popup-separator-menu-item .popup-separator-menu-item-separator {
+    background-color: rgba(15, 23, 42, 0.10) !important;
+}
+
+.bms-popup-background-light .message,
+.bms-popup-background-light .events-button,
+.bms-popup-background-light .world-clocks-button,
+.bms-popup-background-light .weather-button {
+    background-color: rgba(255, 255, 255, 0.62) !important;
+    border: 1px solid rgba(15, 23, 42, 0.07) !important;
+    color: rgba(15, 20, 30, 0.92) !important;
+}
+
+.bms-popup-background-light .message:hover,
+.bms-popup-background-light .events-button:hover,
+.bms-popup-background-light .world-clocks-button:hover,
+.bms-popup-background-light .weather-button:hover {
+    background-color: rgba(255, 255, 255, 0.84) !important;
+}
+
+.bms-popup-background-light .datemenu-today-button .day-label {
+    color: #e0352b !important;
+}
+
+/* Dark Mode Control Center & Quick Settings Popups */
 .bms-popup-background-dark .popup-menu-content,
 .bms-popup-background-dark .quick-settings,
-.bms-popup-background-dark .quick-toggle-menu,
+.bms-popup-background-dark .datemenu-popover,
 .bms-popup-background-dark .message,
 .bms-popup-surface-dark .popup-menu-content,
-.bms-popup-surface-dark .quick-settings {
-    background: rgba(24, 26, 34, 0.46) !important;
-    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+.bms-popup-surface-dark .quick-settings,
+.bms-popup-surface-dark .datemenu-popover {
+    background: rgba(24, 26, 34, 0.56) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 18px 44px rgba(0, 0, 0, 0.44) !important;
+    color: rgba(248, 250, 255, 0.94) !important;
+}
+
+.bms-popup-background-dark .quick-toggle-menu,
+.bms-popup-surface-dark .quick-toggle-menu {
+    background: rgba(30, 32, 42, 0.72) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
     color: rgba(248, 250, 255, 0.94) !important;
 }
 
 .bms-popup-background-dark .quick-toggle,
 .bms-popup-background-dark .quick-toggle-has-menu .quick-toggle-menu-button,
-.bms-popup-background-dark .icon-button,
+.bms-popup-background-dark .quick-settings .icon-button,
+.bms-popup-background-dark .quick-settings-system-item .icon-button,
 .bms-popup-background-dark .button {
-    background-color: rgba(255, 255, 255, 0.11) !important;
-    border: 1px solid rgba(255, 255, 255, 0.16) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+    background-color: rgba(255, 255, 255, 0.10) !important;
+    border: 1px solid rgba(255, 255, 255, 0.10) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+    color: rgba(248, 250, 255, 0.94) !important;
+}
+
+.bms-popup-background-dark .quick-toggle:hover,
+.bms-popup-background-dark .quick-toggle-has-menu .quick-toggle-menu-button:hover,
+.bms-popup-background-dark .quick-settings .icon-button:hover,
+.bms-popup-background-dark .quick-settings-system-item .icon-button:hover {
+    background-color: rgba(255, 255, 255, 0.17) !important;
+}
+
+.bms-popup-background-dark .quick-toggle:checked,
+.bms-popup-background-dark .quick-toggle-has-menu .quick-toggle-menu-button:checked,
+.bms-popup-surface-dark .quick-toggle:checked,
+.bms-popup-surface-dark .quick-toggle-has-menu .quick-toggle-menu-button:checked {
+    background-color: -st-accent-color !important;
+    border-color: transparent !important;
+    color: #ffffff !important;
+}
+
+.bms-popup-background-dark .quick-slider .icon-button {
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+.bms-popup-background-dark .slider {
+    color: #ffffff !important;
+    -barlevel-height: 24px !important;
+    height: 24px !important;
+    -slider-handle-radius: 12px !important;
+    -barlevel-background-color: rgba(255, 255, 255, 0.16) !important;
+    -barlevel-active-background-color: rgba(255, 255, 255, 0.92) !important;
+}
+
+/* Status bar sizing, icon parity & no stuck focus rectangle when Blur my Shell is active */
+#panel,
+#panel.transparent-panel,
+#panel.contrasted-panel {
+    height: 30px !important;
+}
+
+#panel .panel-button,
+.panel-light-text #panel .panel-button {
+    border-radius: 7px !important;
+    -natural-hpadding: 8px !important;
+    -minimum-hpadding: 5px !important;
+    margin: 2px 1px !important;
+    padding: 0 4px !important;
+}
+
+#panel .panel-button:focus,
+.panel-light-text #panel .panel-button:focus,
+.panel-light-text #panel .panel-button.clock-display:focus .clock {
+    background-color: transparent !important;
+    box-shadow: none !important;
+}
+
+#panel .panel-button:hover,
+#panel .panel-button:active,
+#panel .panel-button:checked,
+.panel-light-text #panel .panel-button:hover,
+.panel-light-text #panel .panel-button:active,
+.panel-light-text #panel .panel-button:checked {
+    background-color: rgba(255, 255, 255, 0.16) !important;
+    box-shadow: none !important;
+}
+
+#panel .panel-status-indicators-box,
+#panel .panel-status-menu-box {
+    spacing: 8px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+#panel .panel-button StIcon,
+#panel .panel-button .system-status-icon,
+#panel .panel-button .system-monitor-stat-section-icon,
+#panel .panel-button .app-menu-icon > StIcon,
+#panel .panel-button .menu-button,
+#panel .logo-menu-icon,
+#panel .panel-button .popup-menu-icon {
+    icon-size: 16px !important;
+    padding: 0 !important;
+    margin: 0 !important;
 }
 """
 
 _UBUNTU_DOCK_TAHOE = r"""
 #dashtodockContainer.bottom #dash .dash-background,
 #dashtodockContainer.bottom.shrink #dash .dash-background {
-  border-radius: 22px;
+  border-radius: 23px;
   margin-bottom: 8px;
+  padding: 0;
 }
 
 #dashtodockContainer.bottom #dash #dashtodockDashContainer,
 #dashtodockContainer.bottom.shrink #dash #dashtodockDashContainer {
-  padding: 5px 8px;
+  padding: 0 12px;
 }
 
 #dashtodockContainer.bottom #dash .dash-item-container,
 #dashtodockContainer.bottom.shrink #dash .dash-item-container {
-  margin: 0 2.5px;
+  margin: 0 4px;
 }
 
 #dashtodockContainer.bottom #dash .dash-item-container .app-well-app,
@@ -894,14 +1658,15 @@ _UBUNTU_DOCK_TAHOE = r"""
 #dashtodockContainer.bottom.shrink #dash .dash-item-container .app-well-app,
 #dashtodockContainer.bottom.shrink #dash .dash-item-container .show-apps,
 #dashtodockContainer.bottom.shrink #dash .dash-item-container .overview-tile {
-  padding: 5px 2px 9px 2px;
+  padding: 11px 1px 14px 1px;
 }
 
 #dashtodockContainer.bottom #dash .dash-item-container .app-well-app .app-well-app-running-dot,
 #dashtodockContainer.bottom #dash .dash-item-container .overview-tile .app-grid-running-dot,
 #dashtodockContainer.bottom.shrink #dash .dash-item-container .app-well-app .app-well-app-running-dot,
 #dashtodockContainer.bottom.shrink #dash .dash-item-container .overview-tile .app-grid-running-dot {
-  margin-bottom: 2px;
+  margin-bottom: 0px;
+  offset-y: 7px;
 }
 """
 
@@ -1121,7 +1886,22 @@ def apply_all() -> None:
 
     shell_css = THEME_ROOT / "gnome-shell" / "gnome-shell.css"
     if shell_css.is_file():
+        stxt = shell_css.read_text(encoding="utf-8", errors="ignore")
+        stxt = stxt.replace(
+            ".quick-toggle {\n  background-color: rgba(255, 255, 255, 0.05) !important;",
+            ".quick-toggle {\n  background-color: rgba(255, 255, 255, 0.05);",
+        )
+        stxt = stxt.replace(
+            ".quick-toggle-has-menu .quick-toggle-menu-button {\n  padding: 0.409em 0.818em;\n  border: none;\n  background-color: rgba(255, 255, 255, 0.05) !important;",
+            ".quick-toggle-has-menu .quick-toggle-menu-button {\n  padding: 0.409em 0.818em;\n  border: none;\n  background-color: rgba(255, 255, 255, 0.05);",
+        )
+        stxt = stxt.replace(
+            ".quick-toggle-menu {\n  background-color: #333333 !important;\n  color: #dadada !important;",
+            ".quick-toggle-menu {\n  background-color: rgba(34, 36, 44, 0.72);\n  color: #dadada;",
+        )
+        shell_css.write_text(stxt, encoding="utf-8")
         _replace_or_append_block(shell_css, SHELL_BEGIN, SHELL_END, _SHELL_TAHOE_BLOCK)
+        _replace_or_append_block(shell_css, GDM_BEGIN, GDM_END, _SHELL_GDM_LOCKSCREEN_BLOCK)
 
     bms_css = EXT_ROOT / "blur-my-shell@aunetx" / "stylesheet.css"
     if bms_css.is_file():

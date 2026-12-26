@@ -970,7 +970,7 @@ class ModePreviewArtwork(Gtk.DrawingArea):
 
 
 class IconStylePreviewArtwork(Gtk.DrawingArea):
-    """macOS Tahoe Weather app icon preview card across Default, Dark, Clear, Tinted."""
+    """macOS Tahoe Weather app icon preview card for Light and Dark icon styles."""
 
     def __init__(
         self,
@@ -980,7 +980,7 @@ class IconStylePreviewArtwork(Gtk.DrawingArea):
         height: int = 38,
     ) -> None:
         super().__init__(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
-        self._style = style_slug  # "default" | "dark" | "clear" | "tinted"
+        self._style = "dark" if style_slug == "dark" else "default"  # "default" (light) | "dark"
         self._accent = _hex_to_rgb_floats(accent_hex)
         self.set_content_width(width)
         self.set_content_height(height)

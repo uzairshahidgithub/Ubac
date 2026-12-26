@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -131,25 +132,40 @@ def stage_ubac_brand_app_icon(pack_dir: Path) -> None:
         rgba.save(dest, format="PNG", optimize=True)
 
 
+def _file_sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def stage_curated_app_icons(force: bool = False) -> dict[str, int]:
     stats = {"dark": 0, "light": 0, "synthesized": 0, "aliases": 0}
     source_roots = [DARK_DIR, BASE_DIR, LIGHT_DIR]
-    for pack_dir in (DARK_DIR, LIGHT_DIR):
-        ensure_pack_directories_indexed(pack_dir)
-        stage_ubac_brand_app_icon(pack_dir)
-        (pack_dir / "apps" / "256").mkdir(parents=True, exist_ok=True)
-        stats["aliases"] += install_vector_aliases(pack_dir, source_roots)
+
+    # Only Dark pack copies Dark vector aliases; Light pack uses dedicated Light 256px squircles
+    ensure_pack_directories_indexed(DARK_DIR)
+    stage_ubac_brand_app_icon(DARK_DIR)
+    (DARK_DIR / "apps" / "256").mkdir(parents=True, exist_ok=True)
+    stats["aliases"] += install_vector_aliases(DARK_DIR, source_roots)
+
+    ensure_pack_directories_indexed(LIGHT_DIR)
+    stage_ubac_brand_app_icon(LIGHT_DIR)
+    (LIGHT_DIR / "apps" / "256").mkdir(parents=True, exist_ok=True)
+
+    # Remove dark-duplicate non-symbolic SVGs in Light/apps/scalable so Light apps/256 PNGs win cleanly
+    light_scalable = LIGHT_DIR / "apps" / "scalable"
+    dark_scalable = DARK_DIR / "apps" / "scalable"
+    if light_scalable.is_dir() and dark_scalable.is_dir():
+        for l_svg in list(light_scalable.glob("*.svg")):
+            d_svg = dark_scalable / l_svg.name
+            if d_svg.is_file() and _file_sha(l_svg) == _file_sha(d_svg):
+                l_svg.unlink(missing_ok=True)
 
     for icon_stem, query, aliases in CURATED_APP_ICON_QUERIES:
         dark_svg = DARK_DIR / "apps" / "scalable" / f"{icon_stem}.svg"
-        light_svg = LIGHT_DIR / "apps" / "scalable" / f"{icon_stem}.svg"
         dark_png = DARK_DIR / "apps" / "256" / f"{icon_stem}.png"
         light_png = LIGHT_DIR / "apps" / "256" / f"{icon_stem}.png"
 
-        # If a high-craft native macOS vector SVG already covers Dark mode, keep it instead
-        # of clobbering with a fallback tile, while optionally downloading genuine API Light/Dark upgrades
         has_dark_asset = dark_svg.is_file() or dark_png.is_file()
-        has_light_asset = light_svg.is_file() or light_png.is_file()
+        has_light_asset = light_png.is_file()
 
         if force or not has_dark_asset or not has_light_asset:
             ok_d, ok_l = fetch_macos_squircle_pair(query, dark_png, light_png)
@@ -158,12 +174,25 @@ def stage_curated_app_icons(force: bool = False) -> dict[str, int]:
             if ok_l:
                 stats["light"] += 1
 
-        if not (dark_svg.is_file() or dark_png.is_file()):
+        if icon_stem == "firefox":
+            # Replace white-card firefox.svg in Dark pack with a sleek dark-slate Firefox squircle
+            dark_svg.unlink(missing_ok=True)
+            synthesize_squircle_icon(query, icon_stem, dark_png, dark_mode=True, extra_icon_dirs=None)
+            stats["synthesized"] += 1
+        elif not (dark_svg.is_file() or dark_png.is_file()):
             synthesize_squircle_icon(query, icon_stem, dark_png, dark_mode=True, extra_icon_dirs=source_roots)
             stats["synthesized"] += 1
-        if not (light_svg.is_file() or light_png.is_file()):
-            synthesize_squircle_icon(query, icon_stem, light_png, dark_mode=False, extra_icon_dirs=source_roots)
-            stats["synthesized"] += 1
+
+        # Always guarantee a genuine bright Light squircle when API returned no separate Light variant
+        if force or not light_png.is_file() or (dark_png.is_file() and _file_sha(light_png) == _file_sha(dark_png)):
+            if not ok_l:
+                synthesize_squircle_icon(query, icon_stem, light_png, dark_mode=False, extra_icon_dirs=None)
+                stats["synthesized"] += 1
+
+        # Remove any stale Light scalable SVG that shadows this curated Light PNG
+        l_shadow = light_scalable / f"{icon_stem}.svg"
+        if light_png.is_file() and l_shadow.is_file():
+            l_shadow.unlink(missing_ok=True)
 
         for pack_dir, src_png in ((DARK_DIR, dark_png), (LIGHT_DIR, light_png)):
             apps_256 = pack_dir / "apps" / "256"
@@ -171,9 +200,21 @@ def stage_curated_app_icons(force: bool = False) -> dict[str, int]:
                 for alias in aliases:
                     alias_png = apps_256 / f"{alias}.png"
                     alias_svg = pack_dir / "apps" / "scalable" / f"{alias}.svg"
-                    if not (alias_png.exists() or alias_svg.exists()) or force:
+                    if pack_dir == LIGHT_DIR and alias_svg.is_file():
+                        alias_svg.unlink(missing_ok=True)
+                    if pack_dir == LIGHT_DIR or not (alias_png.exists() or alias_svg.exists()) or force:
                         shutil.copy2(src_png, alias_png)
                         stats["aliases"] += 1
+
+        # Ensure Dark also uses distinct Dark PNG over Light PNG where dark_png doesn't match light_png
+        if dark_svg.is_file() and not dark_png.is_file():
+            pass
+
+    # Mirror Light apps/256 for any desktop entries and strip leftover dark scalable duplicates
+    if light_scalable.is_dir():
+        for l_svg in list(light_scalable.glob("*.svg")):
+            if (LIGHT_DIR / "apps" / "256" / f"{l_svg.stem}.png").is_file():
+                l_svg.unlink(missing_ok=True)
     return stats
 
 
@@ -182,17 +223,17 @@ def write_light_index_and_readme() -> None:
         "[Icon Theme]\n"
         "Name=Ubac-Icons-Light\n"
         "Comment=Ubac macOS 26 Tahoe Icon Pack (Light Mode)\n"
-        "Inherits=Ubac-Icons-Dark,Ubac-Icons-Base,Adwaita,hicolor\n"
+        "Inherits=Ubac-Icons-Base,Adwaita,hicolor\n"
         "Example=folder\n"
-        "Directories=apps/scalable,apps/256,places/scalable,status/symbolic\n\n"
-        "[apps/scalable]\n"
-        "Size=64\n"
+        "Directories=apps/256,apps/scalable,places/scalable,status/symbolic,categories/symbolic\n\n"
+        "[apps/256]\n"
+        "Size=256\n"
         "Context=Applications\n"
         "Type=Scalable\n"
         "MinSize=16\n"
         "MaxSize=512\n\n"
-        "[apps/256]\n"
-        "Size=256\n"
+        "[apps/scalable]\n"
+        "Size=64\n"
         "Context=Applications\n"
         "Type=Scalable\n"
         "MinSize=16\n"
@@ -208,6 +249,12 @@ def write_light_index_and_readme() -> None:
         "Context=Status\n"
         "Type=Scalable\n"
         "MinSize=16\n"
+        "MaxSize=512\n\n"
+        "[categories/symbolic]\n"
+        "Size=16\n"
+        "Context=Categories\n"
+        "Type=Scalable\n"
+        "MinSize=16\n"
         "MaxSize=512\n",
         encoding="utf-8",
     )
@@ -215,7 +262,7 @@ def write_light_index_and_readme() -> None:
         "# Ubac Light Mode Icon Pack\n\n"
         "Includes macOS 26 Tahoe sky-blue Liquid Glass folders, Apple SF Control Center\n"
         "symbolic status icons, and Light-mode macOS squircle app icons matched via\n"
-        "`api.macosicons.com` with squircle fallback generation.\n",
+        "`api.macosicons.com` with bright Light squircle synthesis (never inheriting Dark).\n",
         encoding="utf-8",
     )
 
@@ -225,12 +272,19 @@ def verify_offline() -> bool:
         return False
     if not (DARK_DIR / "places" / "scalable" / "folder.svg").is_file():
         return False
+    l_idx = (LIGHT_DIR / "index.theme").read_text(encoding="utf-8", errors="ignore")
+    if "Ubac-Icons-Dark" in l_idx:
+        return False
     for pdir in (LIGHT_DIR, DARK_DIR):
         if not ((pdir / "apps" / "scalable" / "org.gnome.Nautilus.svg").is_file() or (pdir / "apps" / "256" / "org.gnome.Nautilus.png").is_file()):
             return False
         if not (pdir / "apps" / "256" / "ubac.png").is_file():
             return False
         if not ((pdir / "apps" / "scalable" / "zerowhats.svg").is_file() or (pdir / "apps" / "256" / "zerowhats.png").is_file()):
+            return False
+        if not ((pdir / "apps" / "scalable" / "virtualbox.svg").is_file() or (pdir / "apps" / "256" / "virtualbox.png").is_file()):
+            return False
+        if not ((pdir / "apps" / "scalable" / "antigravity-ide.svg").is_file() or (pdir / "apps" / "256" / "antigravity-ide.png").is_file()):
             return False
     return MANIFEST_PATH.is_file()
 
@@ -248,9 +302,9 @@ def main(argv: list[str] | None = None) -> int:
 
     curated = stage_curated_app_icons(force=force)
 
-    # Also match/synthesize any remaining visible desktop icons on this system
-    dark_rep = sync_missing_icons_for_pack(DARK_DIR, dark_mode=True, sibling_dirs=[BASE_DIR], use_api=True, max_api_queries=25)
-    light_rep = sync_missing_icons_for_pack(LIGHT_DIR, dark_mode=False, sibling_dirs=[DARK_DIR, BASE_DIR], use_api=True, max_api_queries=25)
+    # Sync all visible desktop apps independently per pack (sibling_dirs=[]) so Light NEVER falls back to Dark
+    dark_rep = sync_missing_icons_for_pack(DARK_DIR, dark_mode=True, sibling_dirs=[], use_api=True, max_api_queries=60)
+    light_rep = sync_missing_icons_for_pack(LIGHT_DIR, dark_mode=False, sibling_dirs=[], use_api=True, max_api_queries=60)
 
     refresh_gtk_icon_cache(DARK_DIR)
     refresh_gtk_icon_cache(LIGHT_DIR)

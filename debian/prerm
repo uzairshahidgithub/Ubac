@@ -1,0 +1,19 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
+    UBAC_GRES="/usr/share/gnome-shell/theme/Ubac/gnome-shell-theme.gresource"
+    if command -v update-alternatives >/dev/null 2>&1; then
+        update-alternatives --remove gdm-theme.gresource "$UBAC_GRES" >/dev/null 2>&1 || true
+        update-alternatives --auto gdm-theme.gresource >/dev/null 2>&1 || true
+    fi
+    rm -rf /usr/share/gnome-shell/theme/Ubac
+    rm -f /usr/share/gdm/dconf/95-ubac-settings
+    rm -f /usr/share/pixmaps/ubac-logo-text-dark.svg /usr/share/pixmaps/ubac-logo-text.svg
+    if [ -x /usr/share/gdm/generate-config ]; then
+        /usr/share/gdm/generate-config >/dev/null 2>&1 || true
+    fi
+fi
+
+#DEBHELPER#
+exit 0

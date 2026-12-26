@@ -31,7 +31,23 @@ PREVIEW_ICON_NAMES: tuple[str, ...] = (
     "preferences-system",
 )
 
-UBAC_ICON_PACKS: tuple[str, ...] = ("Ubac-Icons-Dark", "Ubac-Icons-Light")
+UBAC_ICON_PACKS: tuple[str, ...] = (
+    "Ubac-Icons-Dark",
+    "Ubac-Icons-Light",
+)
+
+_UBAC_DESKTOP_OVERRIDE_MARKER = "# UBAC-MANAGED-ICON-OVERRIDE"
+_SNAP_ICON_STEM_MAP: dict[str, str] = {
+    "telegram-desktop_telegram-desktop.desktop": "telegram",
+    "discord_discord.desktop": "discord",
+    "brave_brave.desktop": "brave-browser",
+    "brave-music_brave-music.desktop": "brave-music",
+    "snap-store_snap-store.desktop": "apple-app-store",
+    "spotify_spotify.desktop": "spotify",
+    "obsidian_obsidian.desktop": "obsidian",
+    "slack_slack.desktop": "slack",
+    "vlc_vlc.desktop": "vlc",
+}
 
 
 @dataclass
@@ -150,9 +166,16 @@ class IconManager:
         )
 
     def list_ubac_icon_packs(self) -> list[IconThemeInfo]:
-        """Return strictly the Ubac Icon Packs (Dark and Light Mode)."""
+        """Return strictly the two Ubac Icon Packs (Dark and Light)."""
         packs: list[IconThemeInfo] = []
         bundled_root = resolve_assets_root() / "icons"
+
+        for deprecated in ("Ubac-Icons-Clear", "Ubac-Icons-Tinted"):
+            stale_dir = self.user_icons_dir / deprecated
+            if stale_dir.is_symlink() or stale_dir.is_file():
+                stale_dir.unlink(missing_ok=True)
+            elif stale_dir.is_dir():
+                shutil.rmtree(stale_dir, ignore_errors=True)
 
         for pack_name in UBAC_ICON_PACKS:
             user_dir = self.user_icons_dir / pack_name
@@ -169,6 +192,118 @@ class IconManager:
                 except InvalidIconThemeError:
                     continue
         return packs
+
+    def apply_icon_style(
+        self,
+        style_slug: str,
+        accent_hex: str = "#007aff",
+        create_snapshot: bool = True,
+    ) -> IconApplyResult:
+        """Apply Light or Dark Ubac icon pack and synchronize dock icon style."""
+        slug = style_slug.strip().lower()
+        pack_name = "Ubac-Icons-Light" if slug in ("light", "default") else "Ubac-Icons-Dark"
+        res = self.apply_icon_theme(pack_name, create_snapshot=create_snapshot)
+        if self._gs.has_schema("org.gnome.shell.extensions.dock", "icon-style"):
+            dock_style = "default" if pack_name == "Ubac-Icons-Light" else "dark"
+            self._gs.set_string("org.gnome.shell.extensions.dock", "icon-style", dock_style, strict=False)
+            self._gs.set_string("org.gnome.shell.extensions.dock", "icon-color", accent_hex, strict=False)
+        return res
+
+    def normalize_desktop_icon_overrides(self, clean_only: bool = False) -> list[str]:
+        """Repair stale hardcoded absolute Icon= paths and ensure Snap apps follow active icon-theme."""
+        actions: list[str] = []
+        apps_dir = get_xdg_data_home() / "applications"
+        if not apps_dir.exists() and clean_only:
+            return actions
+
+        if apps_dir.is_dir():
+            for df in list(apps_dir.glob("*.desktop")):
+                try:
+                    txt = df.read_text(encoding="utf-8", errors="ignore")
+                except OSError:
+                    continue
+                if _UBAC_DESKTOP_OVERRIDE_MARKER in txt:
+                    if clean_only:
+                        df.unlink(missing_ok=True)
+                        actions.append(f"removed {df}")
+                    continue
+                if clean_only:
+                    continue
+                # Repair third-party broken overrides pointing into MacOS-26-Glass-Clear or MacOS-Like-Dark
+                if "/icons/MacOS-" in txt or "Icon=firefox-dev" in txt:
+                    cp = configparser.RawConfigParser(interpolation=None, strict=False)
+                    cp.optionxform = str  # type: ignore[assignment]
+                    try:
+                        cp.read_string(txt)
+                    except configparser.Error:
+                        continue
+                    cur_icon = cp.get("Desktop Entry", "Icon", fallback="").strip()
+                    replacement = ""
+                    if df.name == "firefox_firefox.desktop" or cur_icon == "firefox-dev":
+                        replacement = "firefox"
+                    elif df.name in _SNAP_ICON_STEM_MAP:
+                        replacement = _SNAP_ICON_STEM_MAP[df.name]
+                    elif "/icons/MacOS-" in cur_icon:
+                        sys_match = next(
+                            (
+                                cand
+                                for cand in (
+                                    Path("/usr/share/applications") / df.name,
+                                    Path("/var/lib/snapd/desktop/applications") / df.name,
+                                )
+                                if cand.is_file()
+                            ),
+                            None,
+                        )
+                        if sys_match is not None:
+                            scp = configparser.RawConfigParser(interpolation=None, strict=False)
+                            try:
+                                scp.read(sys_match, encoding="utf-8")
+                                replacement = scp.get("Desktop Entry", "Icon", fallback="").strip()
+                            except Exception:
+                                pass
+                        if not replacement or replacement.startswith("/"):
+                            replacement = Path(cur_icon).stem if cur_icon else df.stem
+                    if replacement and replacement != cur_icon:
+                        new_lines: list[str] = []
+                        for ln in txt.splitlines():
+                            if ln.startswith("Icon=") and ("/icons/MacOS-" in ln or ln == "Icon=firefox-dev"):
+                                new_lines.append(f"Icon={replacement}")
+                            else:
+                                new_lines.append(ln)
+                        df.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+                        actions.append(f"repaired Icon={replacement} in {df.name}")
+
+        if clean_only or os.environ.get("UBAC_TEST_ISOLATED") == "1":
+            return actions
+
+        snap_apps = Path("/var/lib/snapd/desktop/applications")
+        if snap_apps.is_dir():
+            apps_dir.mkdir(parents=True, exist_ok=True)
+            for df_name, theme_icon in _SNAP_ICON_STEM_MAP.items():
+                user_df = apps_dir / df_name
+                src_df = snap_apps / df_name
+                if not src_df.is_file():
+                    continue
+                if user_df.is_file():
+                    existing_txt = user_df.read_text(encoding="utf-8", errors="ignore")
+                    if _UBAC_DESKTOP_OVERRIDE_MARKER not in existing_txt:
+                        continue
+                src_txt = src_df.read_text(encoding="utf-8", errors="ignore")
+                out_lines = [_UBAC_DESKTOP_OVERRIDE_MARKER]
+                replaced_icon = False
+                for ln in src_txt.splitlines():
+                    if ln.startswith("Icon="):
+                        out_lines.append(f"Icon={theme_icon}")
+                        replaced_icon = True
+                    else:
+                        out_lines.append(ln)
+                if replaced_icon:
+                    content = "\n".join(out_lines) + "\n"
+                    if not user_df.is_file() or user_df.read_text(encoding="utf-8", errors="ignore") != content:
+                        user_df.write_text(content, encoding="utf-8")
+                        actions.append(f"synced dynamic icon {theme_icon} for {df_name}")
+        return actions
 
     def list_icon_themes(self) -> list[IconThemeInfo]:
         """Return Ubac icon packs (alias preserved for wizard/tests compatibility)."""
@@ -215,6 +350,58 @@ class IconManager:
                 else:
                     shutil.rmtree(user_dest)
             os.replace(staging, user_dest)
+        elif not user_dest.is_symlink():
+            # Refresh symbolic overrides, index.theme, and apps/256 when bundled pack changes
+            probe_srcs = [
+                bundled_src / "index.theme",
+                bundled_src / "apps" / "symbolic" / "org.gnome.Settings-symbolic.svg",
+                bundled_src / "tahoe_icons_manifest.json",
+            ]
+            need_sync = False
+            try:
+                for src_probe in probe_srcs:
+                    if not src_probe.is_file():
+                        continue
+                    dst_probe = user_dest / src_probe.relative_to(bundled_src)
+                    if not dst_probe.is_file():
+                        need_sync = True
+                        break
+                    sst, dst_s = src_probe.stat(), dst_probe.stat()
+                    if (sst.st_size != dst_s.st_size) or (sst.st_mtime_ns > dst_s.st_mtime_ns):
+                        need_sync = True
+                        break
+            except OSError:
+                need_sync = True
+            if need_sync:
+                idx_src = bundled_src / "index.theme"
+                if idx_src.is_file():
+                    shutil.copy2(idx_src, user_dest / "index.theme")
+                for sub_glob in (
+                    "places/**/start-here*.svg",
+                    "status/**/start-here*.svg",
+                    "status/symbolic/*.svg",
+                    "apps/symbolic/*.svg",
+                    "categories/symbolic/*.svg",
+                    "apps/256/*.png",
+                    "tahoe_icons_manifest.json",
+                ):
+                    for sfile in bundled_src.glob(sub_glob):
+                        if sfile.is_file():
+                            dfile = user_dest / sfile.relative_to(bundled_src)
+                            if dfile.exists():
+                                try:
+                                    if os.path.samefile(sfile, dfile):
+                                        continue
+                                except OSError:
+                                    pass
+                            dfile.parent.mkdir(parents=True, exist_ok=True)
+                            shutil.copy2(sfile, dfile)
+                # Ensure Light scalable duplicates do not shadow updated Light 256 PNGs
+                if pack_name == "Ubac-Icons-Light" and (user_dest / "apps" / "scalable").is_dir() and not (user_dest / "apps" / "scalable").is_symlink():
+                    for png_f in (user_dest / "apps" / "256").glob("*.png"):
+                        shadow = user_dest / "apps" / "scalable" / f"{png_f.stem}.svg"
+                        shadow.unlink(missing_ok=True)
+                refresh_gtk_icon_cache(user_dest)
         return user_dest
 
     def _ensure_installed_for_gtk_lookup(self, info: IconThemeInfo) -> Path:
@@ -266,7 +453,10 @@ class IconManager:
         target_dirs = [("icons", info.internal_name, target_dir)]
 
         def _op(rp: RestorePoint | None) -> IconApplyResult:
+            self.normalize_desktop_icon_overrides()
             installed_path = self._ensure_installed_for_gtk_lookup(info)
+            if installed_path.is_dir():
+                refresh_gtk_icon_cache(installed_path)
             wr = self._gs.set_string(
                 SCHEMA_INTERFACE,
                 "icon-theme",
@@ -407,20 +597,11 @@ class IconManager:
         if effective_key is None and prefs.icon_api_enabled and prefs.icon_api_mode == "custom":
             effective_key = prefs.icon_api_key
 
-        siblings = [
-            p
-            for p in (
-                self.user_icons_dir / "Ubac-Icons-Dark",
-                self.user_icons_dir / "Ubac-Icons-Base",
-                resolve_assets_root() / "icons" / "Ubac-Icons-Dark",
-                resolve_assets_root() / "icons" / "Ubac-Icons-Base",
-            )
-            if p.is_dir() and p != user_dest
-        ]
+        # Evaluate missing icons strictly within the active pack so Light never treats Dark as coverage
         rep = sync_missing_icons_for_pack(
             user_dest,
             dark_mode=dark_mode,
-            sibling_dirs=siblings,
+            sibling_dirs=[],
             use_api=effective_use_api,
             api_key=effective_key,
             max_api_queries=max_api_queries,

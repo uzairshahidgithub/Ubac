@@ -72,12 +72,11 @@ NAV_ITEMS: tuple[tuple[str, str, str], ...] = (
 _EXT_CATEGORY_MAP: dict[str, str] = {
     "user-theme@gnome-shell-extensions.gcampax.github.com": "Appearance",
     "blur-my-shell@aunetx": "Appearance",
-    "dock@niro.local": "Dock",
-    "macos-control-center@keyunge.dev": "Menu Bar",
+    "ubuntu-dock@ubuntu.com": "Dock",
+    "logomenu@aryan_k": "Menu Bar",
     "kiwi@kemma": "Menu Bar",
     "system-monitor@gnome-shell-extensions.gcampax.github.com": "Menu Bar",
     "ubuntu-appindicators@ubuntu.com": "Menu Bar",
-    "snaptile@muse83": "Windows",
     "clipboard-indicator@tudmotu.com": "Utilities",
     "emoji-copy@felipeftn": "Utilities",
 }
@@ -86,7 +85,6 @@ _EXT_FILTER_CATEGORIES: tuple[str, ...] = (
     "Appearance",
     "Dock",
     "Menu Bar",
-    "Windows",
     "Utilities",
 )
 
@@ -509,11 +507,22 @@ class UbacMainWindow(Adw.ApplicationWindow):
     # ==================================================================
     def _apply_icon_style_choice(self, style_slug: str) -> None:
         self._icon_style_choice = style_slug
-        target_pack = "Ubac-Icons-Dark" if style_slug in ("dark", "tinted") else "Ubac-Icons-Light"
-        packs = {p.internal_name: p for p in self._ctl.icons.list_ubac_icon_packs()}
-        chosen = packs.get(target_pack)
-        if chosen is not None:
-            self._apply_icon_action(chosen)
+        live = self._ctl.gsettings.snapshot_live_appearance()
+        accent_hex = ACCENT_HEX_LOOKUP.get(live.get("accent_color", "blue"), "#007aff")
+        try:
+            res = self._ctl.icons.apply_icon_style(
+                style_slug,
+                accent_hex=accent_hex,
+                create_snapshot=True,
+            )
+            self._check_warnings_and_mismatch(
+                res.warnings,
+                reapply_fn=lambda: self._apply_icon_style_choice(style_slug),
+            )
+            self._toast(f"Applied {style_slug.title()} icon style ({res.internal_name})")
+            self.switch_section("appearance")
+        except Exception as exc:
+            self._toast(str(exc), timeout=5)
 
     def _build_appearance_view(self) -> Gtk.Widget:
         live = self._ctl.gsettings.snapshot_live_appearance()
@@ -657,7 +666,7 @@ class UbacMainWindow(Adw.ApplicationWindow):
         accent_container.append(swatch_flow)
         mode_group.add(Adw.PreferencesRow(activatable=False, child=accent_container))
 
-        # Four macOS Tahoe App Icon & Widget Previews: Default, Dark, Clear, Tinted
+        # Two macOS Tahoe App Icon & Widget Modes: Light and Dark
         icons_row_box = Gtk.Box(
             orientation=Gtk.Orientation.HORIZONTAL,
             spacing=12,
@@ -684,15 +693,17 @@ class UbacMainWindow(Adw.ApplicationWindow):
             icons_lbl_col.append(restore_btn)
         icons_row_box.append(icons_lbl_col)
 
-        active_icon_style = self._icon_style_choice or (
-            "dark" if live["icon_theme"] == "Ubac-Icons-Dark" else "default"
+        icon_pack_to_style = {
+            "Ubac-Icons-Light": "light",
+            "Ubac-Icons-Dark": "dark",
+        }
+        active_icon_style = icon_pack_to_style.get(
+            live["icon_theme"], "dark" if live.get("color_scheme") == "prefer-dark" else "light"
         )
         icon_tiles_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8, valign=Gtk.Align.CENTER)
         for style_slug, style_lbl in (
-            ("default", "Default"),
+            ("light", "Light"),
             ("dark", "Dark"),
-            ("clear", "Clear"),
-            ("tinted", "Tinted"),
         ):
             is_style_active = active_icon_style == style_slug
             tile_btn = Gtk.Button(
@@ -957,24 +968,28 @@ class UbacMainWindow(Adw.ApplicationWindow):
                     self._toast(f"{msg} (applying user-scope settings)", timeout=4)
                 self._apply_full_suite_action(_skip_root=True)
 
-            apply_system_setup_async(_after_root, install_apps=False)
+            snap = self._ctl.gsettings.snapshot_live_appearance()
+            apply_system_setup_async(
+                _after_root,
+                install_apps=False,
+                color_scheme=snap.get("color_scheme", "prefer-dark"),
+                accent_color=snap.get("accent_color", "blue"),
+                wallpaper_path=snap.get("picture_uri", ""),
+            )
             return
 
-        was_first_time = self._ctl.prefs_store.get_onboarding_stage() == "wizard"
+        app = self.get_application()
+        if app is not None and hasattr(app, "present_apply_popup"):
+            live_sel = self._ctl.build_live_selection()
+            app.present_apply_popup(selection=live_sel)  # type: ignore[attr-defined]
+            self.close()
+            return
+
         try:
             res = self._ctl.apply_full_ubac_suite()
             self._check_warnings_and_mismatch(res.warnings, reapply_fn=self._apply_full_suite_action)
-            if was_first_time:
-                self._toast("First-time Ubac setup complete. Logging out...")
-                app = self.get_application()
-                if app is not None and hasattr(app, "_logout_after_first_apply"):
-                    app._logout_after_first_apply(None)  # type: ignore[attr-defined]
-                    self.close()
-                else:
-                    request_session_logout(delay_ms=350)
-                return
-            self._toast("Ubac macOS experience applied and synchronized")
-            self.switch_section("appearance")
+            self._toast("Ubac setup complete. Logging out...")
+            request_session_logout(delay_ms=350)
         except UbacError as exc:
             self._toast(str(exc), timeout=5)
 
@@ -1456,14 +1471,8 @@ class UbacMainWindow(Adw.ApplicationWindow):
                 mgr.set_color_scheme(Adw.ColorScheme.DEFAULT)
 
             live_icon = self._ctl.gsettings.get_string(SCHEMA_INTERFACE, "icon-theme", "")
-            if live_icon in ("Ubac-Icons-Dark", "Ubac-Icons-Light") and scheme in ("prefer-dark", "prefer-light"):
-                target_pack = "Ubac-Icons-Dark" if scheme == "prefer-dark" else "Ubac-Icons-Light"
-                if live_icon != target_pack:
-                    try:
-                        self._ctl.icons.apply_icon_theme(target_pack, create_snapshot=False)
-                        self._ctl.icons.sync_missing_desktop_icons_async(target_pack)
-                    except UbacError:
-                        pass
+            if live_icon in ("Ubac-Icons-Dark", "Ubac-Icons-Light"):
+                self._ctl.icons.sync_missing_desktop_icons_async(live_icon)
 
             self._check_warnings_and_mismatch(
                 res.warnings,

@@ -1,0 +1,72 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "configure" ]; then
+    # Keep any existing system-wide Ubac icon packs synced with latest symbolic/Control Center updates
+    for pack in Ubac-Icons-Base Ubac-Icons-Dark Ubac-Icons-Light; do
+        src="/usr/share/ubac/assets/icons/$pack"
+        dst="/usr/share/icons/$pack"
+        if [ -d "$src" ] && [ -d "$dst" ]; then
+            cp -f "$src/index.theme" "$dst/index.theme" 2>/dev/null || true
+            for rel in places status apps/symbolic categories/symbolic; do
+                if [ -d "$src/$rel" ]; then
+                    mkdir -p "$dst/$rel"
+                    if [ "$rel" = "places" ]; then
+                        find "$src/places" -type f -name 'start-here*.svg' | while read -r f; do
+                            r="${f#$src/}"
+                            mkdir -p "$dst/$(dirname "$r")"
+                            cp -f "$f" "$dst/$r"
+                        done
+                    elif [ "$rel" = "status" ]; then
+                        find "$src/status" -type f \( -name 'start-here*.svg' -o -path '*/symbolic/*.svg' \) | while read -r f; do
+                            r="${f#$src/}"
+                            mkdir -p "$dst/$(dirname "$r")"
+                            cp -f "$f" "$dst/$r"
+                        done
+                    else
+                        cp -f "$src/$rel/"*.svg "$dst/$rel/" 2>/dev/null || true
+                    fi
+                fi
+            done
+            if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+                gtk-update-icon-cache -f -t "$dst" >/dev/null 2>&1 || true
+            fi
+        fi
+    done
+    if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+        gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
+    fi
+
+    # Refresh system-wide Ubac theme & installed GNOME Shell extensions on package upgrade
+    if [ -d /usr/share/themes/Ubac ] && [ -d /usr/share/ubac/assets/themes/Ubac ]; then
+        cp -rf /usr/share/ubac/assets/themes/Ubac/. /usr/share/themes/Ubac/ || true
+    fi
+    if [ -d /usr/share/ubac/assets/extensions ]; then
+        for ext_src in /usr/share/ubac/assets/extensions/*; do
+            ext_uuid="$(basename "$ext_src")"
+            ext_dst="/usr/share/gnome-shell/extensions/$ext_uuid"
+            if [ -d "$ext_dst" ] && [ -d "$ext_src" ]; then
+                cp -rf "$ext_src/." "$ext_dst/" || true
+            fi
+        done
+    fi
+
+    # Refresh Ubac GDM theme assets on upgrade if already active
+    if [ -f /usr/share/gdm/dconf/95-ubac-settings ] || [ -f /usr/share/gnome-shell/theme/Ubac/gnome-shell-theme.gresource ]; then
+        if [ -f /usr/share/ubac/assets/gdm/gnome-shell-theme.gresource ]; then
+            install -m0755 -d /usr/share/gnome-shell/theme/Ubac
+            cp -f /usr/share/ubac/assets/gdm/gnome-shell-theme.gresource /usr/share/gnome-shell/theme/Ubac/gnome-shell-theme.gresource || true
+        fi
+        for logo in ubac-logo-text-dark.svg ubac-logo-text.svg; do
+            if [ -f "/usr/share/ubac/assets/gdm/$logo" ]; then
+                cp -f "/usr/share/ubac/assets/gdm/$logo" "/usr/share/pixmaps/$logo" || true
+            fi
+        done
+        if [ -x /usr/share/gdm/generate-config ]; then
+            /usr/share/gdm/generate-config || true
+        fi
+    fi
+fi
+
+#DEBHELPER#
+exit 0

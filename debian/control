@@ -32,6 +32,8 @@ Depends:
 Recommends:
  gnome-shell-extension-user-theme | gnome-shell-extensions,
  python3-fonttools,
+ zram-tools,
+ earlyoom,
  zstd
 Description: macOS-inspired desktop experience and performance controller for Ubuntu GNOME
  Ubac transforms Ubuntu 24.04 LTS and newer (GNOME Shell 45+, Wayland-first)

@@ -1,9 +1,16 @@
 [Icon Theme]
 Name=Ubac-Icons-Light
 Comment=Ubac macOS Icon Pack (Light Mode)
-Inherits=Ubac-Icons-Dark,Ubac-Icons-Base,Adwaita,hicolor
+Inherits=Ubac-Icons-Base,Adwaita,hicolor
 Example=folder
-Directories=places/scalable,apps/scalable
+Directories=apps/256,places/scalable,places/symbolic,apps/scalable,apps/symbolic,status/symbolic,categories/symbolic
+
+[apps/256]
+Size=256
+Context=Applications
+Type=Scalable
+MinSize=16
+MaxSize=512
 
 [places/scalable]
 Size=64
@@ -12,9 +19,29 @@ Type=Scalable
 MinSize=16
 MaxSize=512
 
+[places/symbolic]
+Size=16
+Context=Places
+Type=Fixed
+
 [apps/scalable]
 Size=64
 Context=Applications
 Type=Scalable
 MinSize=16
 MaxSize=512
+
+[apps/symbolic]
+Size=16
+Context=Applications
+Type=Fixed
+
+[status/symbolic]
+Size=16
+Context=Status
+Type=Fixed
+
+[categories/symbolic]
+Size=16
+Context=Categories
+Type=Fixed

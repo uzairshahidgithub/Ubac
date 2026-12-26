@@ -42,6 +42,7 @@ class UbacWizardWindow(Adw.Window):
         on_finished: Callable[[], None],
         auto_start: bool = False,
         on_first_apply_logout: Callable[[Callable[[], None] | None], None] | None = None,
+        selection: WizardSelection | None = None,
     ) -> None:
         super().__init__(
             application=app,
@@ -65,22 +66,25 @@ class UbacWizardWindow(Adw.Window):
         self._timer_ids: list[int] = []
 
         self._sys_report = probe_system(self._ctl.dbus)
-        self._selection = WizardSelection(
-            profile=self._sys_report.recommended_profile,
-            color_scheme="prefer-dark",
-            accent_color="blue",
-            theme_name="Ubac",
-            icon_theme="Ubac-Icons-Dark",
-        )
-        ubac_theme = self._ctl.themes.get_ubac_theme()
-        if ubac_theme is not None:
-            self._selection.theme_name = ubac_theme.name
-        packs = self._ctl.icons.list_ubac_icon_packs()
-        if packs:
-            self._selection.icon_theme = packs[0].internal_name
-        wallpapers = self._ctl.wallpapers.list_wallpapers()
-        if wallpapers:
-            self._selection.wallpaper_id = wallpapers[0].id
+        if selection is not None:
+            self._selection = selection
+        else:
+            self._selection = WizardSelection(
+                profile=self._sys_report.recommended_profile,
+                color_scheme="prefer-dark",
+                accent_color="blue",
+                theme_name="Ubac",
+                icon_theme="Ubac-Icons-Dark",
+            )
+            ubac_theme = self._ctl.themes.get_ubac_theme()
+            if ubac_theme is not None:
+                self._selection.theme_name = ubac_theme.name
+            packs = self._ctl.icons.list_ubac_icon_packs()
+            if packs:
+                self._selection.icon_theme = packs[0].internal_name
+            wallpapers = self._ctl.wallpapers.list_wallpapers()
+            if wallpapers:
+                self._selection.wallpaper_id = wallpapers[0].id
 
         self._stack = Gtk.Stack(
             transition_type=Gtk.StackTransitionType.CROSSFADE,
@@ -391,9 +395,10 @@ class UbacWizardWindow(Adw.Window):
             if not real_applied[0]:
                 real_applied[0] = True
                 try:
-                    self._ctl.execute_wizard(
-                        self._selection,
+                    self._ctl.apply_full_ubac_suite(
                         on_progress=_on_backend_progress if not fast_mode else None,
+                        selection=self._selection,
+                        mark_wizard_applied=True,
                     )
                 except UbacError as exc:
                     self._running = False
@@ -447,11 +452,15 @@ class UbacWizardWindow(Adw.Window):
                     on_not_triggered=lambda _reason: self._show_get_started(),
                 )
 
-        if self._on_first_apply_logout is None and needs_root_system_setup():
+        if needs_root_system_setup():
             self._set_status("Requesting administrator permission...", 0.96)
+            snap = self._ctl.gsettings.snapshot_live_appearance()
             apply_system_setup_async(
                 lambda _ok, _msg: _finish_logout_flow(),
                 install_apps=False,
+                color_scheme=snap.get("color_scheme", "prefer-dark"),
+                accent_color=snap.get("accent_color", "blue"),
+                wallpaper_path=snap.get("picture_uri", ""),
             )
             return GLib.SOURCE_REMOVE
 

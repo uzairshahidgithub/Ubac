@@ -15,25 +15,26 @@
 <br />
 
 ## Key Highlights
-* One-click setup wizard with automatic hardware checks and session-safe apply
+* One-click setup wizard with automatic hardware checks, Apply/Reapply progress screen, session-safe logout, and `Ubac 1.0` Heatwave + StarBorder welcome screen
 * Writes directly to GNOME GSettings and dconf so native Settings always stays in sync
 * Live preview Typography and Emoji Studio with an all-in-one Ubuntu font compiler for Latin, Urdu (Nastaliq), Arabic, Indic, CJK, and Cyrillic scripts
-* Bundled macOS 26 light and dark wallpapers, folder import, and desktop slideshows
-* Built-in Extensions tab for MacOs-CC-Gnome Control Center, Niro Dock, Blur My Shell, Kiwi, Clipboard Indicator, System Monitor, SnapTile, and Emoji Copy
-* Styled native GTK4 GNOME Files (`Nautilus`), Terminal (`Ptyxis`), and `Text Editor` with the macOS 26 Tahoe Light/Dark skin
-* Live Icon Analyzer with API verification popup (`macosicons.com` key or built-in lookup) and frosted macOS 26 Tahoe Light/Dark themes
-* Balanced, Maximum Speed, and Minimal profiles that let you undo individual tweaks anytime
-* About tab showing Mac-style system specs, GitHub update checks, and developer support links
+* Bundled macOS 26 light and dark wallpapers, folder import, GitHub folder fetching, and desktop slideshows
+* Built-in Extensions tab for official Ubuntu Dock (macOS 26 floating glass + auto-hide), Logo Menu, Blur My Shell, Kiwi, Clipboard Indicator, System Monitor, User Themes, AppIndicators, and Emoji Copy
+* Blurred GDM3 lock screen (`gdm3theme-blur`) with icon-only Ubac branding plus frosted Liquid Glass Light/Dark Quick Settings and shell styling
+* Styled native GTK4 GNOME Files (`Nautilus`), Terminal (`Ptyxis`), and `Text Editor` with the macOS 26 Tahoe Light/Dark skin and matching `Ubac-Icons-Light` / `Ubac-Icons-Dark` icon packs
+* Live Icon Analyzer with `macosicons.com` API lookup alongside Polkit-protected system-wide font and asset installation
+* Balanced, Maximum Speed, and Minimal profiles with optional compressed swap (`zram`), `earlyoom`, and `vm.swappiness` memory tuning
+* About tab showing Mac-style system specs, GitHub release update checks, and developer support links
 
 ## What Changed in Ubac 1.0
-* Redesigned native GTK4 + libadwaita desktop UI with macOS System Settings squircle navigation, visual Light/Dark/Auto mode cards, side-by-side Dock icon packs, and frosted glass suite controls
+* Redesigned native GTK4 + libadwaita desktop UI with macOS System Settings squircle navigation, visual Light/Dark/Auto mode cards, Light & Dark Dock icon packs, and frosted glass suite controls
 * Added the MacBook-style Setup Assistant popup followed by automatic logout and the `Ubac 1.0` Heatwave + StarBorder welcome screen
+* Replaced heavy third-party dock/CC shells with custom macOS 26 floating glass styling, rounded Kawase corner clipping, and fullscreen intellihide on official Ubuntu Dock and GNOME Quick Settings
+* Built icon-only Ubac GDM3 lockscreen themes on `gdm3theme-blur` with blurred desktop wallpaper backdrops
 * Upgraded Font Library & Picker with live upright Pango typography and emoji specimen previews across world scripts
 * Compiled custom per-language font fallbacks into unified `Ubac Sans`, `Ubac Serif`, and `Ubac Mono` system fonts so browsers and desktop apps stay consistent
-* Updated Extensions with GNOME 50-ready picks: MacOs-CC-Gnome, Niro Dock (with Blur My Shell dock hooks), Kiwi, Clipboard Indicator, official GNOME System Monitor, SnapTile, and Emoji Copy
-* Styled native GTK4 GNOME Files, Terminal (Ptyxis), and Text Editor with frosted macOS 26 Tahoe Light/Dark visuals without third-party Electron replacements
-* Added Live Icon Analyzer (`Analyze & Match Icons`) gated behind a dedicated API verification popup and Polkit authentication for system-wide font and app changes
-* Added the About tab with Mac-style hardware specs, GitHub update checking, and developer support links
+* Updated Extensions with 9 curated GNOME 45–50+ modules: Ubuntu Dock (macOS 26), Logo Menu, Blur My Shell, Kiwi, Clipboard Indicator, official GNOME System Monitor, User Themes, AppIndicators, and Emoji Copy
+* Styled native GTK4 GNOME Files, Terminal (Ptyxis), and Text Editor with frosted macOS 26 Tahoe Light/Dark visuals
 * Eliminated embedded web views and localhost ports so Ubac launches strictly as a native GNOME desktop app
 
 ## Commands & Shortcuts
@@ -52,6 +53,7 @@
 ## Installation
 
 ### Option 1: Install the `.deb` package (Recommended)
+Download `ubac_1.0.0_all.deb` from [Ubac Releases](https://github.com/uzairshahidgithub/Ubac/releases), then run:
 ```bash
 sudo apt install ./ubac_1.0.0_all.deb
 ```
@@ -61,7 +63,7 @@ Open **Ubac** from your Ubuntu application grid, choose **Light** or **Dark**, c
 ```bash
 git clone https://github.com/uzairshahidgithub/Ubac.git
 cd Ubac
-dpkg-buildpackage -us -uc -b
+dpkg-buildpackage -us -uc -b -d
 sudo apt install ../ubac_1.0.0_all.deb
 ```
 Read the [Complete Setup & Build Guide](docs/SETUP.md) for full dependency lists, development servers, test commands, and Wayland tips.
@@ -75,7 +77,7 @@ Read the [Complete Setup & Build Guide](docs/SETUP.md) for full dependency lists
 ## Contributing & Development
 Pull requests and bug reports are welcome. These areas currently need the most help:
 * **Native GTK4 UI & Motion**: Tightening libadwaita cards, Cairo animations, focus rings, and Light/Dark contrast under `ubac-gui/` (`views/`, `widgets/`, `wizard/`, `style.css`)
-* **GNOME Shell Extensions**: Testing MacOs-CC-Gnome, Niro Dock, Blur My Shell, Kiwi, Clipboard Indicator, System Monitor, SnapTile, and Emoji Copy against newer GNOME releases (`ubac-gui/modules/extensions_manager.py`)
+* **GNOME Shell Extensions**: Testing Ubuntu Dock (macOS 26), Logo Menu, Blur My Shell, Kiwi, Clipboard Indicator, System Monitor, User Themes, AppIndicators, and Emoji Copy against newer GNOME releases (`ubac-gui/modules/extensions_manager.py`)
 * **Fonts & Right-to-Left Scripts**: Refining Urdu Nastaliq, Arabic diacritics, honorific ligatures, and CJK fallback ordering inside `ubac-gui/modules/font_compiler.py`
 * **Packaging & Hardware Testing**: Verifying `.deb` installs and graphics acceleration on clean Ubuntu VMs (`debian/` and `tests/`)
 

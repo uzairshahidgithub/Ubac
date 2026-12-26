@@ -136,17 +136,31 @@ export function has_valid_allocation(actor) {
     return actor.has_allocation() && actor.width > 0 && actor.height > 0;
 }
 
+function _dock_has_straight_corners(background) {
+    let actor = background;
+    while (actor) {
+        if (actor.has_style_class_name?.('extended') || actor.has_style_class_name?.('straight-corner'))
+            return true;
+        actor = actor.get_parent?.();
+    }
+    return false;
+}
+
 export function get_dock_corners(background) {
     const node = background.get_theme_node();
     const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
     const top = Math.max(node.get_border_radius(St.Corner.TOPLEFT), node.get_border_radius(St.Corner.TOPRIGHT));
     const bottom = Math.max(node.get_border_radius(St.Corner.BOTTOMLEFT), node.get_border_radius(St.Corner.BOTTOMRIGHT));
-    const radius = Math.floor(Math.min(Math.max(top, bottom), background.width / 2, background.height / 2)) / scale;
+    let radius = Math.floor(Math.min(Math.max(top, bottom), background.width / 2, background.height / 2)) / scale;
     let corners = 0;
     if (top > 0 && bottom === 0)
         corners = 1;
     else if (bottom > 0 && top === 0)
         corners = 2;
+    if (radius <= 0 && !_dock_has_straight_corners(background) && background.height >= 24) {
+        radius = Math.min(23, Math.floor(Math.min(background.width, background.height) / (2 * scale)));
+        corners = 0;
+    }
     return { radius, corners };
 }
 

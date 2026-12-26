@@ -34,6 +34,7 @@ SCHEMA_BMS_APPS = "org.gnome.shell.extensions.blur-my-shell.applications"
 SCHEMA_MACOS_CC = "org.gnome.shell.extensions.macos-control-center"
 SCHEMA_MACOS_CC_GLASS = "org.gnome.shell.extensions.macos-control-center.glass"
 SCHEMA_MACOS_CC_WIDGETS = "org.gnome.shell.extensions.macos-control-center.widgets"
+SCHEMA_LOGO_MENU = "org.gnome.shell.extensions.logo-menu"
 SCHEMA_KIWI_MAIN = "org.gnome.shell.extensions.kiwi"
 SCHEMA_CLIPBOARD = "org.gnome.shell.extensions.clipboard-indicator"
 SCHEMA_SYSMON = "org.gnome.shell.extensions.system-monitor"
@@ -51,7 +52,7 @@ def _build_tahoe_blur_pipelines_variant() -> GLib.Variant:
     """Build Blur my Shell v15 pipeline dictionary with high-transparency Light & Dark glass."""
     def _blur_fx(fx_id: str, radius: int, brightness: float) -> GLib.Variant:
         return GLib.Variant(
-            "{sv}",
+            "a{sv}",
             {
                 "type": GLib.Variant("s", "dual_kawase_blur"),
                 "id": GLib.Variant("s", fx_id),
@@ -72,7 +73,7 @@ def _build_tahoe_blur_pipelines_variant() -> GLib.Variant:
         if blend_mode is not None:
             params["blend_mode"] = GLib.Variant("i", int(blend_mode))
         return GLib.Variant(
-            "{sv}",
+            "a{sv}",
             {
                 "type": GLib.Variant("s", "color"),
                 "id": GLib.Variant("s", fx_id),
@@ -80,14 +81,11 @@ def _build_tahoe_blur_pipelines_variant() -> GLib.Variant:
             },
         )
 
-    def _pipe(name: str, fx_list: list[GLib.Variant]) -> GLib.Variant:
-        return GLib.Variant(
-            "a{sv}",
-            {
-                "name": GLib.Variant("s", name),
-                "effects": GLib.Variant("av", [GLib.Variant("v", fx) for fx in fx_list]),
-            },
-        )
+    def _pipe(name: str, fx_list: list[GLib.Variant]) -> dict[str, GLib.Variant]:
+        return {
+            "name": GLib.Variant("s", name),
+            "effects": GLib.Variant("av", fx_list),
+        }
 
     pipelines = {
         "pipeline_default": _pipe(
@@ -96,10 +94,7 @@ def _build_tahoe_blur_pipelines_variant() -> GLib.Variant:
         ),
         "pipeline_default_light": _pipe(
             "Default (Light mode)",
-            [
-                _blur_fx("effect_default_light_blur", 28, 0.98),
-                _color_fx("effect_default_light_color", (1.0, 1.0, 1.0, 0.24), blend_mode=0),
-            ],
+            [_blur_fx("effect_default_light_blur", 26, 0.96)],
         ),
         "pipeline_panel": _pipe(
             "Panel clear",
@@ -115,15 +110,13 @@ def _build_tahoe_blur_pipelines_variant() -> GLib.Variant:
         "pipeline_dock": _pipe(
             "Dock Dark Glass",
             [
-                _blur_fx("effect_dock_blur", 30, 0.62),
-                _color_fx("effect_dock_color", (0.09, 0.10, 0.13, 0.42)),
+                _blur_fx("effect_dock_blur", 24, 0.88),
             ],
         ),
         "pipeline_dock_light": _pipe(
             "Dock Light Liquid Glass",
             [
-                _blur_fx("effect_dock_light_blur", 30, 1.0),
-                _color_fx("effect_dock_light_color", (1.0, 1.0, 1.0, 0.18)),
+                _blur_fx("effect_dock_light_blur", 24, 1.0),
             ],
         ),
     }
@@ -152,6 +145,10 @@ class DesktopSkinManager:
         if self._gs.has_schema(schema, key):
             self._gs.set_string(schema, key, val)
 
+    def _safe_set_strv(self, schema: str, key: str, val: list[str]) -> None:
+        if self._gs.has_schema(schema, key):
+            self._gs.set_strv(schema, key, val)
+
     def sync_user_gtk_config(self, color_scheme: str) -> list[str]:
         """Synchronize `~/.config/gtk-4.0` and `~/.config/gtk-3.0` to match Ubac Light/Dark mode."""
         actions: list[str] = []
@@ -168,11 +165,16 @@ class DesktopSkinManager:
         gtk4_cfg.mkdir(parents=True, exist_ok=True)
         gtk3_cfg.mkdir(parents=True, exist_ok=True)
 
+        import re as _re
+        _kiwi_re = _re.compile(
+            r"/\* Kiwi \(is not Apple\) - managed imports: begin \*/[\s\S]*?/\* Kiwi \(is not Apple\) - managed imports: end \*/\n?",
+        )
+
         light_css = gtk4_src / "gtk.css"
         dark_css = gtk4_src / "gtk-dark.css"
         chosen_css = dark_css if is_dark else light_css
         if chosen_css.is_file():
-            content = chosen_css.read_text(encoding="utf-8", errors="ignore")
+            content = _kiwi_re.sub("", chosen_css.read_text(encoding="utf-8", errors="ignore")).lstrip("\n")
             if _UBAC_MARKER_COMMENT not in content:
                 content = f"{_UBAC_MARKER_COMMENT}\n{content}"
             (gtk4_cfg / "gtk.css").write_text(content, encoding="utf-8")
@@ -247,53 +249,24 @@ class DesktopSkinManager:
         return actions
 
     def configure_dock(self, is_dark: bool, enable_blur: bool = True) -> None:
-        """Configure Niro Dock (and dash-to-dock fallback) with macOS 26 Tahoe proportions and Liquid Glass."""
-        icon_pack = "Ubac-Icons-Dark" if is_dark else "Ubac-Icons-Light"
-        if self._gs.has_schema(SCHEMA_NIRO_DOCK):
-            self._safe_set_int(SCHEMA_NIRO_DOCK, "dock-style", 0)
-            self._safe_set_int(SCHEMA_NIRO_DOCK, "dock-position", 0)
-            self._safe_set_int(SCHEMA_NIRO_DOCK, "icon-size", 46)
-            self._safe_set_int(SCHEMA_NIRO_DOCK, "icon-spacing", 3)
-            self._safe_set_int(SCHEMA_NIRO_DOCK, "dock-padding", 7)
-            self._safe_set_bool(SCHEMA_NIRO_DOCK, "magnification-enabled", True)
-            self._safe_set_double(SCHEMA_NIRO_DOCK, "magnification-scale", 1.36)
-            self._safe_set_bool(SCHEMA_NIRO_DOCK, "running-indicators", True)
-            self._safe_set_int(SCHEMA_NIRO_DOCK, "running-indicator-style", 0)
-            self._safe_set_bool(SCHEMA_NIRO_DOCK, "bounce-on-launch", True)
-            self._safe_set_bool(SCHEMA_NIRO_DOCK, "minimized-in-dock", True)
-            self._safe_set_bool(SCHEMA_NIRO_DOCK, "hide-system-dock", True)
-            self._safe_set_bool(SCHEMA_NIRO_DOCK, "auto-hide", False)
-            self._safe_set_bool(SCHEMA_NIRO_DOCK, "hide-when-maximized", True)
-            self._safe_set_bool(SCHEMA_NIRO_DOCK, "stack-trash", True)
-            self._safe_set_str(SCHEMA_NIRO_DOCK, "icon-theme", icon_pack)
-            self._safe_set_int(SCHEMA_NIRO_DOCK, "dock-border-radius", 22)
-            self._safe_set_bool(SCHEMA_NIRO_DOCK, "dock-blur-enabled", enable_blur)
-            self._safe_set_str(SCHEMA_NIRO_DOCK, "dock-background-color", "#1b1d24" if is_dark else "#f4f7fb")
-            self._safe_set_int(SCHEMA_NIRO_DOCK, "dock-opacity", 52 if is_dark else 36)
-            dock_custom_css = (
-                ".dock-bg { border: 1px solid rgba(255, 255, 255, 0.22); "
-                "box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.32); }\n"
-                ".dock-indicator-dot, .dock-icon:checked .dock-indicator-dot { "
-                "width: 4.5px; height: 4.5px; border-radius: 99px; background-color: rgba(255, 255, 255, 0.92); }"
-                if is_dark
-                else ".dock-bg { border: 1px solid rgba(255, 255, 255, 0.76); "
-                "box-shadow: 0 10px 28px rgba(15, 24, 38, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.92); }\n"
-                ".dock-indicator-dot, .dock-icon:checked .dock-indicator-dot { "
-                "width: 4.5px; height: 4.5px; border-radius: 99px; background-color: rgba(16, 18, 24, 0.80); }"
-            )
-            self._safe_set_str(SCHEMA_NIRO_DOCK, "custom-css", dock_custom_css)
-
+        """Configure Official Ubuntu Dock (dash-to-dock) as a fast macOS 26 floating Liquid Glass dock."""
         self._safe_set_str(SCHEMA_DTD, "dock-position", "BOTTOM")
         self._safe_set_bool(SCHEMA_DTD, "extend-height", False)
         self._safe_set_bool(SCHEMA_DTD, "dock-fixed", False)
         self._safe_set_bool(SCHEMA_DTD, "intellihide", True)
         self._safe_set_str(SCHEMA_DTD, "intellihide-mode", "ALL_WINDOWS")
+        self._safe_set_bool(SCHEMA_DTD, "autohide", True)
+        self._safe_set_bool(SCHEMA_DTD, "autohide-in-fullscreen", True)
+        self._safe_set_bool(SCHEMA_DTD, "require-pressure-to-show", False)
+        self._safe_set_double(SCHEMA_DTD, "show-delay", 0.0)
+        self._safe_set_double(SCHEMA_DTD, "hide-delay", 0.12)
         self._safe_set_bool(SCHEMA_DTD, "always-center-icons", True)
         self._safe_set_bool(SCHEMA_DTD, "icon-size-fixed", True)
-        self._safe_set_int(SCHEMA_DTD, "dash-max-icon-size", 48)
+        self._safe_set_int(SCHEMA_DTD, "dash-max-icon-size", 50)
         self._safe_set_bool(SCHEMA_DTD, "apply-custom-theme", False)
-        self._safe_set_bool(SCHEMA_DTD, "custom-theme-shrink", True)
-        self._safe_set_str(SCHEMA_DTD, "running-indicator-style", "DOTS")
+        self._safe_set_bool(SCHEMA_DTD, "custom-theme-shrink", False)
+        self._safe_set_str(SCHEMA_DTD, "running-indicator-style", "DEFAULT")
+        self._safe_set_bool(SCHEMA_DTD, "running-indicator-dominant-color", False)
         self._safe_set_str(SCHEMA_DTD, "click-action", "focus-or-appspread")
         self._safe_set_str(SCHEMA_DTD, "scroll-action", "switch-workspace")
         self._safe_set_bool(SCHEMA_DTD, "show-favorites", True)
@@ -301,55 +274,63 @@ class DesktopSkinManager:
         self._safe_set_bool(SCHEMA_DTD, "show-mounts", True)
         self._safe_set_bool(SCHEMA_DTD, "show-mounts-only-mounted", True)
         self._safe_set_bool(SCHEMA_DTD, "show-trash", True)
-        self._safe_set_bool(SCHEMA_DTD, "show-show-apps-button", True)
+        self._safe_set_bool(SCHEMA_DTD, "show-show-apps-button", False)
         self._safe_set_bool(SCHEMA_DTD, "show-apps-at-top", False)
-        self._safe_set_double(SCHEMA_DTD, "animation-time", 0.22)
+        self._safe_set_bool(SCHEMA_DTD, "show-windows-preview", False)
+        self._safe_set_double(SCHEMA_DTD, "animation-time", 0.14)
         self._safe_set_str(SCHEMA_DTD, "transparency-mode", "DEFAULT" if enable_blur else "FIXED")
-        self._safe_set_double(SCHEMA_DTD, "background-opacity", 0.44 if is_dark else 0.22)
+        self._safe_set_double(SCHEMA_DTD, "background-opacity", 0.24 if is_dark else 0.20)
         self._safe_set_bool(SCHEMA_DTD, "custom-background-color", not enable_blur)
         self._safe_set_str(
             SCHEMA_DTD,
             "background-color",
-            "rgb(24,26,34)" if is_dark else "rgb(248,250,255)",
+            "rgb(26,28,36)" if is_dark else "rgb(255,255,255)",
         )
 
-    def configure_blur_my_shell(self, enable_blur: bool = True) -> None:
+    def configure_blur_my_shell(self, enable_blur: bool = True, is_dark: bool | None = None) -> None:
         """Configure Blur my Shell automatic Light/Dark Liquid Glass pipelines."""
         if self._gs.has_schema(SCHEMA_BMS, "pipelines"):
-            try:
-                settings = self._gs.get_settings(SCHEMA_BMS)
-                settings.set_value("pipelines", _build_tahoe_blur_pipelines_variant())
-                self._safe_set_int(SCHEMA_BMS, "sigma", 5)
-                self._safe_set_bool(SCHEMA_BMS, "power-saver", True)
-            except Exception:
-                pass
+            settings = self._gs.get_settings(SCHEMA_BMS)
+            settings.set_value("pipelines", _build_tahoe_blur_pipelines_variant())
+        self._safe_set_int(SCHEMA_BMS, "sigma", 5)
+        self._safe_set_bool(SCHEMA_BMS, "power-saver", True)
 
         # Dock blur (Automatic Light/Dark glass)
         self._safe_set_bool(SCHEMA_BMS_DOCK, "blur", enable_blur)
         self._safe_set_bool(SCHEMA_BMS_DOCK, "override-background", True)
-        self._safe_set_int(SCHEMA_BMS_DOCK, "style-dash-to-dock", 3)  # Automatic
+        self._safe_set_int(
+            SCHEMA_BMS_DOCK,
+            "style-dash-to-dock",
+            3 if is_dark is None else (2 if is_dark else 1),
+        )
         self._safe_set_bool(SCHEMA_BMS_DOCK, "pipeline-auto-mode", True)
+        if is_dark is not None:
+            self._safe_set_str(
+                SCHEMA_BMS_DOCK,
+                "pipeline",
+                "pipeline_dock" if is_dark else "pipeline_dock_light",
+            )
         self._safe_set_str(SCHEMA_BMS_DOCK, "pipeline-light", "pipeline_dock_light")
         self._safe_set_str(SCHEMA_BMS_DOCK, "pipeline-dark", "pipeline_dock")
-        self._safe_set_int(SCHEMA_BMS_DOCK, "sigma", 5)
+        self._safe_set_int(SCHEMA_BMS_DOCK, "sigma", 6)
         self._safe_set_bool(SCHEMA_BMS_DOCK, "static-blur", False)
         self._safe_set_bool(SCHEMA_BMS_DOCK, "unblur-in-overview", False)
 
-        # Panel / Status Bar (Transparent on Home, blurred frosted behind nearby windows)
+        # Panel / Status Bar: Transparent on empty Home desktop, always blurred when any window opens
         self._safe_set_bool(SCHEMA_BMS_PANEL, "blur", enable_blur)
         self._safe_set_bool(SCHEMA_BMS_PANEL, "override-background", True)
-        self._safe_set_int(SCHEMA_BMS_PANEL, "style-panel", 0)  # transparent-panel on Home
+        self._safe_set_int(SCHEMA_BMS_PANEL, "style-panel", 2)
         self._safe_set_bool(SCHEMA_BMS_PANEL, "override-background-dynamically", True)
-        self._safe_set_int(SCHEMA_BMS_PANEL, "override-background-dynamically-mode", 1)
+        self._safe_set_int(SCHEMA_BMS_PANEL, "override-background-dynamically-mode", 0)
         self._safe_set_bool(SCHEMA_BMS_PANEL, "force-light-text", True)
         self._safe_set_bool(SCHEMA_BMS_PANEL, "gradient-panel", False)
-        self._safe_set_bool(SCHEMA_BMS_PANEL, "unblur-in-overview", False)
+        self._safe_set_bool(SCHEMA_BMS_PANEL, "unblur-in-overview", True)
         self._safe_set_bool(SCHEMA_BMS_PANEL, "pipeline-auto-mode", True)
         self._safe_set_str(SCHEMA_BMS_PANEL, "pipeline-light", "pipeline_panel_light")
         self._safe_set_str(SCHEMA_BMS_PANEL, "pipeline-dark", "pipeline_panel")
         self._safe_set_double(SCHEMA_BMS_PANEL, "brightness", 1.0)
-        self._safe_set_int(SCHEMA_BMS_PANEL, "corner-radius", 14)
-        self._safe_set_int(SCHEMA_BMS_PANEL, "sigma", 5)
+        self._safe_set_int(SCHEMA_BMS_PANEL, "corner-radius", 0)
+        self._safe_set_int(SCHEMA_BMS_PANEL, "sigma", 4)
 
         # App Folder Dialog blur + Light/Dark readable text
         self._safe_set_bool(SCHEMA_BMS_APPFOLDER, "blur", enable_blur)
@@ -360,7 +341,7 @@ class DesktopSkinManager:
         self._safe_set_str(SCHEMA_BMS_APPFOLDER, "pipeline-dark", "pipeline_default")
         self._safe_set_int(SCHEMA_BMS_APPFOLDER, "sigma", 5)
 
-        # Quick Settings / Menus / OSD popups: let MacOs-CC draw its own Liquid Glass Control Center & Notifications
+        # Native GNOME Quick Settings, Notification Center, Menus, OSD & Dialog popups: blur all popups cleanly
         self._safe_set_bool(SCHEMA_BMS_POPUP, "blur", enable_blur)
         self._safe_set_bool(SCHEMA_BMS_POPUP, "override-background", True)
         self._safe_set_bool(SCHEMA_BMS_POPUP, "preserve-shell-theme", False)
@@ -369,67 +350,61 @@ class DesktopSkinManager:
         self._safe_set_str(SCHEMA_BMS_POPUP, "pipeline-light", "pipeline_default_light")
         self._safe_set_str(SCHEMA_BMS_POPUP, "pipeline-dark", "pipeline_default")
         for pkey, bval in (
-            ("blur-quick-settings", False),
+            ("blur-quick-settings", enable_blur),
             ("blur-menus", enable_blur),
             ("blur-calendar", enable_blur),
-            ("blur-notifications", False),
+            ("blur-notifications", enable_blur),
             ("blur-osds", enable_blur),
             ("blur-dialogs", enable_blur),
             ("blur-submenus", enable_blur),
             ("blur-behind-dialogs", enable_blur),
         ):
             self._safe_set_bool(SCHEMA_BMS_POPUP, pkey, bval)
-        self._safe_set_int(SCHEMA_BMS_POPUP, "quick-settings-corner-radius", 28)
+        self._safe_set_int(SCHEMA_BMS_POPUP, "quick-settings-corner-radius", 24)
         self._safe_set_int(SCHEMA_BMS_POPUP, "menu-corner-radius", 16)
-        self._safe_set_int(SCHEMA_BMS_POPUP, "calendar-corner-radius", 24)
+        self._safe_set_int(SCHEMA_BMS_POPUP, "calendar-corner-radius", 22)
         self._safe_set_int(SCHEMA_BMS_POPUP, "dialog-corner-radius", 20)
         self._safe_set_int(SCHEMA_BMS_POPUP, "notification-corner-radius", 18)
 
         # Overview
         self._safe_set_bool(SCHEMA_BMS_OVERVIEW, "blur", enable_blur)
+        self._safe_set_bool(SCHEMA_BMS_OVERVIEW, "override-overview-component-style", True)
         self._safe_set_int(SCHEMA_BMS_OVERVIEW, "style-components", 4)
         self._safe_set_bool(SCHEMA_BMS_OVERVIEW, "pipeline-auto-mode", True)
         self._safe_set_str(SCHEMA_BMS_OVERVIEW, "pipeline-light", "pipeline_default_light")
         self._safe_set_str(SCHEMA_BMS_OVERVIEW, "pipeline-dark", "pipeline_default")
         self._safe_set_int(SCHEMA_BMS_OVERVIEW, "workspace-corner-radius", 26)
 
-        # Translucent GTK Applications window blur
-        self._safe_set_bool(SCHEMA_BMS_APPS, "blur", enable_blur)
-        self._safe_set_bool(SCHEMA_BMS_APPS, "enable-all", enable_blur)
-        self._safe_set_int(SCHEMA_BMS_APPS, "corner-radius", 18)
-        self._safe_set_int(SCHEMA_BMS_APPS, "opacity", 242)
-        self._safe_set_bool(SCHEMA_BMS_APPS, "corner-when-maximized", False)
+        # Disable per-window application blur to eliminate floating-over-maximized/fullscreen corner cutouts & glitches
+        self._safe_set_bool(SCHEMA_BMS_APPS, "blur", False)
+        self._safe_set_bool(SCHEMA_BMS_APPS, "enable-all", False)
         self._safe_set_bool(SCHEMA_BMS_APPS, "unblur-when-fullscreen", True)
 
     def configure_status_bar_and_tiling(self, enable_blur: bool = True) -> None:
-        """Align MacOs-CC, Kiwi, Clipboard Indicator, System Monitor, and SnapTile without conflicts."""
-        # 1. MacOs-Control-Center (Control Center, Notification Center, compact panel)
-        self._safe_set_bool(SCHEMA_MACOS_CC, "compact-macos-panel", True)
-        self._safe_set_int(SCHEMA_MACOS_CC, "panel-icon-spacing", 6)
-        self._safe_set_str(SCHEMA_MACOS_CC, "clock-time-format", "12h")
-        self._safe_set_bool(SCHEMA_MACOS_CC, "notifications-enabled", True)
-        self._safe_set_bool(SCHEMA_MACOS_CC, "notifications-glass", enable_blur)
-        # Keep top-left traffic lights (close,minimize,maximize:) authoritative
-        self._safe_set_bool(SCHEMA_MACOS_CC, "window-buttons-enabled", False)
-        self._safe_set_bool(SCHEMA_MACOS_CC_WIDGETS, "desktop-widgets-enabled", False)
-        self._safe_set_str(SCHEMA_MACOS_CC, "light-gtk-theme", "Ubac")
-        self._safe_set_str(SCHEMA_MACOS_CC, "dark-gtk-theme", "Ubac")
-        self._safe_set_str(SCHEMA_MACOS_CC, "light-shell-theme", "Ubac")
-        self._safe_set_str(SCHEMA_MACOS_CC, "dark-shell-theme", "Ubac")
-        self._safe_set_str(SCHEMA_MACOS_CC, "light-icon-theme", "Ubac-Icons-Light")
-        self._safe_set_str(SCHEMA_MACOS_CC, "dark-icon-theme", "Ubac-Icons-Dark")
-        # Enable MacOs-CC real GLSL Liquid Glass shader for Control Center, Spotlight & Notifications,
-        # while Blur my Shell owns #niroDock blur to avoid double-blur.
-        self._safe_set_bool(SCHEMA_MACOS_CC_GLASS, "follow-bms", False)
-        self._safe_set_bool(SCHEMA_MACOS_CC_GLASS, "dock-glass", False)
-        self._safe_set_double(SCHEMA_MACOS_CC_GLASS, "menu-blur", 14.0 if enable_blur else 4.0)
-        self._safe_set_double(SCHEMA_MACOS_CC_GLASS, "menu-tint", 0.08)
-        self._safe_set_double(SCHEMA_MACOS_CC_GLASS, "corner-smoothing", 1.0)
-        self._safe_set_double(SCHEMA_MACOS_CC_GLASS, "glass-displacement-scale", 22.0 if enable_blur else 0.0)
+        """Align Logo Menu, Kiwi, Clipboard Indicator, System Monitor, and default GNOME tiling without conflicts."""
+        # 1. Logo Menu (Ubuntu symbolic icon at top-left, macOS-style system menu)
+        # Index 5 in Logo Menu Constants.SymbolicDistroIcons is /Resources/ubuntu-logo-symbolic.svg
+        self._safe_set_int(SCHEMA_LOGO_MENU, "menu-button-icon-image", 5)
+        self._safe_set_bool(SCHEMA_LOGO_MENU, "symbolic-icon", True)
+        self._safe_set_bool(SCHEMA_LOGO_MENU, "use-custom-icon", False)
+        self._safe_set_int(SCHEMA_LOGO_MENU, "menu-button-icon-size", 16)
+        self._safe_set_bool(SCHEMA_LOGO_MENU, "show-activities-button", False)
+        self._safe_set_bool(SCHEMA_LOGO_MENU, "hide-icon-shadow", False)
+        self._safe_set_bool(SCHEMA_LOGO_MENU, "show-power-options", True)
+        self._safe_set_bool(SCHEMA_LOGO_MENU, "show-lockscreen", True)
+        self._safe_set_bool(SCHEMA_LOGO_MENU, "hide-forcequit", False)
+        self._safe_set_bool(SCHEMA_LOGO_MENU, "hide-softwarecentre", False)
+        terminal_cmd = "ptyxis" if shutil.which("ptyxis") else "gnome-terminal"
+        software_cmd = "snap-store" if (shutil.which("snap-store") or Path("/snap/bin/snap-store").exists()) else "gnome-software"
+        self._safe_set_str(SCHEMA_LOGO_MENU, "menu-button-terminal", terminal_cmd)
+        self._safe_set_str(SCHEMA_LOGO_MENU, "menu-button-extensions-app", "ubac.desktop")
+        self._safe_set_str(SCHEMA_LOGO_MENU, "menu-button-software-center", software_cmd)
+        self._safe_set_str(SCHEMA_LOGO_MENU, "menu-button-system-monitor", "gnome-system-monitor")
 
-        # 2. Kiwi (is not Apple) - harmonious macOS polish without overriding Niro Dock or Ubac GTK
+        # 2. Kiwi (is not Apple) - harmonious macOS polish without left-side close/minimize buttons
         self._safe_set_bool(SCHEMA_KIWI_MAIN, "hide-activities-button", True)
         self._safe_set_bool(SCHEMA_KIWI_MAIN, "show-window-title", True)
+        self._safe_set_bool(SCHEMA_KIWI_MAIN, "show-window-subtitle", False)
         self._safe_set_bool(SCHEMA_KIWI_MAIN, "show-window-title-icon", True)
         self._safe_set_bool(SCHEMA_KIWI_MAIN, "move-calendar-right", True)
         self._safe_set_bool(SCHEMA_KIWI_MAIN, "overview-wallpaper-background", True)
@@ -439,6 +414,8 @@ class DesktopSkinManager:
         self._safe_set_bool(SCHEMA_KIWI_MAIN, "panel-styling", False)
         self._safe_set_bool(SCHEMA_KIWI_MAIN, "dock-styling", False)
         self._safe_set_bool(SCHEMA_KIWI_MAIN, "enable-app-window-buttons", False)
+        self._safe_set_bool(SCHEMA_KIWI_MAIN, "show-window-controls", False)
+        self._safe_set_bool(SCHEMA_KIWI_MAIN, "popup-menu-styling", False)
 
         # 3. Clipboard Indicator & System Monitor
         self._safe_set_int(SCHEMA_CLIPBOARD, "history-size", 40)
@@ -452,20 +429,7 @@ class DesktopSkinManager:
         self._safe_set_bool(SCHEMA_SYSMON, "show-upload", False)
         self._safe_set_bool(SCHEMA_SYSMON, "show-download", True)
 
-        # 4. SnapTile & Parallel Tiled Window Spacing (12px gaps)
-        self._safe_set_bool(SCHEMA_SNAPTILE, "enabled", True)
-        self._safe_set_bool(SCHEMA_SNAPTILE, "thirds-shortcuts", True)
-        self._safe_set_int(SCHEMA_TILING, "window-gap", 12)
-        self._safe_set_int(SCHEMA_TILING, "screen-top-gap", 10)
-        self._safe_set_int(SCHEMA_TILING, "screen-bottom-gap", 10)
-        self._safe_set_int(SCHEMA_TILING, "screen-left-gap", 12)
-        self._safe_set_int(SCHEMA_TILING, "screen-right-gap", 12)
-        self._safe_set_int(SCHEMA_TILING, "single-screen-gap", 12)
-        self._safe_set_bool(SCHEMA_TILING, "maximize-with-gap", False)
-        self._safe_set_bool(SCHEMA_TILING, "enable-tile-animations", True)
-        self._safe_set_bool(SCHEMA_TILING, "enable-untile-animations", True)
-        self._safe_set_bool(SCHEMA_TILING, "enable-tiling-popup", True)
-
+        # 3. Default GNOME / Ubuntu Tiling (edge-tiling without conflicting SnapTile)
         self._safe_set_bool(SCHEMA_MUTTER, "edge-tiling", True)
         self._safe_set_bool(SCHEMA_MUTTER, "center-new-windows", True)
 
@@ -475,14 +439,14 @@ class DesktopSkinManager:
         enable_blur: bool = True,
         touch_extensions: bool = True,
     ) -> list[str]:
-        """Apply GTK, Ptyxis/TextEditor, Dock, Control Center, Kiwi, Blur, and Window Tiling consistently."""
+        """Apply GTK, Ptyxis/TextEditor, Dock, Kiwi, Blur my Shell, Utilities, and default GNOME tiling."""
         is_dark = color_scheme == "prefer-dark"
         actions = self.sync_user_gtk_config(color_scheme)
         actions.extend(self.sync_ptyxis_and_editor_style(color_scheme))
         if touch_extensions:
             self.configure_dock(is_dark=is_dark, enable_blur=enable_blur)
-            self.configure_blur_my_shell(enable_blur=enable_blur)
+            self.configure_blur_my_shell(enable_blur=enable_blur, is_dark=is_dark)
             self.configure_status_bar_and_tiling(enable_blur=enable_blur)
-            actions.append("Configured Niro Dock, MacOs-CC, Kiwi, Blur my Shell, Utilities, and SnapTile")
+            actions.append("Configured Ubuntu Dock, Kiwi, Blur my Shell (Popups), Utilities, and Default Tiling")
         Gio.Settings.sync()
         return actions

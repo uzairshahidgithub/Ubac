@@ -231,16 +231,16 @@ class PerformanceManager:
                 journal_ids.append(entry.entry_id)
                 actions.append(entry.label)
 
-        # 2. macOS window control button layout (untouched on Minimal)
+        # 2. Window control button layout on right side always (untouched on Minimal)
         if prof.touch_window_buttons and self._gs.has_schema(SCHEMA_WM_PREFS, "button-layout"):
             prev_layout = self._gs.get_string(SCHEMA_WM_PREFS, "button-layout")
-            mac_layout = "close,minimize,maximize:"
+            mac_layout = ":minimize,maximize,close"
             if prev_layout != mac_layout:
                 wr = self._gs.set_string(SCHEMA_WM_PREFS, "button-layout", mac_layout)
                 entry = self._record_entry(
                     action_type="button_layout",
                     target=f"{SCHEMA_WM_PREFS}:button-layout",
-                    label="Set macOS window button order (close,minimize,maximize:)",
+                    label="Set window button order (:minimize,maximize,close)",
                     previous_value=prev_layout,
                     new_value=mac_layout,
                 )

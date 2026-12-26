@@ -14,6 +14,7 @@ override_dh_auto_build:
 	python3 scripts/fetch-wallpapers.py
 	python3 scripts/stage_ubac_assets.py
 	python3 scripts/apply_tahoe_css_patches.py
+	python3 scripts/build_gdm_theme.py
 
 override_dh_auto_test:
 	# Tests run explicitly in isolated D-Bus/Xvfb session via pytest

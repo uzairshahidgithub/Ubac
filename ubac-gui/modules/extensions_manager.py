@@ -32,19 +32,16 @@ class UbacExtensionSpec:
 
 UBAC_REQUIRED_EXTENSIONS: tuple[UbacExtensionSpec, ...] = (
     UbacExtensionSpec(
-        uuid="macos-control-center@keyunge.dev",
-        display_name="macOS Control Center",
-        role="Liquid Glass Control Center, Notification Center, and compact top bar.",
-        schema_candidates=(
-            "org.gnome.shell.extensions.macos-control-center",
-            "org.gnome.shell.extensions.macos-control-center.glass",
-        ),
+        uuid="ubuntu-dock@ubuntu.com",
+        display_name="Ubuntu Dock (macOS 26)",
+        role="Official Ubuntu Dock customized with macOS 26 floating glass, fullscreen intellihide, and fast motion.",
+        schema_candidates=("org.gnome.shell.extensions.dash-to-dock",),
     ),
     UbacExtensionSpec(
-        uuid="dock@niro.local",
-        display_name="Niro Dock",
-        role="Floating macOS dock with magnification, genie minimize, and Stacks.",
-        schema_candidates=("org.gnome.shell.extensions.dock",),
+        uuid="logomenu@aryan_k",
+        display_name="Logo Menu",
+        role="macOS-style top-left Ubuntu logo system menu replacing the default Activities button.",
+        schema_candidates=("org.gnome.shell.extensions.logo-menu",),
     ),
     UbacExtensionSpec(
         uuid="kiwi@kemma",
@@ -65,12 +62,6 @@ UBAC_REQUIRED_EXTENSIONS: tuple[UbacExtensionSpec, ...] = (
         schema_candidates=("org.gnome.shell.extensions.system-monitor",),
     ),
     UbacExtensionSpec(
-        uuid="snaptile@muse83",
-        display_name="SnapTile",
-        role="Rectangle-style edge snapping and remembered window positions.",
-        schema_candidates=("org.gnome.shell.extensions.snaptile",),
-    ),
-    UbacExtensionSpec(
         uuid="user-theme@gnome-shell-extensions.gcampax.github.com",
         display_name="User Themes",
         role="Loads the Ubac shell theme for the top bar and system menus.",
@@ -79,7 +70,7 @@ UBAC_REQUIRED_EXTENSIONS: tuple[UbacExtensionSpec, ...] = (
     UbacExtensionSpec(
         uuid="blur-my-shell@aunetx",
         display_name="Blur my Shell",
-        role="Frosted Liquid Glass blur behind panel, Control Center, folders, and Dock.",
+        role="Frosted Liquid Glass blur behind panel, Quick Settings, popups, folders, and Dock.",
         schema_candidates=(
             "org.gnome.shell.extensions.blur-my-shell",
             "org.gnome.shell.extensions.blur-my-shell.panel",
@@ -104,9 +95,10 @@ UBAC_REQUIRED_EXTENSIONS: tuple[UbacExtensionSpec, ...] = (
 )
 
 UBAC_OBSOLETE_EXTENSIONS: tuple[str, ...] = (
-    "ubuntu-dock@ubuntu.com",
+    "dock@niro.local",
+    "macos-control-center@keyunge.dev",
+    "snaptile@muse83",
     "ding@rastersoft.com",
-    "tiling-assistant@ubuntu.com",
     "gnome-clipboard@b00f.github.io",
     "notification-banner-re-reloaded@chrhuang",
     "grid-desktop@pelach.github.com",
@@ -138,6 +130,7 @@ UBAC_OBSOLETE_EXTENSIONS: tuple[str, ...] = (
 # Extensions shipped by Ubuntu packages in /usr/share/gnome-shell/extensions whose
 # stale copies in ~/.local/share/gnome-shell/extensions cause runtime version errors.
 _SYSTEM_SHADOWED_EXTENSIONS: tuple[str, ...] = (
+    "ubuntu-dock@ubuntu.com",
     "ubuntu-appindicators@ubuntu.com",
     "user-theme@gnome-shell-extensions.gcampax.github.com",
 )
@@ -183,7 +176,6 @@ _INTERNAL_EXTENSION_KEYS: frozenset[str] = frozenset({
 })
 
 _SUBSCHEMA_PREFIX: dict[str, str] = {
-    "org.gnome.shell.extensions.macos-control-center.glass": "Glass",
     "org.gnome.shell.extensions.blur-my-shell.panel": "Panel",
     "org.gnome.shell.extensions.blur-my-shell.dash-to-dock": "Dock",
     "org.gnome.shell.extensions.blur-my-shell.appfolder": "Folders",

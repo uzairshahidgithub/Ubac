@@ -1,4 +1,4 @@
 # Ubac Light Mode Icon Pack
 
-Place Light-mode icon overrides inside `places/`, `apps/`, `mimes/`, etc.
-Until dedicated Light-mode overrides are added, this pack cleanly inherits `Ubac-Icons-Dark`.
+Dedicated macOS 26 Light Mode icon pack (`apps/256`, `places/scalable`, `status/symbolic`),
+inheriting only `Ubac-Icons-Base` for shared panel/system glyphs.

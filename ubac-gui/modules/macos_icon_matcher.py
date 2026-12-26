@@ -175,6 +175,34 @@ ICONIFY_BRAND_FALLBACKS: dict[str, tuple[str, str, tuple[int, int, int], tuple[i
     "org.gnome.nautilus.devel": ("f7", "folder-fill", (38, 152, 248), (112, 206, 255)),
     "com.mitchellh.ghostty": ("f7", "command", (28, 30, 38), (225, 232, 242)),
     "beaver-notes": ("f7", "note-text", (245, 194, 46), (255, 248, 224)),
+    "antigravity-ide": ("f7", "sparkles", (42, 116, 248), (118, 186, 255)),
+    "virtualbox": ("f7", "cube-box-fill", (34, 114, 214), (104, 180, 255)),
+    "org.gnome.settings": ("f7", "gear-alt-fill", (102, 110, 124), (218, 224, 236)),
+    "gnome-control-center": ("f7", "gear-alt-fill", (102, 110, 124), (218, 224, 236)),
+    "preferences-system": ("f7", "gear-alt-fill", (102, 110, 124), (218, 224, 236)),
+    "preferences-desktop": ("f7", "gear-alt-fill", (102, 110, 124), (218, 224, 236)),
+    "org.gnome.texteditor": ("f7", "doc-text-fill", (42, 116, 248), (118, 186, 255)),
+    "text-editor": ("f7", "doc-text-fill", (42, 116, 248), (118, 186, 255)),
+    "accessories-text-editor": ("f7", "doc-text-fill", (42, 116, 248), (118, 186, 255)),
+    "org.gnome.ptyxis": ("simple-icons", "gnometerminal", (34, 42, 58), (112, 206, 255)),
+    "org.gnome.terminal": ("simple-icons", "gnometerminal", (34, 42, 58), (112, 206, 255)),
+    "utilities-terminal": ("simple-icons", "gnometerminal", (34, 42, 58), (112, 206, 255)),
+    "terminal": ("simple-icons", "gnometerminal", (34, 42, 58), (112, 206, 255)),
+    "com.obsproject.studio": ("simple-icons", "obsstudio", (28, 32, 42), (242, 246, 252)),
+    "obs": ("simple-icons", "obsstudio", (28, 32, 42), (242, 246, 252)),
+    "zerowhats": ("simple-icons", "whatsapp", (37, 211, 102), (74, 232, 130)),
+    "whatsapp": ("simple-icons", "whatsapp", (37, 211, 102), (74, 232, 130)),
+    "discord": ("simple-icons", "discord", (88, 101, 242), (144, 156, 255)),
+    "com.discordapp.discord": ("simple-icons", "discord", (88, 101, 242), (144, 156, 255)),
+    "telegram": ("logos", "telegram", (34, 158, 217), (56, 178, 236)),
+    "telegram-desktop": ("logos", "telegram", (34, 158, 217), (56, 178, 236)),
+    "org.telegram.desktop": ("logos", "telegram", (34, 158, 217), (56, 178, 236)),
+    "brave-browser": ("logos", "brave", (251, 84, 43), (255, 118, 66)),
+    "brave": ("logos", "brave", (251, 84, 43), (255, 118, 66)),
+    "google-chrome": ("logos", "chrome", (66, 133, 244), (110, 170, 255)),
+    "chrome": ("logos", "chrome", (66, 133, 244), (110, 170, 255)),
+    "firefox": ("logos", "firefox", (255, 113, 57), (255, 138, 76)),
+    "firefox-dev": ("logos", "firefox", (255, 113, 57), (255, 138, 76)),
 }
 
 # Curated GNOME/Ubuntu + modern/social app query mapping -> (macosicons query, aliases)
@@ -222,9 +250,11 @@ CURATED_APP_ICON_QUERIES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("brave-music", "Apple Music", ("music", "rhythmbox", "org.gnome.Music")),
     ("google-chrome", "Google Chrome", ("chrome", "chromium", "chromium-browser")),
     ("microsoft-edge", "Microsoft Edge", ("msedge",)),
-    ("firefox", "Firefox", ("firefox-esr",)),
+    ("firefox", "Firefox", ("firefox-esr", "firefox-dev")),
     ("visual-studio-code", "Visual Studio Code", ("code", "com.visualstudio.code", "vscode")),
     ("cursor", "Cursor", ()),
+    ("antigravity-ide", "Antigravity IDE", ("antigravity",)),
+    ("virtualbox", "VirtualBox", ("VirtualBox", "virtualboxqt")),
     ("obsidian", "Obsidian", ("md.obsidian.Obsidian",)),
     ("notion", "Notion", ("notion-app",)),
     ("figma", "Figma", ("figma-linux",)),
@@ -519,13 +549,12 @@ def fetch_macos_squircle_pair(
         url = str(dark_hit.get("iOSUrl") or dark_hit.get("lowResPngUrl") or "")
         ok_dark = _download_squircle_url(url, dark_png, timeout=timeout)
 
-    if light_hit is not None:
+    # Require a genuine Light mode hit (isDarkMode=False and distinct from dark_hit)
+    # so Light mode packs never clone Dark squircles.
+    if light_hit is not None and not bool(light_hit.get("isDarkMode", False)):
         url = str(light_hit.get("iOSUrl") or light_hit.get("lowResPngUrl") or "")
-        if ok_dark and dark_hit is not None and url == str(dark_hit.get("iOSUrl") or dark_hit.get("lowResPngUrl") or ""):
-            light_png.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(dark_png, light_png)
-            ok_light = True
-        else:
+        dark_url = str(dark_hit.get("iOSUrl") or dark_hit.get("lowResPngUrl") or "") if dark_hit else ""
+        if url and url != dark_url:
             ok_light = _download_squircle_url(url, light_png, timeout=timeout)
 
     return (ok_dark, ok_light)
@@ -604,7 +633,11 @@ def _rasterize_svg_bytes(svg_bytes: bytes, size: int = 144) -> Image.Image | Non
     return None
 
 
-def _find_os_source_icon(icon_name: str, extra_icon_dirs: list[Path] | None = None) -> Path | None:
+def _find_os_source_icon(
+    icon_name: str,
+    extra_icon_dirs: list[Path] | None = None,
+    include_ubac_packs: bool = False,
+) -> Path | None:
     """Locate an app's existing icon on the host system (or bundled Ubac vector packs)."""
     cand_path = Path(icon_name)
     if cand_path.is_absolute() and cand_path.is_file():
@@ -615,10 +648,17 @@ def _find_os_source_icon(icon_name: str, extra_icon_dirs: list[Path] | None = No
     if alias_hits:
         candidate_names.extend(alias_hits)
 
+    ubac_roots = (
+        [
+            Path.home() / ".local/share/icons/Ubac-Icons-Dark",
+            Path.home() / ".local/share/icons/Ubac-Icons-Base",
+        ]
+        if include_ubac_packs
+        else []
+    )
     roots = [
         *(extra_icon_dirs or []),
-        Path.home() / ".local/share/icons/Ubac-Icons-Dark",
-        Path.home() / ".local/share/icons/Ubac-Icons-Base",
+        *ubac_roots,
         Path.home() / ".local/share/icons/hicolor",
         Path("/usr/share/icons/hicolor"),
         Path("/usr/share/icons/Yaru"),
@@ -693,20 +733,26 @@ def synthesize_squircle_icon(
     scale = 4
     inner_size = size - 2 * margin
 
-    # Skip already-wrapped PNGs in extra_icon_dirs to avoid box-inside-box nesting
+    # Brand emblems from Iconify always render centered inside our Light/Dark squircle card
     fg_img: Image.Image | None = None
+    from_brand_emblem = False
     brand_svg = _fetch_iconify_brand_svg(icon_name, dark_mode=dark_mode)
     if brand_svg:
         fg_img = _rasterize_svg_bytes(brand_svg, size=144)
+        from_brand_emblem = fg_img is not None
     if fg_img is None:
-        src_path = _find_os_source_icon(icon_name, extra_icon_dirs=None)
+        src_path = _find_os_source_icon(
+            icon_name,
+            extra_icon_dirs=extra_icon_dirs if dark_mode else None,
+            include_ubac_packs=dark_mode,
+        )
         if src_path is not None:
             fg_img = _load_source_icon_rgba(src_path, size=224)
 
     mask = _rounded_squircle_mask(size, margin, radius)
 
-    # If the OS icon already fills a card/squircle, fill our macOS squircle edge-to-edge!
-    if fg_img is not None and _is_filled_card_icon(fg_img):
+    # Only fill edge-to-edge from non-brand OS icons that already ship as square/squircle cards
+    if fg_img is not None and not from_brand_emblem and _is_filled_card_icon(fg_img):
         full_fg = fg_img.resize((inner_size, inner_size), Image.Resampling.LANCZOS)
         padded = Image.new("RGBA", (size, size), (0, 0, 0, 0))
         padded.paste(full_fg, (margin, margin))
@@ -898,7 +944,7 @@ def install_vector_aliases(pack_dir: Path, source_roots: list[Path]) -> int:
             continue
         found = None
         for cand in candidates:
-            found = _find_os_source_icon(cand, extra_icon_dirs=source_roots)
+            found = _find_os_source_icon(cand, extra_icon_dirs=source_roots, include_ubac_packs=True)
             if found is not None and found.suffix.lower() == ".svg":
                 break
             found = None
@@ -923,7 +969,8 @@ def sync_missing_icons_for_pack(
     apps_dir = pack_dir / "apps" / "256"
     apps_dir.mkdir(parents=True, exist_ok=True)
     ensure_pack_directories_indexed(pack_dir)
-    install_vector_aliases(pack_dir, [pack_dir, *(sibling_dirs or [])])
+    if dark_mode:
+        install_vector_aliases(pack_dir, [pack_dir, *(sibling_dirs or [])])
 
     have = collect_pack_icon_stems(pack_dir, sibling_dirs=sibling_dirs)
     entries = scan_visible_desktop_entries()
@@ -954,7 +1001,7 @@ def sync_missing_icons_for_pack(
                     icon_name,
                     dest_png,
                     dark_mode=dark_mode,
-                    extra_icon_dirs=[pack_dir, *(sibling_dirs or [])],
+                    extra_icon_dirs=[pack_dir, *(sibling_dirs or [])] if dark_mode else None,
                 )
                 report.synthesized_fallbacks.append(icon_name)
             except Exception:
@@ -962,5 +1009,160 @@ def sync_missing_icons_for_pack(
 
         have.add(stem)
 
+    if not dark_mode:
+        l_scal = pack_dir / "apps" / "scalable"
+        if l_scal.is_dir():
+            for l_svg in list(l_scal.glob("*.svg")):
+                if (apps_dir / f"{l_svg.stem}.png").is_file():
+                    l_svg.unlink(missing_ok=True)
+
     refresh_gtk_icon_cache(pack_dir)
     return report
+
+
+def _parse_hex_rgb(hex_str: str, fallback: tuple[int, int, int] = (0, 122, 255)) -> tuple[int, int, int]:
+    cleaned = hex_str.strip().lstrip("#")
+    if len(cleaned) >= 6:
+        try:
+            return (int(cleaned[0:2], 16), int(cleaned[2:4], 16), int(cleaned[4:6], 16))
+        except ValueError:
+            pass
+    return fallback
+
+
+def _render_glass_variant_png(
+    src_img: Image.Image,
+    dest_png: Path,
+    style_slug: str,
+    accent_rgb: tuple[int, int, int],
+) -> None:
+    """Transform a source icon into a macOS 26 Clear (frosted white) or Tinted glass squircle."""
+    size = 256
+    margin = 16
+    radius = 52
+    inner = size - 2 * margin
+    mask = _rounded_squircle_mask(size, margin, radius)
+
+    # Desaturate foreground glyph smoothly so Clear reads pure frosted silver and Tinted reads accent ink
+    src = src_img.convert("RGBA").resize((inner, inner), Image.Resampling.LANCZOS)
+    luma = src.convert("L")
+    alpha = src.getchannel("A")
+
+    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    if style_slug == "clear":
+        base_fill = Image.new("RGBA", (size, size), (242, 246, 252, 184))
+        rim_col = (255, 255, 255, 196)
+        glyph_tint = Image.new("RGBA", (inner, inner), (28, 34, 46, 232))
+    else:
+        ar, ag, ab = accent_rgb
+        base_fill = Image.new(
+            "RGBA",
+            (size, size),
+            (max(12, round(ar * 0.24)), max(14, round(ag * 0.24)), max(22, round(ab * 0.28)), 228),
+        )
+        rim_col = (min(255, ar + 70), min(255, ag + 70), min(255, ab + 70), 170)
+        glyph_tint = Image.new(
+            "RGBA",
+            (inner, inner),
+            (min(255, ar + 135), min(255, ag + 135), min(255, ab + 135), 245),
+        )
+
+    canvas.paste(base_fill, (0, 0), mask)
+
+    # Preserve internal shading contrast from source icon luminance
+    fg_alpha = Image.eval(alpha, lambda a: min(255, int(a * 0.92)))
+    # Modulate alpha slightly by source luminance edges so filled card icons still show inner symbol detail
+    shaded = Image.composite(glyph_tint, src, luma)
+    shaded.putalpha(fg_alpha)
+    fg_padded = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    fg_padded.paste(shaded, (margin, margin))
+    fg_clipped = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    fg_clipped.paste(fg_padded, (0, 0), mask)
+    canvas = Image.alpha_composite(canvas, fg_clipped)
+
+    rim = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    rim_draw = ImageDraw.Draw(rim)
+    rim_draw.rounded_rectangle(
+        [margin + 1, margin + 1, size - margin - 1, size - margin - 1],
+        radius=max(4, radius - 1),
+        outline=rim_col,
+        width=3,
+    )
+    rim_clipped = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    rim_clipped.paste(rim, (0, 0), mask)
+    canvas = Image.alpha_composite(canvas, rim_clipped)
+
+    dest_png.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest_png.with_suffix(".png.tmp")
+    canvas.save(tmp, format="PNG", optimize=True)
+    os.replace(tmp, dest_png)
+
+
+def build_glass_icon_pack_variant(
+    source_dir: Path,
+    dest_dir: Path,
+    pack_name: str,
+    style_slug: str,
+    accent_hex: str = "#007aff",
+) -> Path:
+    """Create or refresh `Ubac-Icons-Clear` or `Ubac-Icons-Tinted` from `Ubac-Icons-Dark`."""
+    is_clear = style_slug == "clear"
+    inherits = "Ubac-Icons-Light,Ubac-Icons-Dark,Ubac-Icons-Base,Adwaita,hicolor" if is_clear else "Ubac-Icons-Dark,Ubac-Icons-Base,Adwaita,hicolor"
+    comment = "Ubac macOS Icon Pack (Clear Glass Mode)" if is_clear else "Ubac macOS Icon Pack (Tinted Glass Mode)"
+
+    (dest_dir / "apps" / "256").mkdir(parents=True, exist_ok=True)
+    (dest_dir / "apps" / "scalable").mkdir(parents=True, exist_ok=True)
+    (dest_dir / "places" / "scalable").mkdir(parents=True, exist_ok=True)
+
+    (dest_dir / "index.theme").write_text(
+        "[Icon Theme]\n"
+        f"Name={pack_name}\n"
+        f"Comment={comment}\n"
+        f"Inherits={inherits}\n"
+        "Example=folder\n"
+        "Directories=apps/256,apps/scalable,places/scalable\n\n"
+        "[apps/256]\n"
+        "Size=256\n"
+        "Context=Applications\n"
+        "Type=Fixed\n\n"
+        "[apps/scalable]\n"
+        "Size=64\n"
+        "Context=Applications\n"
+        "Type=Scalable\n"
+        "MinSize=16\n"
+        "MaxSize=512\n\n"
+        "[places/scalable]\n"
+        "Size=64\n"
+        "Context=Places\n"
+        "Type=Scalable\n"
+        "MinSize=16\n"
+        "MaxSize=512\n",
+        encoding="utf-8",
+    )
+
+    accent_rgb = _parse_hex_rgb(accent_hex)
+    src_256 = source_dir / "apps" / "256"
+    if src_256.is_dir():
+        for src_png in sorted(src_256.glob("*.png")):
+            dest_png = dest_dir / "apps" / "256" / src_png.name
+            try:
+                with Image.open(src_png) as im:
+                    _render_glass_variant_png(im, dest_png, style_slug, accent_rgb)
+            except Exception:
+                continue
+
+    # Ensure core preview icons always exist in apps/256 or places/scalable
+    for key_icon in ("preferences-system", "application-x-executable", "folder", "user-home"):
+        sub = "places" if key_icon in ("folder", "user-home") else "apps"
+        dest_png = dest_dir / sub / "256" / f"{key_icon}.png"
+        if sub == "places":
+            dest_png = dest_dir / "apps" / "256" / f"{key_icon}.png"
+        if not dest_png.is_file():
+            src_cand = _find_os_source_icon(key_icon, extra_icon_dirs=[source_dir])
+            if src_cand is not None:
+                im = _load_source_icon_rgba(src_cand, size=224)
+                if im is not None:
+                    _render_glass_variant_png(im, dest_png, style_slug, accent_rgb)
+
+    refresh_gtk_icon_cache(dest_dir)
+    return dest_dir

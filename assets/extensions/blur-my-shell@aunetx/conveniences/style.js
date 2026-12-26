@@ -13,6 +13,12 @@ export function disable_system_style() {
 }
 
 function get_background_style() {
+    const scheme = interface_settings?.get_string('color-scheme');
+    if (scheme === 'prefer-light')
+        return 1;
+    if (scheme === 'prefer-dark')
+        return 2;
+
     const theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
     const stylesheet = theme.application_stylesheet ?? theme.default_stylesheet;
     const uri = stylesheet?.get_uri().toLowerCase() ?? '';
@@ -26,7 +32,7 @@ function get_background_style() {
     if (shell_style === 'dark')
         return 2;
 
-    return interface_settings.get_string('color-scheme') === 'prefer-dark' ? 2 : 1;
+    return 1;
 }
 
 export function is_light_style() {
