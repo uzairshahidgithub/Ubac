@@ -5339,8 +5339,43 @@ StWidget.focused .app-grid-running-dot {
   padding: 0 !important;
   margin: 0 !important;
   background-color: rgba(24, 26, 34, 0.34);
-  border: 1px solid rgba(255, 255, 255, 0.045);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 28px rgba(0, 0, 0, 0.26);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 28px rgba(0, 0, 0, 0.26);
+}
+
+#dashtodockContainer.bottom #dash.ubac-dock-blur.ubac-dock-dark .dash-background,
+#dashtodockContainer.bottom.shrink #dash.ubac-dock-blur.ubac-dock-dark .dash-background,
+#dash.ubac-dock-blur.ubac-dock-dark .dash-background {
+  background: rgba(24, 26, 34, 0.42) !important;
+  background-color: rgba(24, 26, 34, 0.42) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 10px 28px rgba(0, 0, 0, 0.28) !important;
+}
+
+#dashtodockContainer.bottom #dash.ubac-dock-blur.ubac-dock-light .dash-background,
+#dashtodockContainer.bottom.shrink #dash.ubac-dock-blur.ubac-dock-light .dash-background,
+#dash.ubac-dock-blur.ubac-dock-light .dash-background {
+  background: rgba(255, 255, 255, 0.38) !important;
+  background-color: rgba(255, 255, 255, 0.38) !important;
+  border: 1px solid rgba(255, 255, 255, 0.56) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.60), 0 8px 26px rgba(0, 0, 0, 0.14) !important;
+}
+
+#dashtodockContainer.bottom #dash.ubac-dock-blur.ubac-dock-light .dash-separator,
+#dash.ubac-dock-blur.ubac-dock-light .dash-separator {
+  background-color: rgba(15, 23, 42, 0.14) !important;
+}
+
+#dashtodockContainer.bottom #dash.ubac-dock-blur.ubac-dock-light .app-well-app-running-dot,
+#dashtodockContainer.bottom #dash.ubac-dock-blur.ubac-dock-light .app-grid-running-dot,
+#dashtodockContainer #dash.ubac-dock-blur.ubac-dock-light .app-well-app-running-dot,
+#dashtodockContainer #dash.ubac-dock-blur.ubac-dock-light .app-grid-running-dot {
+  background-color: rgba(18, 22, 32, 0.85) !important;
+}
+
+#dashtodockContainer.bottom #dash.ubac-dock-blur.ubac-dock-light .overview-tile:hover .overview-icon,
+#dashtodockContainer.bottom #dash.ubac-dock-blur.ubac-dock-light .app-well-app:hover .overview-icon {
+  background-color: rgba(15, 23, 42, 0.08) !important;
 }
 
 #dashtodockContainer.bottom #dash #dashtodockDashContainer,
@@ -5545,6 +5580,9 @@ StWidget.focused .app-grid-running-dot {
   font-weight: 600 !important;
 }
 /* UBAC-TAHOE-SHELL-END */
+
+
+
 
 
 
@@ -5882,6 +5920,9 @@ StWidget.focused .app-grid-running-dot {
   border: 1px solid st-transparentize(-st-accent-color, 0.20) !important;
 }
 /* UBAC-GDM-LOCKSCREEN-END */
+
+
+
 
 
 

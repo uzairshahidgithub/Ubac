@@ -382,9 +382,10 @@ class DesktopSkinManager:
         self._safe_set_int(SCHEMA_BMS, "sigma", 5)
         self._safe_set_bool(SCHEMA_BMS, "power-saver", True)
 
-        # Dock blur (Automatic Light/Dark glass)
-        self._safe_set_bool(SCHEMA_BMS_DOCK, "blur", enable_blur)
-        self._safe_set_bool(SCHEMA_BMS_DOCK, "override-background", True)
+        # Disable Blur my Shell's overall dash-to-dock component so Ubuntu Dock's own
+        # rounded-pill Liquid Glass blur (`dockBlur.js`) renders with exact corner cutouts.
+        self._safe_set_bool(SCHEMA_BMS_DOCK, "blur", False)
+        self._safe_set_bool(SCHEMA_BMS_DOCK, "override-background", False)
         self._safe_set_int(
             SCHEMA_BMS_DOCK,
             "style-dash-to-dock",

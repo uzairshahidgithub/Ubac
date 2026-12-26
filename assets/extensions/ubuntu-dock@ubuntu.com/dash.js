@@ -23,6 +23,7 @@ import {
 
 import {
     AppIcons,
+    DockBlur,
     Docking,
     Theming,
     Utils,
@@ -243,6 +244,8 @@ export const DockDash = GObject.registerClass({
         }));
         this._background.add_child(sizerBox);
 
+        this._dockBlur = new DockBlur.DockBlurController(this);
+        this.insert_child_at_index(this._dockBlur.layerActor, 0);
         this.add_child(this._background);
         this.add_child(this._dashContainer);
 
@@ -316,11 +319,22 @@ export const DockDash = GObject.registerClass({
             return [minWidth, natWidth];
     }
 
+    vfunc_allocate(box) {
+        super.vfunc_allocate(box);
+        this._dockBlur?.syncAllocation(this._background.get_allocation_box());
+    }
+
+    syncBlur() {
+        this._dockBlur?.syncStyle();
+    }
+
     get _container() {
         return this._dashContainer;
     }
 
     _onDestroy() {
+        this._dockBlur?.destroy();
+        this._dockBlur = null;
         this.iconAnimator.destroy();
 
         if (this._requiresVisibilityTimeout) {

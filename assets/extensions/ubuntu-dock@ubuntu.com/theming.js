@@ -272,12 +272,18 @@ export class ThemeManager {
         // corner, also removing bottom border and bottom-right corner styles
         let borderMissingStyle = '';
 
-        if (this._rtl && (position !== St.Side.RIGHT)) {
-            borderMissingStyle = `border-right: ${borderWidth}px solid ${
-                borderColor.to_string()};`;
-        } else if (!this._rtl && (position !== St.Side.LEFT)) {
-            borderMissingStyle = `border-left: ${borderWidth}px solid ${
-                borderColor.to_string()};`;
+        const ubacBlurOwned = this._dash.has_style_class_name('ubac-dock-blur') &&
+            settings.transparencyMode === TransparencyMode.DEFAULT &&
+            !settings.customBackgroundColor;
+
+        if (!ubacBlurOwned) {
+            if (this._rtl && (position !== St.Side.RIGHT)) {
+                borderMissingStyle = `border-right: ${borderWidth}px solid ${
+                    borderColor.to_string()};`;
+            } else if (!this._rtl && (position !== St.Side.LEFT)) {
+                borderMissingStyle = `border-left: ${borderWidth}px solid ${
+                    borderColor.to_string()};`;
+            }
         }
 
         newStyle = borderMissingStyle;

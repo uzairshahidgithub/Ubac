@@ -676,8 +676,43 @@ _SHELL_TAHOE_BLOCK = r"""
   padding: 0 !important;
   margin: 0 !important;
   background-color: rgba(24, 26, 34, 0.34);
-  border: 1px solid rgba(255, 255, 255, 0.045);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 28px rgba(0, 0, 0, 0.26);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 28px rgba(0, 0, 0, 0.26);
+}
+
+#dashtodockContainer.bottom #dash.ubac-dock-blur.ubac-dock-dark .dash-background,
+#dashtodockContainer.bottom.shrink #dash.ubac-dock-blur.ubac-dock-dark .dash-background,
+#dash.ubac-dock-blur.ubac-dock-dark .dash-background {
+  background: rgba(24, 26, 34, 0.42) !important;
+  background-color: rgba(24, 26, 34, 0.42) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 10px 28px rgba(0, 0, 0, 0.28) !important;
+}
+
+#dashtodockContainer.bottom #dash.ubac-dock-blur.ubac-dock-light .dash-background,
+#dashtodockContainer.bottom.shrink #dash.ubac-dock-blur.ubac-dock-light .dash-background,
+#dash.ubac-dock-blur.ubac-dock-light .dash-background {
+  background: rgba(255, 255, 255, 0.38) !important;
+  background-color: rgba(255, 255, 255, 0.38) !important;
+  border: 1px solid rgba(255, 255, 255, 0.56) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.60), 0 8px 26px rgba(0, 0, 0, 0.14) !important;
+}
+
+#dashtodockContainer.bottom #dash.ubac-dock-blur.ubac-dock-light .dash-separator,
+#dash.ubac-dock-blur.ubac-dock-light .dash-separator {
+  background-color: rgba(15, 23, 42, 0.14) !important;
+}
+
+#dashtodockContainer.bottom #dash.ubac-dock-blur.ubac-dock-light .app-well-app-running-dot,
+#dashtodockContainer.bottom #dash.ubac-dock-blur.ubac-dock-light .app-grid-running-dot,
+#dashtodockContainer #dash.ubac-dock-blur.ubac-dock-light .app-well-app-running-dot,
+#dashtodockContainer #dash.ubac-dock-blur.ubac-dock-light .app-grid-running-dot {
+  background-color: rgba(18, 22, 32, 0.85) !important;
+}
+
+#dashtodockContainer.bottom #dash.ubac-dock-blur.ubac-dock-light .overview-tile:hover .overview-icon,
+#dashtodockContainer.bottom #dash.ubac-dock-blur.ubac-dock-light .app-well-app:hover .overview-icon {
+  background-color: rgba(15, 23, 42, 0.08) !important;
 }
 
 #dashtodockContainer.bottom #dash #dashtodockDashContainer,
@@ -1635,11 +1670,48 @@ _BMS_TAHOE_ADDITION = r"""
 """
 
 _UBUNTU_DOCK_TAHOE = r"""
+#dashtodockContainer.bottom #dash,
+#dashtodockContainer.bottom.shrink #dash {
+  margin-bottom: 8px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
 #dashtodockContainer.bottom #dash .dash-background,
 #dashtodockContainer.bottom.shrink #dash .dash-background {
   border-radius: 23px;
-  margin-bottom: 8px;
+  margin: 0;
   padding: 0;
+}
+
+#dashtodockContainer.bottom #dash.ubac-dock-blur.ubac-dock-dark .dash-background,
+#dashtodockContainer.bottom.shrink #dash.ubac-dock-blur.ubac-dock-dark .dash-background {
+  background-color: rgba(24, 26, 34, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+
+#dashtodockContainer.bottom #dash.ubac-dock-blur.ubac-dock-light .dash-background,
+#dashtodockContainer.bottom.shrink #dash.ubac-dock-blur.ubac-dock-light .dash-background {
+  background-color: rgba(255, 255, 255, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.56);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.60), 0 8px 26px rgba(0, 0, 0, 0.14);
+}
+
+#dashtodockContainer.bottom #dash.ubac-dock-blur.ubac-dock-dark .dash-separator,
+#dashtodockContainer.bottom.shrink #dash.ubac-dock-blur.ubac-dock-dark .dash-separator {
+  background-color: rgba(255, 255, 255, 0.14);
+  width: 1px;
+  margin: 12px 6px 15px 6px;
+}
+
+#dashtodockContainer.bottom #dash.ubac-dock-blur.ubac-dock-light .dash-separator,
+#dashtodockContainer.bottom.shrink #dash.ubac-dock-blur.ubac-dock-light .dash-separator {
+  background-color: rgba(15, 23, 42, 0.14);
+  width: 1px;
+  margin: 12px 6px 15px 6px;
 }
 
 #dashtodockContainer.bottom #dash #dashtodockDashContainer,
@@ -1665,6 +1737,9 @@ _UBUNTU_DOCK_TAHOE = r"""
 #dashtodockContainer.bottom #dash .dash-item-container .overview-tile .app-grid-running-dot,
 #dashtodockContainer.bottom.shrink #dash .dash-item-container .app-well-app .app-well-app-running-dot,
 #dashtodockContainer.bottom.shrink #dash .dash-item-container .overview-tile .app-grid-running-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 99px;
   margin-bottom: 0px;
   offset-y: 7px;
 }

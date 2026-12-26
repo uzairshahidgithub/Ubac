@@ -370,8 +370,10 @@ const DockedDash = GObject.registerClass({
         }
 
         this._themeManager = new Theming.ThemeManager(this);
-        this._signalsHandler.add(this._themeManager, 'updated',
-            () => this.dash.resetAppIcons());
+        this._signalsHandler.add(this._themeManager, 'updated', () => {
+            this.dash.resetAppIcons();
+            this.dash.syncBlur?.();
+        });
 
         this._signalsHandler.add(DockManager.iconTheme, 'changed',
             () => this.dash.resetAppIcons());

@@ -19,8 +19,8 @@
 * Writes directly to GNOME GSettings and dconf so native Settings always stays in sync
 * Live preview Typography and Emoji Studio with an all-in-one Ubuntu font compiler for Latin, Urdu (Nastaliq), Arabic, Indic, CJK, and Cyrillic scripts
 * Bundled macOS 26 light and dark wallpapers, folder import, GitHub folder fetching, and desktop slideshows
-* Built-in Extensions tab for official Ubuntu Dock (macOS 26 floating glass + auto-hide), Logo Menu, Blur My Shell, Kiwi, Clipboard Indicator, System Monitor, User Themes, AppIndicators, and Emoji Copy
-* Blurred GDM3 lock screen (`gdm3theme-blur`) with icon-only Ubac branding plus frosted Liquid Glass Light/Dark Quick Settings, Dock, Panel, and application window blur (enabled for all desktop apps with automatic exclusions for IDEs and web browsers)
+* Built-in Extensions tab for official Ubuntu Dock (macOS 26 floating glass with dedicated per-corner SDF backdrop blur + auto-hide), Logo Menu, Blur My Shell, Kiwi, Clipboard Indicator, System Monitor, User Themes, AppIndicators, and Emoji Copy
+* Blurred GDM3 lock screen (`gdm3theme-blur`) with icon-only Ubac branding plus frosted Liquid Glass Light/Dark Quick Settings, Panel, and application window blur (enabled for all desktop apps with automatic exclusions for IDEs and web browsers)
 * Styled native GTK4 GNOME Files (`Nautilus`), Terminal (`Ptyxis`), and `Text Editor` with the macOS 26 Tahoe Light/Dark skin and matching `Ubac-Icons-Light` / `Ubac-Icons-Dark` icon packs
 * Live Icon Analyzer with `macosicons.com` API lookup alongside Polkit-protected system-wide font and asset installation
 * Balanced, Maximum Speed, and Minimal profiles with optional compressed swap (`zram`), `earlyoom`, and `vm.swappiness` memory tuning
@@ -29,7 +29,7 @@
 ## What Changed in Ubac 1.0
 * Redesigned native GTK4 + libadwaita desktop UI with macOS System Settings squircle navigation, visual Light/Dark/Auto mode cards, Light & Dark Dock icon packs, and frosted glass suite controls
 * Added the MacBook-style Setup Assistant popup followed by automatic logout and the `Ubac 1.0` Heatwave + StarBorder welcome screen
-* Replaced heavy third-party dock/CC shells with custom macOS 26 floating glass styling, rounded Kawase corner clipping, and fullscreen intellihide on official Ubuntu Dock and GNOME Quick Settings
+* Replaced heavy third-party dock/CC shells with custom macOS 26 floating glass styling, fullscreen intellihide, and self-contained Dual-Kawase SDF rounded dock blur (`ubuntu-dock@ubuntu.com/dockBlur.js`) locked directly to `.dash-background` corners while disabling Blur my Shell's overall dock wrapper blur to eliminate outside-edge blur bleed
 * Enabled per-window application frosted glass blur (`blur-my-shell.applications`) for all desktop apps while automatically blacklisting IDEs and web browsers for crisp coding and web browsing performance
 * Built icon-only Ubac GDM3 lockscreen themes on `gdm3theme-blur` with blurred desktop wallpaper backdrops
 * Upgraded Font Library & Picker with live upright Pango typography and emoji specimen previews across world scripts

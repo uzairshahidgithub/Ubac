@@ -1458,7 +1458,15 @@ def test_v7_01_tahoe_skin_dock_blur_tiling_and_macos_icon_matcher(
         saved_p = sandbox_ctl.desktop_skin._gs.get_settings(SCHEMA_BMS).get_value("pipelines").unpack()
         assert "pipeline_dock_light" in saved_p
         assert "pipeline_apps_light" in saved_p
-        assert sandbox_ctl.desktop_skin._gs.get_settings(SCHEMA_BMS_DOCK).get_int("style-dash-to-dock") == 1
+        bms_dock_s = sandbox_ctl.desktop_skin._gs.get_settings(SCHEMA_BMS_DOCK)
+        assert bms_dock_s.get_boolean("blur") is False
+        assert bms_dock_s.get_boolean("override-background") is False
+        assert bms_dock_s.get_int("style-dash-to-dock") == 1
+        dock_blur_js = (REPO_ROOT / "assets" / "extensions" / "ubuntu-dock@ubuntu.com" / "dockBlur.js").read_text(encoding="utf-8")
+        assert "UbacDockKawaseBlurEffect" in dock_blur_js
+        assert "ubac_corner_coverage" in dock_blur_js
+        dock_css = (REPO_ROOT / "assets" / "extensions" / "ubuntu-dock@ubuntu.com" / "stylesheet.css").read_text(encoding="utf-8")
+        assert "ubac-dock-blur" in dock_css
         if sandbox_ctl.desktop_skin._gs.has_schema(SCHEMA_BMS_APPS, "blur"):
             apps_s = sandbox_ctl.desktop_skin._gs.get_settings(SCHEMA_BMS_APPS)
             assert apps_s.get_boolean("blur") is True

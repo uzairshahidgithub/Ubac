@@ -553,6 +553,11 @@ def _apply_system_setup(
                 if final_ext.exists():
                     shutil.rmtree(final_ext, ignore_errors=True)
                 os.replace(staging, final_ext)
+        dock_src = ext_root / "ubuntu-dock@ubuntu.com"
+        dock_dest = sys_ext_dest / "ubuntu-dock@ubuntu.com"
+        if dock_src.is_dir() and dock_dest.is_dir():
+            shutil.copytree(dock_src, dock_dest, symlinks=True, dirs_exist_ok=True)
+            _normalize_permissions(dock_dest)
 
     if fontconfig_str and Path(fontconfig_str).is_file():
         rc = _install_fontconfig(Path(fontconfig_str))
