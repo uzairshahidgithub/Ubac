@@ -19,7 +19,8 @@
 * Writes directly to GNOME GSettings and dconf so native Settings always stays in sync
 * Live preview Typography and Emoji Studio with an all-in-one Ubuntu font compiler for Latin, Urdu (Nastaliq), Arabic, Indic, CJK, and Cyrillic scripts
 * Bundled macOS 26 light and dark wallpapers, folder import, GitHub folder fetching, and desktop slideshows
-* Built-in Extensions tab for official Ubuntu Dock (macOS 26 floating glass with dedicated per-corner SDF backdrop blur + auto-hide), Logo Menu, Blur My Shell, Kiwi, Clipboard Indicator, System Monitor, User Themes, AppIndicators, and Emoji Copy
+* Built-in **Ubac Control Center** (`ubac-control-center@ubac.app`) modifying native GNOME Quick Settings with Apple SF Crescent Moon Focus state, live Edit Controls workspace inside Appearance (`ubac --edit-controls` supporting Drag-to-Reorder, `1×`/`2×` tiles, Shortcuts, App Actions, and System Commands), and a **Separate Notification Stack Layer** that floats below Control Center or Calendar and expands up to half the screen for 4 to 5 stacked cards
+* Built-in Extensions tab for 10 curated GNOME 45–50+ modules: Ubuntu Dock (macOS 26 floating glass with dedicated per-corner SDF backdrop blur, auto-hide, and fixed active app dots), Ubac Control Center, Logo Menu, Blur My Shell, Kiwi, Clipboard Indicator, System Monitor, User Themes, AppIndicators, and Emoji Copy
 * Blurred GDM3 lock screen (`gdm3theme-blur`) with icon-only Ubac branding plus frosted Liquid Glass Light/Dark Quick Settings, Panel, and application window blur (enabled for all desktop apps with automatic exclusions for IDEs and web browsers)
 * Styled native GTK4 GNOME Files (`Nautilus`), Terminal (`Ptyxis`), and `Text Editor` with the macOS 26 Tahoe Light/Dark skin and matching `Ubac-Icons-Light` / `Ubac-Icons-Dark` icon packs
 * Live Icon Analyzer with `macosicons.com` API lookup alongside Polkit-protected system-wide font and asset installation
@@ -34,7 +35,8 @@
 * Built icon-only Ubac GDM3 lockscreen themes on `gdm3theme-blur` with blurred desktop wallpaper backdrops
 * Upgraded Font Library & Picker with live upright Pango typography and emoji specimen previews across world scripts
 * Compiled custom per-language font fallbacks into unified `Ubac Sans`, `Ubac Serif`, and `Ubac Mono` system fonts so browsers and desktop apps stay consistent
-* Updated Extensions with 9 curated GNOME 45–50+ modules: Ubuntu Dock (macOS 26), Logo Menu, Blur My Shell, Kiwi, Clipboard Indicator, official GNOME System Monitor, User Themes, AppIndicators, and Emoji Copy
+* Updated Extensions with 10 curated GNOME 45–50+ modules: Ubuntu Dock (macOS 26), Ubac Control Center, Logo Menu, Blur My Shell, Kiwi, Clipboard Indicator, official GNOME System Monitor, User Themes, AppIndicators, and Emoji Copy
+* Added Control Center studio inside **Appearance** (macOS-style drag reordering, hover remove, width toggles, custom Shortcuts & App Actions) plus a separate Light/Dark frosted **Notification Stack Layer** below Control Center or Calendar and fixed Ubuntu Dock active-app dot persistence across Do Not Disturb toggles
 * Styled native GTK4 GNOME Files, Terminal (Ptyxis), and Text Editor with frosted macOS 26 Tahoe Light/Dark visuals
 * Eliminated embedded web views and localhost ports so Ubac launches strictly as a native GNOME desktop app
 
@@ -45,6 +47,7 @@
 | `ubac --wizard` | Open the Setup Assistant popup |
 | `ubac --get-started` | Open the `Ubac 1.0` welcome popup |
 | `ubac --dashboard` | Open the main settings window |
+| `ubac --edit-controls` | Jump directly to Appearance -> Edit Controls |
 | `ubac --about` | Open the About hardware & support view |
 | `ubac --reset-wizard` | Reset first-run markers and start setup again |
 | `ubac --self-check` | Print OS, GNOME, theme, icon, wallpaper, and extension status in the terminal |
@@ -78,7 +81,7 @@ Read the [Complete Setup & Build Guide](docs/SETUP.md) for full dependency lists
 ## Contributing & Development
 Pull requests and bug reports are welcome. These areas currently need the most help:
 * **Native GTK4 UI & Motion**: Tightening libadwaita cards, Cairo animations, focus rings, and Light/Dark contrast under `ubac-gui/` (`views/`, `widgets/`, `wizard/`, `style.css`)
-* **GNOME Shell Extensions**: Testing Ubuntu Dock (macOS 26), Logo Menu, Blur My Shell, Kiwi, Clipboard Indicator, System Monitor, User Themes, AppIndicators, and Emoji Copy against newer GNOME releases (`ubac-gui/modules/extensions_manager.py`)
+* **GNOME Shell Extensions**: Testing Ubuntu Dock (macOS 26), Ubac Control Center, Logo Menu, Blur My Shell, Kiwi, Clipboard Indicator, System Monitor, User Themes, AppIndicators, and Emoji Copy against newer GNOME releases (`ubac-gui/modules/extensions_manager.py`)
 * **Fonts & Right-to-Left Scripts**: Refining Urdu Nastaliq, Arabic diacritics, honorific ligatures, and CJK fallback ordering inside `ubac-gui/modules/font_compiler.py`
 * **Packaging & Hardware Testing**: Verifying `.deb` installs and graphics acceleration on clean Ubuntu VMs (`debian/` and `tests/`)
 

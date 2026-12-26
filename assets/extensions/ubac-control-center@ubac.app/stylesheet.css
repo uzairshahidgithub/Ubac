@@ -1,0 +1,378 @@
+/* Ubac Control Center — macOS 26 Tahoe Liquid Glass Light & Dark Stylesheet */
+
+.ubac-cc-menu {
+  border-radius: 26px;
+  padding: 14px;
+  min-width: 348px;
+}
+
+.ubac-cc-menu.ubac-cc-dark {
+  color: rgba(248, 250, 255, 0.95);
+}
+
+.ubac-cc-menu.ubac-cc-light {
+  color: rgba(16, 20, 30, 0.94);
+}
+
+.ubac-cc-backdrop-scrim {
+  background-color: rgba(0, 0, 0, 0);
+}
+
+.ubac-cc-backdrop-scrim.ubac-cc-dark {
+  background-color: rgba(4, 6, 12, 0.24);
+}
+
+.ubac-cc-backdrop-scrim.ubac-cc-light {
+  background-color: rgba(15, 23, 42, 0.12);
+}
+
+/* Uniform crisp symbolic system bar icons & Focus tile */
+.ubac-cc-system-settings-icon {
+  icon-size: 16px;
+}
+
+.ubac-cc-menu .quick-toggle.ubac-cc-focus-tile:checked,
+.bms-popup-background-dark .quick-toggle.ubac-cc-focus-tile:checked,
+.bms-popup-background-light .quick-toggle.ubac-cc-focus-tile:checked,
+.bms-popup-surface-dark .quick-toggle.ubac-cc-focus-tile:checked,
+.bms-popup-surface-light .quick-toggle.ubac-cc-focus-tile:checked {
+  background-image: none !important;
+  background-color: #5e5ce6 !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 14px rgba(94, 92, 230, 0.38) !important;
+}
+
+.ubac-cc-focus-tile:checked StLabel,
+.ubac-cc-focus-tile:checked StIcon {
+  color: #ffffff !important;
+}
+
+/* Built-in Ubac Control Center Cards (Media, Hardware Telemetry, Accent Swatches, Custom Tabs) */
+.ubac-cc-card {
+  border-radius: 18px;
+  padding: 10px 12px;
+  spacing: 8px;
+  transition-duration: 180ms;
+}
+
+.ubac-cc-dark .ubac-cc-card {
+  background-color: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.ubac-cc-dark .ubac-cc-card:hover {
+  background-color: rgba(255, 255, 255, 0.15);
+}
+
+.ubac-cc-light .ubac-cc-card {
+  background-color: rgba(255, 255, 255, 0.64);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 2px 6px rgba(15, 23, 42, 0.05);
+}
+
+.ubac-cc-light .ubac-cc-card:hover {
+  background-color: rgba(255, 255, 255, 0.86);
+}
+
+.ubac-cc-card-title {
+  font-size: 10.5pt;
+  font-weight: 700;
+}
+
+.ubac-cc-card-subtitle {
+  font-size: 9pt;
+  opacity: 0.72;
+}
+
+/* Now Playing Card */
+.ubac-cc-media-card {
+  padding: 10px 12px;
+}
+
+.ubac-cc-media-art {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+.ubac-cc-light .ubac-cc-media-art {
+  background-color: rgba(15, 23, 42, 0.08);
+}
+
+.ubac-cc-media-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  padding: 0;
+}
+
+.ubac-cc-dark .ubac-cc-media-btn {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.ubac-cc-dark .ubac-cc-media-btn:hover {
+  background-color: rgba(255, 255, 255, 0.24);
+}
+
+.ubac-cc-light .ubac-cc-media-btn {
+  background-color: rgba(15, 23, 42, 0.07);
+  color: #161b24;
+}
+
+.ubac-cc-light .ubac-cc-media-btn:hover {
+  background-color: rgba(15, 23, 42, 0.14);
+}
+
+/* Keep Awake (Caffeine) warm amber highlight */
+.ubac-cc-menu .quick-toggle.ubac-cc-caffeine-tile:checked,
+.bms-popup-background-dark .quick-toggle.ubac-cc-caffeine-tile:checked,
+.bms-popup-background-light .quick-toggle.ubac-cc-caffeine-tile:checked,
+.bms-popup-surface-dark .quick-toggle.ubac-cc-caffeine-tile:checked,
+.bms-popup-surface-light .quick-toggle.ubac-cc-caffeine-tile:checked {
+  background-image: none !important;
+  background-color: #ff9f0a !important;
+  color: #18140c !important;
+  border-color: rgba(255, 255, 255, 0.36) !important;
+}
+
+.ubac-cc-caffeine-tile:checked StLabel,
+.ubac-cc-caffeine-tile:checked StIcon {
+  color: #18140c !important;
+}
+
+/* Accent Color Swatch Strip */
+.ubac-cc-accent-card {
+  padding: 9px 12px;
+}
+
+.ubac-cc-accent-row {
+  spacing: 8px;
+}
+
+.ubac-cc-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.38);
+  transition-duration: 150ms;
+}
+
+.ubac-cc-light .ubac-cc-swatch {
+  border-color: rgba(15, 23, 42, 0.16);
+}
+
+.ubac-cc-swatch.active {
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 0 0 2px -st-accent-color;
+}
+
+.ubac-cc-light .ubac-cc-swatch.active {
+  border-color: #161b24;
+}
+
+/* Live Stats Telemetry Bars */
+.ubac-cc-stat-track {
+  height: 6px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+.ubac-cc-light .ubac-cc-stat-track {
+  background-color: rgba(15, 23, 42, 0.10);
+}
+
+.ubac-cc-stat-fill {
+  height: 6px;
+  border-radius: 999px;
+  background-color: -st-accent-color;
+}
+
+/* Capture & Utility Strip */
+.ubac-cc-capture-bar {
+  spacing: 8px;
+  padding: 8px 10px;
+}
+
+.ubac-cc-tool-btn {
+  border-radius: 12px;
+  padding: 6px 10px;
+  font-size: 9.5pt;
+  font-weight: 600;
+}
+
+.ubac-cc-dark .ubac-cc-tool-btn {
+  background-color: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.ubac-cc-dark .ubac-cc-tool-btn:hover {
+  background-color: rgba(255, 255, 255, 0.18);
+}
+
+.ubac-cc-light .ubac-cc-tool-btn {
+  background-color: rgba(15, 23, 42, 0.05);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.ubac-cc-light .ubac-cc-tool-btn:hover {
+  background-color: rgba(15, 23, 42, 0.11);
+}
+
+/* Footer: Edit Controls, + Add Tab, Reset, Cancel, Tick Save */
+.ubac-cc-footer {
+  margin-top: 8px;
+  padding-top: 4px;
+  spacing: 8px;
+}
+
+.ubac-cc-footer-pill {
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 9.5pt;
+  font-weight: 600;
+  transition-duration: 160ms;
+}
+
+.ubac-cc-dark .ubac-cc-footer-pill {
+  background-color: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(248, 250, 255, 0.94);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.ubac-cc-dark .ubac-cc-footer-pill:hover {
+  background-color: rgba(255, 255, 255, 0.20);
+}
+
+.ubac-cc-light .ubac-cc-footer-pill {
+  background-color: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  color: rgba(16, 20, 30, 0.92);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 1px 4px rgba(15, 23, 42, 0.06);
+}
+
+.ubac-cc-light .ubac-cc-footer-pill:hover {
+  background-color: rgba(255, 255, 255, 0.92);
+}
+
+.ubac-cc-footer-save {
+  background-color: -st-accent-color !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 12px st-transparentize(-st-accent-color, 0.55) !important;
+}
+
+.ubac-cc-footer-save StIcon,
+.ubac-cc-footer-save StLabel {
+  color: #ffffff !important;
+}
+
+.ubac-cc-custom-control {
+  transition-duration: 160ms;
+}
+
+.ubac-cc-custom-control:hover {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 4px 12px rgba(0, 0, 0, 0.14);
+}
+
+/* Separate Floating Notification Stack Layer (below Control Center or Calendar) */
+.ubac-notif-layer {
+  border-radius: 22px;
+  padding: 12px 14px;
+  spacing: 8px;
+}
+
+.ubac-notif-layer.ubac-cc-dark {
+  background-color: rgba(24, 26, 34, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(248, 250, 255, 0.96);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 12px 32px rgba(0, 0, 0, 0.42);
+}
+
+.ubac-notif-layer.ubac-cc-light {
+  background-color: rgba(248, 250, 254, 0.78);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  color: rgba(16, 20, 30, 0.94);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 12px 32px rgba(15, 23, 42, 0.16);
+}
+
+.ubac-notif-header {
+  padding: 2px 4px 4px 4px;
+}
+
+.ubac-notif-title {
+  font-size: 10.5pt;
+  font-weight: 700;
+}
+
+.ubac-notif-count-pill {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 8.5pt;
+  font-weight: 700;
+  background-color: -st-accent-color;
+  color: #ffffff;
+}
+
+.ubac-notif-clear-btn {
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 9pt;
+  font-weight: 600;
+}
+
+.ubac-cc-dark .ubac-notif-clear-btn {
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: rgba(248, 250, 255, 0.94);
+}
+
+.ubac-cc-dark .ubac-notif-clear-btn:hover {
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+.ubac-cc-light .ubac-notif-clear-btn {
+  background-color: rgba(15, 23, 42, 0.06);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  color: rgba(16, 20, 30, 0.92);
+}
+
+.ubac-cc-light .ubac-notif-clear-btn:hover {
+  background-color: rgba(15, 23, 42, 0.12);
+}
+
+.ubac-notif-empty-box {
+  padding: 8px 6px;
+}
+
+.ubac-notif-empty-label {
+  font-size: 9.5pt;
+  font-weight: 500;
+  opacity: 0.65;
+}
+
+.ubac-notif-scroll {
+  -st-vfade-offset: 24px;
+}
+
+.ubac-notif-layer .message {
+  border-radius: 16px;
+  margin-bottom: 6px;
+}
+
+.ubac-notif-layer.ubac-cc-dark .message {
+  background-color: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.ubac-notif-layer.ubac-cc-light .message {
+  background-color: rgba(255, 255, 255, 0.84);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+}
+
+

@@ -18,9 +18,15 @@ if [ "$1" = "configure" ]; then
                             cp -f "$f" "$dst/$r"
                         done
                     elif [ "$rel" = "status" ]; then
+                        for sz in 16 22 24 32; do
+                            if [ -d "$dst/status/$sz" ]; then
+                                rm -f "$dst/status/$sz/"*notification* "$dst/status/$sz/dnd-symbolic"* 2>/dev/null || true
+                            fi
+                        done
                         find "$src/status" -type f \( -name 'start-here*.svg' -o -path '*/symbolic/*.svg' \) | while read -r f; do
                             r="${f#$src/}"
                             mkdir -p "$dst/$(dirname "$r")"
+                            rm -f "$dst/$r"
                             cp -f "$f" "$dst/$r"
                         done
                     else

@@ -1545,13 +1545,19 @@
 #dashtodockContainer.bottom #dash .dash-item-container .overview-tile .app-grid-running-dot,
 #dashtodockContainer.bottom.shrink #dash .dash-item-container .app-well-app .app-well-app-running-dot,
 #dashtodockContainer.bottom.shrink #dash .dash-item-container .overview-tile .app-grid-running-dot {
-  width: 4px;
-  height: 4px;
+  width: 5px;
+  height: 5px;
   border-radius: 99px;
   margin-bottom: 0px;
-  offset-y: 7px;
+  offset-y: 6px;
 }
 /* <<< UBAC-TAHOE-DOCK-END */
+
+
+
+
+
+
 
 
 

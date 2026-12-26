@@ -4148,17 +4148,17 @@ StWidget.focused .app-grid-running-dot {
   background-color: rgba(255, 255, 255, 0.12) !important;
 }
 
-.quick-toggle:checked {
+.quick-toggle:not(.ubac-cc-focus-tile):not(.ubac-cc-caffeine-tile):checked {
   background-color: -st-accent-color !important;
   color: #ffffff;
 }
 
-.quick-toggle:checked:hover {
+.quick-toggle:not(.ubac-cc-focus-tile):not(.ubac-cc-caffeine-tile):checked:hover {
   color: #ffffff;
   background-color: st-mix(#dadada, -st-accent-color, 6%) !important;
 }
 
-.quick-toggle:checked:active {
+.quick-toggle:not(.ubac-cc-focus-tile):not(.ubac-cc-caffeine-tile):checked:active {
   color: #ffffff;
   background-color: st-mix(#dadada, -st-accent-color, 15%) !important;
 }
@@ -5370,7 +5370,12 @@ StWidget.focused .app-grid-running-dot {
 #dashtodockContainer.bottom #dash.ubac-dock-blur.ubac-dock-light .app-grid-running-dot,
 #dashtodockContainer #dash.ubac-dock-blur.ubac-dock-light .app-well-app-running-dot,
 #dashtodockContainer #dash.ubac-dock-blur.ubac-dock-light .app-grid-running-dot {
-  background-color: rgba(18, 22, 32, 0.85) !important;
+  background-color: rgba(18, 22, 32, 0.88) !important;
+}
+
+#dashtodockContainer #dash.ubac-dock-blur.ubac-dock-light StWidget.focused .app-well-app-running-dot,
+#dashtodockContainer #dash.ubac-dock-blur.ubac-dock-light StWidget.focused .app-grid-running-dot {
+  background-color: -st-accent-color !important;
 }
 
 #dashtodockContainer.bottom #dash.ubac-dock-blur.ubac-dock-light .overview-tile:hover .overview-icon,
@@ -5449,19 +5454,30 @@ StWidget.focused .app-grid-running-dot {
 #dashtodockContainer #dash .app-well-app-running-dot,
 #dashtodockContainer #dash .app-grid-running-dot,
 #dashtodockContainer #dash .running-dot,
-#dashtodockContainer #dash StWidget.focused .app-well-app-running-dot,
-#dashtodockContainer #dash StWidget.focused .app-grid-running-dot,
 #dash .app-well-app-running-dot,
 #dash .app-grid-running-dot,
 #dash .running-dot {
-  width: 4px !important;
-  height: 4px !important;
+  width: 5px !important;
+  height: 5px !important;
   border-radius: 99px !important;
   margin-bottom: 0px !important;
-  offset-y: 7px !important;
-  offset-x: 0px !important;
   border: none !important;
-  background-color: rgba(255, 255, 255, 0.88);
+  background-color: rgba(255, 255, 255, 0.92);
+}
+
+#dashtodockContainer #dash StWidget.focused .app-well-app-running-dot,
+#dashtodockContainer #dash StWidget.focused .app-grid-running-dot {
+  background-color: -st-accent-color;
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.35);
+}
+
+#dashtodockContainer.bottom #dash .app-well-app-running-dot,
+#dashtodockContainer.bottom #dash .app-grid-running-dot,
+#dashtodockContainer.bottom #dash .running-dot,
+#dashtodockContainer.bottom.shrink #dash .app-well-app-running-dot,
+#dashtodockContainer.bottom.shrink #dash .app-grid-running-dot {
+  offset-y: 6px !important;
+  offset-x: 0px !important;
 }
 
 /* 3. App Folders: allow Blur My Shell blur + crisp frosted folder tiles */
@@ -5580,6 +5596,12 @@ StWidget.focused .app-grid-running-dot {
   font-weight: 600 !important;
 }
 /* UBAC-TAHOE-SHELL-END */
+
+
+
+
+
+
 
 
 
@@ -5920,6 +5942,12 @@ StWidget.focused .app-grid-running-dot {
   border: 1px solid st-transparentize(-st-accent-color, 0.20) !important;
 }
 /* UBAC-GDM-LOCKSCREEN-END */
+
+
+
+
+
+
 
 
 

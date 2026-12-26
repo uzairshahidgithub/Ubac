@@ -771,3 +771,150 @@ button.ubac-glass-chip-btn:hover {
   border: 1px solid alpha(@borders, 0.45);
   box-shadow: inset 0 1px 0 alpha(#ffffff, 0.18);
 }
+
+/* Native macOS Control Center Editor inside Appearance */
+row.ubac-cc-editor-host-row,
+list.boxed-list > row.ubac-cc-editor-host-row {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+}
+
+.ubac-cc-editor-stage {
+  padding: 12px;
+  border-radius: 20px;
+  background-color: alpha(@window_fg_color, 0.06);
+  border: 1px solid alpha(@borders, 0.42);
+  box-shadow: inset 0 1px 0 alpha(#ffffff, 0.24), 0 6px 20px alpha(#000000, 0.08);
+}
+
+.ubac-theme-dark .ubac-cc-editor-stage {
+  background-image: linear-gradient(165deg, rgba(44, 48, 60, 0.78), rgba(28, 31, 40, 0.84));
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.ubac-theme-light .ubac-cc-editor-stage {
+  background-image: linear-gradient(165deg, rgba(255, 255, 255, 0.82), rgba(235, 240, 248, 0.88));
+  border-color: rgba(15, 23, 42, 0.10);
+}
+
+.ubac-cc-stage-topbar {
+  padding: 2px 4px 4px 4px;
+}
+
+.ubac-cc-stage-tile {
+  padding: 7px 10px;
+  border-radius: 13px;
+  min-height: 40px;
+  border: 1px solid transparent;
+  transition: background-color 170ms ease-out, transform 170ms ease-out, opacity 170ms ease-out, box-shadow 170ms ease-out;
+}
+
+.ubac-theme-dark .ubac-cc-stage-tile {
+  background-color: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.ubac-theme-dark .ubac-cc-stage-tile:hover {
+  background-color: rgba(255, 255, 255, 0.15);
+}
+
+.ubac-theme-light .ubac-cc-stage-tile {
+  background-color: rgba(255, 255, 255, 0.84);
+  border-color: rgba(15, 23, 42, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 6px rgba(15, 23, 42, 0.05);
+}
+
+.ubac-theme-light .ubac-cc-stage-tile:hover {
+  background-color: #ffffff;
+}
+
+.ubac-cc-stage-icon-badge {
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 999px;
+  background-color: alpha(@accent_bg_color, 0.18);
+  color: @accent_color;
+}
+
+.ubac-cc-stage-focus .ubac-cc-stage-icon-badge {
+  background-color: rgba(94, 92, 230, 0.24);
+  color: #5e5ce6;
+}
+
+.ubac-cc-stage-amber .ubac-cc-stage-icon-badge {
+  background-color: rgba(255, 159, 10, 0.22);
+  color: #ff9f0a;
+}
+
+.ubac-cc-tile-selected {
+  border: 2px solid @accent_bg_color;
+  box-shadow: 0 0 0 2px alpha(@accent_bg_color, 0.22);
+}
+
+.ubac-cc-tile-dragging {
+  opacity: 0.34;
+  transform: scale(0.96);
+}
+
+.ubac-cc-drop-slot {
+  background-color: alpha(@accent_bg_color, 0.18);
+  border: 2px solid @accent_bg_color;
+  transform: translateX(6px);
+}
+
+button.ubac-cc-stage-remove-dot {
+  min-width: 19px;
+  min-height: 19px;
+  padding: 0;
+  font-size: 11px;
+  font-weight: 800;
+  background-color: alpha(@window_fg_color, 0.72);
+  color: @window_bg_color;
+  border: 1px solid alpha(@window_bg_color, 0.55);
+  box-shadow: 0 1px 4px alpha(#000000, 0.22);
+  transition: opacity 150ms ease-out, transform 150ms ease-out, background-color 150ms ease-out;
+}
+
+button.ubac-cc-stage-remove-dot:hover {
+  background-color: #ff3b30;
+  color: #ffffff;
+  transform: scale(1.08);
+}
+
+.ubac-cc-selection-bar {
+  min-height: 30px;
+  padding: 2px 6px;
+}
+
+.ubac-cc-available-panel {
+  padding: 10px 12px;
+  border-radius: 16px;
+  background-color: alpha(@window_fg_color, 0.04);
+  border: 1px solid alpha(@borders, 0.32);
+}
+
+button.ubac-cc-avail-card {
+  background-image: none;
+  background-color: alpha(@card_bg_color, 0.85);
+  color: @window_fg_color;
+  border: 1px solid alpha(@borders, 0.42);
+  border-radius: 12px;
+  padding: 8px 11px;
+  min-height: 44px;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out;
+}
+
+button.ubac-cc-avail-card:hover {
+  background-color: alpha(@accent_bg_color, 0.12);
+  border-color: alpha(@accent_bg_color, 0.55);
+}
+
+button.ubac-cc-avail-add {
+  border-style: solid;
+  background-color: alpha(@accent_bg_color, 0.10);
+  border-color: alpha(@accent_bg_color, 0.36);
+}
+

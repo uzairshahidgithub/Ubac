@@ -51,6 +51,7 @@ from system.session_ctl import request_session_logout  # noqa: E402
 from system.sysinfo import probe_system  # noqa: E402
 from theming import ACCENT_HEX_LOOKUP  # noqa: E402
 from views.about_view import AboutModuleView  # noqa: E402
+from views.control_center_editor import ControlCenterEditorSection  # noqa: E402
 from views.fonts_view import FontsModuleView  # noqa: E402
 from widgets.status_widgets import (  # noqa: E402
     AnimatedSidebarIcon,
@@ -414,7 +415,7 @@ class UbacMainWindow(Adw.ApplicationWindow):
         while child := self._header_actions_box.get_first_child():
             self._header_actions_box.remove(child)
 
-    def switch_section(self, slug: str) -> None:
+    def switch_section(self, slug: str, *, focus_controls: bool = False) -> None:
         """Tear down previous view and mount the requested module."""
         if not self._nav_from_history and self._nav_history[self._nav_history_pos] != slug:
             self._nav_history = self._nav_history[: self._nav_history_pos + 1]
@@ -444,6 +445,8 @@ class UbacMainWindow(Adw.ApplicationWindow):
         self._sync_nav_history_buttons()
         mounted = builder()
         self._content_toolbar.set_content(mounted)
+        if focus_controls and slug == "appearance":
+            GLib.timeout_add(220, lambda m=mounted: (self._scroll_appearance_to_controls(m), GLib.SOURCE_REMOVE)[1])
         if self._section_anim is not None:
             self._section_anim.skip()
             self._section_anim = None
@@ -770,6 +773,15 @@ class UbacMainWindow(Adw.ApplicationWindow):
 
         page.add(mode_group)
 
+        # Control Center Customization Section (directly below Theme Colours & Icons)
+        self._cc_editor = ControlCenterEditorSection(
+            controller=self._ctl,
+            toast_cb=self._toast,
+            parent_window_cb=lambda: self,
+            on_check_warnings_cb=lambda warns: self._check_warnings_and_mismatch(warns),
+        )
+        page.add(self._cc_editor.group)
+
         # Wallpapers Section (macOS System Settings Style: Top Preview + Quick Grid + Show All)
         all_wps = self._ctl.wallpapers.list_wallpapers()
         wp_group = Adw.PreferencesGroup(title="Wallpaper")
@@ -958,6 +970,25 @@ class UbacMainWindow(Adw.ApplicationWindow):
         suite_group.add(suite_row)
         page.add(suite_group)
         return page
+
+    def _scroll_appearance_to_controls(self, page: Gtk.Widget) -> None:
+        cc = getattr(self, "_cc_editor", None)
+        if cc is None:
+            return
+        cur = page.get_first_child()
+        scrolled: Gtk.ScrolledWindow | None = None
+        while cur is not None:
+            if isinstance(cur, Gtk.ScrolledWindow):
+                scrolled = cur
+                break
+            cur = cur.get_first_child()
+        if scrolled is None:
+            return
+        bounds_ok, rect = cc.group.compute_bounds(page)
+        if bounds_ok:
+            vadj = scrolled.get_vadjustment()
+            target_y = max(0.0, rect.origin.y - 12.0)
+            vadj.set_value(min(target_y, max(0.0, vadj.get_upper() - vadj.get_page_size())))
 
     def _apply_full_suite_action(self, *, _skip_root: bool = False) -> None:
         if not _skip_root and needs_root_system_setup():

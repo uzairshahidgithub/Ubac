@@ -7,12 +7,13 @@ DH_PYTHON_SEQ := $(shell command -v dh_python3 >/dev/null 2>&1 && echo "--with p
 	dh $@ $(DH_PYTHON_SEQ)
 
 override_dh_auto_build:
+	glib-compile-schemas assets/extensions/ubac-control-center@ubac.app/schemas
 	python3 scripts/prepare_icon.py
-	python3 scripts/fetch_apple_icons.py
 	python3 scripts/fetch_emoji_previews.py
 	python3 scripts/stage_macos_app_icons.py
 	python3 scripts/fetch-wallpapers.py
 	python3 scripts/stage_ubac_assets.py
+	python3 scripts/fetch_apple_icons.py
 	python3 scripts/apply_tahoe_css_patches.py
 	python3 scripts/build_gdm_theme.py
 

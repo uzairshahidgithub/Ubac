@@ -136,19 +136,48 @@ _APPLE_CONTROL_CENTER_SVG = (
     '</svg>\n'
 )
 
+# Tiered macOS SF-weight Wi-Fi signal strength SVGs (`opacity="0.3"` for inactive outer arcs)
+def _wifi_svg(bars: int) -> str:
+    def op(level: int) -> str:
+        return '' if bars >= level else ' opacity="0.3"'
+
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">\n'
+        '  <circle fill="#2e3436" cx="8.00" cy="13.00" r="1.55"/>\n'
+        f'  <g{op(1)}><path fill="#2e3436" d="M4.12 9.85A5.4 5.4 0 0 1 11.88 9.85L10.59 11.10A3.6 3.6 0 0 0 5.41 11.10Z"/><circle fill="#2e3436" cx="4.76" cy="10.47" r="0.90"/><circle fill="#2e3436" cx="11.24" cy="10.47" r="0.90"/></g>\n'
+        f'  <g{op(2)}><path fill="#2e3436" d="M1.96 7.76A8.4 8.4 0 0 1 14.04 7.76L12.75 9.02A6.6 6.6 0 0 0 3.25 9.02Z"/><circle fill="#2e3436" cx="2.60" cy="8.39" r="0.90"/><circle fill="#2e3436" cx="13.40" cy="8.39" r="0.90"/></g>\n'
+        f'  <g{op(3)}><path fill="#2e3436" d="M-0.20 5.68A11.4 11.4 0 0 1 16.20 5.68L14.91 6.93A9.6 9.6 0 0 0 1.09 6.93Z"/><circle fill="#2e3436" cx="0.45" cy="6.31" r="0.90"/><circle fill="#2e3436" cx="15.55" cy="6.31" r="0.90"/></g>\n'
+        '</svg>\n'
+    )
+
+
+_WIFI_DISABLED_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">\n'
+    '  <g opacity="0.35">\n'
+    '    <circle fill="#2e3436" cx="8.00" cy="13.00" r="1.55"/>\n'
+    '    <path fill="#2e3436" d="M4.12 9.85A5.4 5.4 0 0 1 11.88 9.85L10.59 11.10A3.6 3.6 0 0 0 5.41 11.10Z"/>\n'
+    '    <path fill="#2e3436" d="M1.96 7.76A8.4 8.4 0 0 1 14.04 7.76L12.75 9.02A6.6 6.6 0 0 0 3.25 9.02Z"/>\n'
+    '    <path fill="#2e3436" d="M-0.20 5.68A11.4 11.4 0 0 1 16.20 5.68L14.91 6.93A9.6 9.6 0 0 0 1.09 6.93Z"/>\n'
+    '  </g>\n'
+    '  <path fill="#2e3436" d="M2.22 2.22a0.75 0.75 0 0 1 1.06 0l10.5 10.5a0.75 0.75 0 1 1-1.06 1.06L2.22 3.28a0.75 0.75 0 0 1 0-1.06Z"/>\n'
+    '</svg>\n'
+)
+_WIFI_NO_ROUTE_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">\n'
+    '  <g opacity="0.35">\n'
+    '    <circle fill="#2e3436" cx="8.00" cy="13.00" r="1.55"/>\n'
+    '    <path fill="#2e3436" d="M4.12 9.85A5.4 5.4 0 0 1 11.88 9.85L10.59 11.10A3.6 3.6 0 0 0 5.41 11.10Z"/>\n'
+    '    <path fill="#2e3436" d="M1.96 7.76A8.4 8.4 0 0 1 14.04 7.76L12.75 9.02A6.6 6.6 0 0 0 3.25 9.02Z"/>\n'
+    '    <path fill="#2e3436" d="M-0.20 5.68A11.4 11.4 0 0 1 16.20 5.68L14.91 6.93A9.6 9.6 0 0 0 1.09 6.93Z"/>\n'
+    '  </g>\n'
+    '  <rect fill="#2e3436" x="7.1" y="2.0" width="1.8" height="7.4" rx="0.9"/>\n'
+    '  <circle fill="#2e3436" cx="8.0" cy="11.2" r="1.0"/>\n'
+    '</svg>\n'
+)
+
 # GNOME Shell Control Center & Status Bar icon name -> SF symbol filename
 GNOME_STATUS_SF_MAP: dict[str, str] = {
-    # Wi-Fi / Network
-    "network-wireless-symbolic": "wifi",
-    "network-wireless-signal-excellent-symbolic": "wifi",
-    "network-wireless-signal-good-symbolic": "wifi",
-    "network-wireless-signal-ok-symbolic": "wifi",
-    "network-wireless-signal-weak-symbolic": "wifi-exclamationmark",
-    "network-wireless-signal-none-symbolic": "wifi-slash",
-    "network-wireless-offline-symbolic": "wifi-slash",
-    "network-wireless-disabled-symbolic": "wifi-slash",
-    "network-wireless-no-route-symbolic": "wifi-exclamationmark",
-    "network-wireless-acquiring-symbolic": "wifi",
+    # Wi-Fi / Network hotspot & wired
     "network-wireless-hotspot-symbolic": "personalhotspot",
     "network-wired-symbolic": "globe",
     "network-wired-disconnected-symbolic": "globe",
@@ -180,12 +209,20 @@ GNOME_STATUS_SF_MAP: dict[str, str] = {
     "system-lock-screen-symbolic": "lock-fill",
     "lock-small-symbolic": "lock-fill",
     "system-shutdown-symbolic": "power",
-    "preferences-system-symbolic": "gear-alt-fill",
-    "emblem-system-symbolic": "gear-alt-fill",
+    "preferences-system-symbolic": "gear",
+    "emblem-system-symbolic": "gear",
+    "org.gnome.Settings-symbolic": "gear",
     "system-search-symbolic": "search",
     "edit-find-symbolic": "search",
     "notifications-symbolic": "bell-fill",
-    "notifications-disabled-symbolic": "bell-slash-fill",
+    "notifications-disabled-symbolic": "moon-fill",
+    "notification-disabled-symbolic": "moon-fill",
+    "notifications-disabled-alert-symbolic": "moon-fill",
+    "notification-disabled-alert-symbolic": "moon-fill",
+    "dnd-symbolic": "moon-fill",
+    "screenshooter-symbolic": "camera-fill",
+    "applets-screenshooter-symbolic": "camera-fill",
+    "gnome-screenshot-symbolic": "camera-fill",
     "camera-photo-symbolic": "camera-fill",
     "rotation-allowed-symbolic": "lock-rotation-open",
     "rotation-locked-symbolic": "lock-rotation",
@@ -282,9 +319,42 @@ def fetch_sf_symbols(force: bool = False) -> int:
 def sync_gnome_status_icons() -> int:
     """Install Control Center & Status Bar SF symbolic SVGs across Shell theme and Dark/Light icon packs."""
     written = 0
+    SHELL_STATUS_DEST.mkdir(parents=True, exist_ok=True)
+    dark_pack = DARK_STATUS_DEST.parent.parent
+    light_pack = LIGHT_STATUS_DEST.parent.parent
+    base_pack = dark_pack.parent / "Ubac-Icons-Base"
     dest_dirs = [SHELL_STATUS_DEST, DARK_STATUS_DEST, LIGHT_STATUS_DEST]
     for d in dest_dirs:
         d.mkdir(parents=True, exist_ok=True)
+
+    # Remove stale fixed-size shadows in Dark/Base so SF symbolic SVGs win at every size
+    all_overridden = set(GNOME_STATUS_SF_MAP.keys()) | {
+        "bluetooth-active-symbolic",
+        "bluetooth-paired-symbolic",
+        "bluetooth-acquiring-symbolic",
+        "bluetooth-disconnected-symbolic",
+        "bluetooth-disabled-symbolic",
+        "bluetooth-hardware-disabled-symbolic",
+        "view-more-symbolic",
+        "open-menu-symbolic",
+        "notifications-disabled",
+        "notification-disabled",
+    }
+    for pack in (dark_pack, light_pack, base_pack):
+        for cat in ("status", "actions"):
+            for sz in ("16", "22", "24", "32", "symbolic"):
+                sdir = pack / cat / sz
+                if not sdir.is_dir():
+                    continue
+                if sz == "symbolic" and pack in (dark_pack, light_pack) and cat == "status":
+                    continue
+                for gname in all_overridden:
+                    cand = sdir / f"{gname}.svg"
+                    if cand.is_file() or cand.is_symlink():
+                        cand.unlink(missing_ok=True)
+                    cand_sym = sdir / f"{gname}-symbolic.svg"
+                    if cand_sym.is_file() or cand_sym.is_symlink():
+                        cand_sym.unlink(missing_ok=True)
 
     # 1. SF-mapped status & quick settings icons
     for gnome_name, sf_sym in GNOME_STATUS_SF_MAP.items():
@@ -297,8 +367,18 @@ def sync_gnome_status_icons() -> int:
             target.write_text(svg_txt, encoding="utf-8")
             written += 1
 
-    # 2. Special Apple Bluetooth & Control Center glyphs
+    # 2. Special Apple Bluetooth, Tiered Wi-Fi Strength, & Control Center glyphs
     custom_glyphs = {
+        "network-wireless-signal-none-symbolic.svg": _wifi_svg(0),
+        "network-wireless-signal-weak-symbolic.svg": _wifi_svg(1),
+        "network-wireless-signal-ok-symbolic.svg": _wifi_svg(2),
+        "network-wireless-signal-good-symbolic.svg": _wifi_svg(3),
+        "network-wireless-signal-excellent-symbolic.svg": _wifi_svg(3),
+        "network-wireless-symbolic.svg": _wifi_svg(3),
+        "network-wireless-acquiring-symbolic.svg": _wifi_svg(1),
+        "network-wireless-disabled-symbolic.svg": _WIFI_DISABLED_SVG,
+        "network-wireless-offline-symbolic.svg": _WIFI_DISABLED_SVG,
+        "network-wireless-no-route-symbolic.svg": _WIFI_NO_ROUTE_SVG,
         "bluetooth-active-symbolic.svg": _APPLE_BLUETOOTH_SVG,
         "bluetooth-paired-symbolic.svg": _APPLE_BLUETOOTH_SVG,
         "bluetooth-acquiring-symbolic.svg": _APPLE_BLUETOOTH_SVG,
@@ -313,12 +393,43 @@ def sync_gnome_status_icons() -> int:
             (d / fname).write_text(content, encoding="utf-8")
             written += 1
 
-    # Also copy dark-mode-symbolic to shell actions for Quick Settings dark mode toggle
+    # Also copy Control Center action/app symbols into Ubac shell theme & Light/Dark packs
     shell_actions = SHELL_STATUS_DEST.parent / "actions"
+    shell_apps = SHELL_STATUS_DEST.parent / "apps"
     shell_actions.mkdir(parents=True, exist_ok=True)
-    dm_src = SF_DEST_DIR / "ubac-sf-circle-lefthalf-fill-symbolic.svg"
-    if dm_src.is_file():
-        (shell_actions / "dark-mode-symbolic.svg").write_text(dm_src.read_text(encoding="utf-8"), encoding="utf-8")
+    shell_apps.mkdir(parents=True, exist_ok=True)
+
+    for action_name, sf_sym in (
+        ("dark-mode-symbolic.svg", "circle-lefthalf-fill"),
+        ("screenshooter-symbolic.svg", "camera-fill"),
+        ("system-lock-screen-symbolic.svg", "lock-fill"),
+        ("system-shutdown-symbolic.svg", "power"),
+        ("view-more-symbolic.svg", None),
+        ("open-menu-symbolic.svg", None),
+    ):
+        if sf_sym is not None:
+            src = SF_DEST_DIR / f"ubac-sf-{sf_sym}-symbolic.svg"
+            content = src.read_text(encoding="utf-8") if src.is_file() else ""
+        else:
+            content = _APPLE_CONTROL_CENTER_SVG
+        if content:
+            (shell_actions / action_name).write_text(content, encoding="utf-8")
+            written += 1
+
+    gear_src = SF_DEST_DIR / "ubac-sf-gear-symbolic.svg"
+    if gear_src.is_file():
+        gear_txt = gear_src.read_text(encoding="utf-8")
+        for app_sym in ("org.gnome.Settings-symbolic.svg", "preferences-system-symbolic.svg"):
+            (shell_apps / app_sym).write_text(gear_txt, encoding="utf-8")
+            written += 1
+
+    import shutil as _shutil
+    import subprocess as _sp
+    gtk_cache_bin = _shutil.which("gtk-update-icon-cache")
+    if gtk_cache_bin:
+        for pack_dir in (DARK_STATUS_DEST.parent.parent, LIGHT_STATUS_DEST.parent.parent):
+            if (pack_dir / "index.theme").is_file():
+                _sp.run([gtk_cache_bin, "-q", "-f", "-t", str(pack_dir)], check=False)
     return written
 
 
@@ -410,7 +521,8 @@ def verify_offline() -> bool:
 def main(argv: list[str] | None = None) -> int:
     force = "--force" in (argv or sys.argv[1:])
     if not force and verify_offline():
-        print(f"Verified offline Apple SF Symbols ({len(SF_SYMBOLS)}) & macOS icons ({len(MACOS_APP_QUERIES)})")
+        status_cnt = sync_gnome_status_icons()
+        print(f"Verified offline Apple SF Symbols ({len(SF_SYMBOLS)}) & macOS icons ({len(MACOS_APP_QUERIES)}); synced {status_cnt} status SVGs")
         return 0
     sf_cnt = fetch_sf_symbols(force=force)
     status_cnt = sync_gnome_status_icons()

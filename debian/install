@@ -7,6 +7,7 @@ assets/extensions/emoji-copy@felipeftn usr/share/gnome-shell/extensions
 assets/extensions/kiwi@kemma usr/share/gnome-shell/extensions
 assets/extensions/logomenu@aryan_k usr/share/gnome-shell/extensions
 assets/extensions/system-monitor@gnome-shell-extensions.gcampax.github.com usr/share/gnome-shell/extensions
+assets/extensions/ubac-control-center@ubac.app usr/share/gnome-shell/extensions
 assets/wallpapers/macos26/* usr/share/ubac/wallpapers/macos26
 system-integration/ubac usr/bin
 system-integration/ubac-privileged-helper usr/libexec/ubac

@@ -558,7 +558,9 @@ def test_v2_04_extensions_tab_only_ubac_and_authentic_schemas(
     from modules.extensions_manager import UBAC_REQUIRED_EXTENSIONS
 
     states = sandbox_ctl.extensions.list_ubac_extensions(include_schema_keys=False)
-    assert len(states) == len(UBAC_REQUIRED_EXTENSIONS) == 9
+    assert len(states) == len(UBAC_REQUIRED_EXTENSIONS) == 10
+    cc_pre = next(s for s in states if s.spec.uuid == "ubac-control-center@ubac.app")
+    assert cc_pre.installed is False
     logo_pre = next(s for s in states if s.spec.uuid == "logomenu@aryan_k")
     assert logo_pre.installed is False
     kiwi_pre = next(s for s in states if s.spec.uuid == "kiwi@kemma")
@@ -1481,6 +1483,28 @@ def test_v7_01_tahoe_skin_dock_blur_tiling_and_macos_icon_matcher(
             assert {"antigravity*", "brave*", "code", "code_*", "google-chrome*", "firefox*", "jetbrains-*"}.issubset(bl)
             assert not any(a in bl for a in ("org.gnome.Nautilus", "org.gnome.Ptyxis", "org.gnome.Settings", "ubac"))
 
+    # Verify Ubac Control Center extension + Kiwi DND conflict elimination + Dock UnityIndicator guard
+    cc_dir = REPO_ROOT / "assets" / "extensions" / "ubac-control-center@ubac.app"
+    assert (cc_dir / "metadata.json").is_file()
+    assert (cc_dir / "extension.js").is_file()
+    assert (cc_dir / "editController.js").is_file()
+    assert (cc_dir / "controlsCatalog.js").is_file()
+    assert (cc_dir / "schemas" / "gschemas.compiled").is_file()
+    app_ind_js = (REPO_ROOT / "assets" / "extensions" / "ubuntu-dock@ubuntu.com" / "appIconIndicators.js").read_text(encoding="utf-8")
+    assert "remoteModel?.lookupById" in app_ind_js
+
+    from modules.desktop_skin import SCHEMA_KIWI_MAIN, SCHEMA_UBAC_CC
+    sandbox_ctl.desktop_skin.configure_status_bar_and_tiling(True)
+    if sandbox_ctl.desktop_skin._gs.has_schema(SCHEMA_KIWI_MAIN, "custom-dnd-button"):
+        kiwi_s = sandbox_ctl.desktop_skin._gs.get_settings(SCHEMA_KIWI_MAIN)
+        assert kiwi_s.get_boolean("custom-dnd-button") is False
+        assert kiwi_s.get_boolean("keep-notification-panel") is True
+        assert kiwi_s.get_boolean("dock-blur") is False
+    if sandbox_ctl.desktop_skin._gs.has_schema(SCHEMA_UBAC_CC, "focus-tint"):
+        cc_s = sandbox_ctl.desktop_skin._gs.get_settings(SCHEMA_UBAC_CC)
+        assert cc_s.get_boolean("focus-tint") is True
+        assert cc_s.get_boolean("use-symbolic-settings-icon") is True
+
     # 4. Verify macOS icons API selector & 4x supersampled squircle fallback synthesizer
     hits = [
         {"appName": "WhatsApp", "isDarkMode": False, "iOSUrl": "https://cdn/light.png", "downloads": 50},
@@ -1645,5 +1669,97 @@ def test_v9_01_gdm_lockscreen_monogram_and_gresource(sandbox_ctl: UbacController
 
     sh_chk = subprocess.run(["sh", "-n", str(REPO_ROOT / "debian" / "prerm")], capture_output=True, text=True)
     assert sh_chk.returncode == 0, sh_chk.stderr
+
+
+def test_v10_01_control_center_editor_and_extension_refactor(sandbox_ctl: UbacController) -> None:
+    cc_dir = REPO_ROOT / "assets" / "extensions" / "ubac-control-center@ubac.app"
+    edit_js = (cc_dir / "editController.js").read_text(encoding="utf-8")
+    catalog_js = (cc_dir / "controlsCatalog.js").read_text(encoding="utf-8")
+    notif_js = (cc_dir / "notificationLayer.js").read_text(encoding="utf-8")
+    assert "ubac --edit-controls" in edit_js
+    assert "Add Tab" not in edit_js
+    assert "action:lock-screen" in catalog_js
+    assert "action:screenshot" in catalog_js
+    assert "UbacNotificationLayer" in notif_js
+    assert "workArea.height * 0.50" in notif_js or "area.height * 0.50" in notif_js
+
+    cc_mgr = sandbox_ctl.control_center
+    assert cc_mgr.is_available() is True
+    en, anchor = cc_mgr.get_notification_layer_config()
+    assert en is True and anchor == "control-center"
+    assert cc_mgr.set_notification_layer_anchor("calendar").actual == "calendar"
+    assert cc_mgr.set_notification_layer_anchor("control-center").actual == "control-center"
+
+    draft = cc_mgr.load_draft()
+    active_ids_before = [c.id for c in draft.active_controls()]
+    assert "do-not-disturb" in active_ids_before
+    assert "ubac-media" in active_ids_before
+
+    # Move, toggle width, remove to Available, and restore cleanly
+    assert draft.move_control("do-not-disturb", "night-light") is True
+    assert draft.toggle_width("do-not-disturb") is True
+    assert draft.is_wide("do-not-disturb") is True
+
+    assert draft.remove_to_available("ubac-caffeine") is True
+    avail_ids = {c.id for c in draft.available_controls()}
+    assert "ubac-caffeine" in avail_ids
+
+    added_id = draft.add_from_available("ubac-caffeine")
+    assert added_id == "ubac-caffeine"
+
+    # Add custom shortcut & app action controls
+    custom_sc = draft.add_custom_control(
+        title="Screen Lock",
+        command="action:lock-screen",
+        icon_name="changes-prevent-symbolic",
+        kind="shortcut",
+        wide=False,
+    )
+    assert custom_sc.startswith("custom:")
+
+    writes, _rp = cc_mgr.save_draft(draft, create_snapshot=False)
+    assert all(w.matched for w in writes)
+
+    reloaded = cc_mgr.load_draft()
+    reloaded_ids = [c.id for c in reloaded.active_controls()]
+    assert custom_sc in reloaded_ids
+    assert reloaded.is_wide("do-not-disturb") is True
+
+    wr_sw = cc_mgr.set_behavior_switch("backdrop-dim", False)
+    assert wr_sw.matched and wr_sw.actual is False
+    cc_mgr.set_behavior_switch("backdrop-dim", True)
+
+    reset_d = cc_mgr.reset_defaults()
+    assert custom_sc not in [c.id for c in reset_d.active_controls()]
+
+    # Verify Ubac GTK4 Appearance mounts ControlCenterEditorSection cleanly
+    import gi
+
+    gi.require_version("Gdk", "4.0")
+    gi.require_version("Gtk", "4.0")
+    gi.require_version("Adw", "1")
+    from gi.repository import Adw, Gdk, Gtk
+
+    if Gtk.init_check() and Gdk.Display.get_default() is not None:
+        Adw.init()
+        from window import UbacMainWindow
+
+        app = Adw.Application(application_id="io.ubac.Desktop.CcEditorTest")
+        app.register(None)
+        win = UbacMainWindow(app=app, controller=sandbox_ctl, on_launch_wizard=lambda: None)
+        win.switch_section("appearance", focus_controls=True)
+        ed = getattr(win, "_cc_editor", None)
+        assert ed is not None
+        assert ed._save_btn.get_sensitive() is False
+        ed._select_tile("do-not-disturb")
+        ed._toggle_selected_width()
+        assert ed._dirty is True
+        assert ed._save_btn.get_sensitive() is True
+        ed._commit_draft()
+        assert ed._dirty is False
+        assert cc_mgr.load_draft().is_wide("do-not-disturb") is True
+        cc_mgr.reset_defaults()
+        win.close()
+
 
 

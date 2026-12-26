@@ -34,6 +34,7 @@ STANDALONE_SYSTEM_EXTENSIONS = (
     "kiwi@kemma",
     "logomenu@aryan_k",
     "system-monitor@gnome-shell-extensions.gcampax.github.com",
+    "ubac-control-center@ubac.app",
 )
 SYSTEM_FONTCONFIG_FILE = Path("/etc/fonts/conf.d/90-ubac-fonts.conf")
 GDM_THEME_DIR = Path("/usr/share/gnome-shell/theme/Ubac")

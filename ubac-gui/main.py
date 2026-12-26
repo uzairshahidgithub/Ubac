@@ -84,6 +84,7 @@ class UbacApplication(Adw.Application):
         force_get_started: bool = False,
         force_dashboard: bool = False,
         force_section: str | None = None,
+        force_edit_controls: bool = False,
         application_id: str = APPLICATION_ID,
     ) -> None:
         super().__init__(
@@ -94,6 +95,7 @@ class UbacApplication(Adw.Application):
         self._force_get_started = force_get_started
         self._force_dashboard = force_dashboard
         self._force_section = force_section
+        self._force_edit_controls = force_edit_controls
         self._controller = UbacController()
         self._main_window: UbacMainWindow | None = None
         self._css_loaded = False
@@ -186,9 +188,15 @@ class UbacApplication(Adw.Application):
             self.present_get_started()
         else:
             sec = self._force_section
+            edit_cc = self._force_edit_controls
             self._force_dashboard = False
             self._force_section = None
-            self.present_dashboard(animate_entrance=False, initial_section=sec)
+            self._force_edit_controls = False
+            self.present_dashboard(
+                animate_entrance=False,
+                initial_section=sec,
+                focus_controls=edit_cc,
+            )
 
     def _logout_after_first_apply(self, on_fallback_popup: Callable[[], None] | None = None) -> None:
         """Automatically log out after first-time apply while keeping stage='get_started'."""
@@ -257,6 +265,7 @@ class UbacApplication(Adw.Application):
         self,
         animate_entrance: bool = False,
         initial_section: str | None = None,
+        focus_controls: bool = False,
     ) -> None:
         self._sync_adw_color_scheme(force_dark=False)
         if self._main_window is None:
@@ -270,9 +279,14 @@ class UbacApplication(Adw.Application):
                 lambda _w: setattr(self, "_main_window", None),
             )
             if initial_section:
-                self._main_window.switch_section(initial_section)
+                self._main_window.switch_section(initial_section, focus_controls=focus_controls)
+            elif focus_controls:
+                self._main_window.switch_section("appearance", focus_controls=True)
         else:
-            self._main_window.switch_section(initial_section or self._main_window._active_section)
+            self._main_window.switch_section(
+                initial_section or self._main_window._active_section,
+                focus_controls=focus_controls,
+            )
 
         if animate_entrance and self._controller.theming.animations_enabled():
             self._main_window.set_opacity(0.0)
@@ -326,6 +340,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--wizard", action="store_true", help="Open the first-run setup wizard directly")
     parser.add_argument("--get-started", action="store_true", help="Open the Get Started screen directly")
     parser.add_argument("--dashboard", action="store_true", help="Open the main dashboard directly")
+    parser.add_argument("--edit-controls", action="store_true", help="Open Appearance directly to Edit Controls")
     parser.add_argument("--about", action="store_true", help="Open the About section directly")
     parser.add_argument("--reset-wizard", action="store_true", help="Reset onboarding flags and launch wizard")
     parser.add_argument("--self-check", action="store_true", help="Run headless capability & cold-start check")
@@ -342,8 +357,9 @@ def main(argv: list[str] | None = None) -> int:
 
     force_wizard = known.wizard or known.reset_wizard
     force_get_started = known.get_started
-    force_dashboard = known.dashboard or known.about
-    force_section: str | None = "about" if known.about else None
+    force_edit_controls = known.edit_controls
+    force_dashboard = known.dashboard or known.about or known.edit_controls
+    force_section: str | None = "appearance" if known.edit_controls else ("about" if known.about else None)
 
     clean_gtk_argv: list[str] = []
     for item in gtk_argv:
@@ -353,6 +369,10 @@ def main(argv: list[str] | None = None) -> int:
                 force_wizard = True
             elif route in ("get-started", "get_started", "welcome"):
                 force_get_started = True
+            elif route in ("edit-controls", "control-center", "controls"):
+                force_dashboard = True
+                force_section = "appearance"
+                force_edit_controls = True
             elif route in ("dashboard", "appearance"):
                 force_dashboard = True
                 force_section = "appearance"
@@ -367,6 +387,7 @@ def main(argv: list[str] | None = None) -> int:
         force_get_started=force_get_started,
         force_dashboard=force_dashboard,
         force_section=force_section,
+        force_edit_controls=force_edit_controls,
     )
     return app.run([sys.argv[0], *clean_gtk_argv])
 

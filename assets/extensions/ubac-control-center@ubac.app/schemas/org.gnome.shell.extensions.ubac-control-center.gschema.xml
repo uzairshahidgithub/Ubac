@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.ubac-control-center" path="/org/gnome/shell/extensions/ubac-control-center/">
+    <key name="layout-order" type="as">
+      <default>['system', 'volume-output', 'volume-input', 'brightness', 'network-wired', 'network-wifi', 'bluetooth', 'network-bt', 'network-modem', 'network-vpn', 'do-not-disturb', 'power-profiles', 'night-light', 'dark-mode', 'rfkill', 'backlight', 'auto-rotate', 'ubac-caffeine', 'ubac-media', 'ubac-accent-bar', 'ubac-stats', 'ubac-capture', 'background-apps']</default>
+      <summary>Control Center order</summary>
+      <description>Ordered list of native GNOME Quick Settings, Ubac modules, and custom control IDs.</description>
+    </key>
+
+    <key name="hidden-items" type="as">
+      <default>[]</default>
+      <summary>Hidden Control Center controls</summary>
+      <description>Control IDs removed to Available Controls (restorable in Ubac Appearance -> Edit Controls).</description>
+    </key>
+
+    <key name="wide-items" type="as">
+      <default>['ubac-media', 'ubac-accent-bar', 'ubac-stats', 'ubac-capture']</default>
+      <summary>Wide two-column controls</summary>
+      <description>Control IDs spanning both Control Center columns.</description>
+    </key>
+
+    <key name="enabled-ubac-modules" type="as">
+      <default>['ubac-media', 'ubac-caffeine', 'ubac-accent-bar']</default>
+      <summary>Enabled Ubac Control Center widgets</summary>
+      <description>Built-in macOS-inspired Control Center controls added alongside GNOME Quick Settings.</description>
+    </key>
+
+    <key name="custom-tabs" type="s">
+      <default>'[]'</default>
+      <summary>Custom Control Center shortcuts and app actions JSON</summary>
+      <description>JSON array of custom Control Center shortcuts, app launchers, or actions configured inside Ubac Appearance.</description>
+    </key>
+
+    <key name="focus-tint" type="b">
+      <default>true</default>
+      <summary>Highlight Focus (Do Not Disturb) tile</summary>
+      <description>Style GNOME's native Do Not Disturb toggle as a macOS Focus card with unified moon iconography.</description>
+    </key>
+
+    <key name="smooth-animations" type="b">
+      <default>true</default>
+      <summary>Smooth Control Center animations</summary>
+      <description>Animate panel entrance, tile micro-interactions, and Edit Mode transitions when desktop animations are enabled.</description>
+    </key>
+
+    <key name="sync-ubac-icons-on-dark-mode" type="b">
+      <default>true</default>
+      <summary>Sync Ubac icon pack with Dark Style toggle</summary>
+      <description>Automatically switch between Ubac-Icons-Dark and Ubac-Icons-Light when toggling Dark Style from Control Center.</description>
+    </key>
+
+    <key name="backdrop-dim" type="b">
+      <default>true</default>
+      <summary>Subtle backdrop depth scrim</summary>
+      <description>Softly dim the desktop behind Control Center so glass tiles pop in both Light and Dark modes.</description>
+    </key>
+
+    <key name="use-symbolic-settings-icon" type="b">
+      <default>true</default>
+      <summary>Uniform symbolic Settings icon</summary>
+      <description>Use the crisp SF symbolic gear icon in the Control Center top action bar to match Screenshot, Lock, and Power icons.</description>
+    </key>
+
+    <key name="notification-layer-enabled" type="b">
+      <default>true</default>
+      <summary>Separate macOS Notification Stack Layer</summary>
+      <description>Display notifications in an independent frosted glass layer with stacked groups below Control Center or Calendar.</description>
+    </key>
+
+    <key name="notification-layer-anchor" type="s">
+      <choices>
+        <choice value='control-center'/>
+        <choice value='calendar'/>
+      </choices>
+      <default>'control-center'</default>
+      <summary>Notification Layer attachment target</summary>
+      <description>Choose whether the separate Notification Stack Layer sits cleanly below Control Center or below Calendar.</description>
+    </key>
+  </schema>
+</schemalist>

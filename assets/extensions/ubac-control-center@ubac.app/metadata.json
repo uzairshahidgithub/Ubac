@@ -1,0 +1,10 @@
+{
+  "uuid": "ubac-control-center@ubac.app",
+  "name": "Ubac Control Center",
+  "description": "macOS 26 Tahoe Liquid Glass Control Center modifying native GNOME Quick Settings with Edit Mode, tile reordering, custom tabs, unified Focus/DND, and Light/Dark blur.",
+  "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
+  "settings-schema": "org.gnome.shell.extensions.ubac-control-center",
+  "url": "https://github.com/uzairshahidgithub/Ubac",
+  "version": 1,
+  "version-name": "1.0.0"
+}

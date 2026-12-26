@@ -10,6 +10,7 @@ from typing import Callable
 
 from modules.app_replacer import CoreAppReplacer
 from modules.backup import BackupManager, RestorePoint
+from modules.control_center import ControlCenterManager
 from modules.desktop_skin import DesktopSkinManager
 from modules.extensions_manager import UBAC_REQUIRED_EXTENSIONS, ExtensionsManager
 from modules.font_manager import FontManager
@@ -104,6 +105,7 @@ class UbacController:
         self.extensions = ExtensionsManager(self.gsettings, self.dbus, self.backup)
         self.fonts = FontManager(self.gsettings, self.backup)
         self.desktop_skin = DesktopSkinManager(self.gsettings)
+        self.control_center = ControlCenterManager(self.gsettings, self.backup)
         self.apps = CoreAppReplacer(self.gsettings)
         self.theming = ThemingHook(self.gsettings)
 
@@ -498,8 +500,11 @@ class UbacController:
         actions.extend(self.apps.restore_user_app_defaults())
         actions.extend(self.icons.normalize_desktop_icon_overrides(clean_only=True))
 
-        # 2b. Reset GNOME fonts, per-language Fontconfig, and browser font overrides
+        # 2b. Reset GNOME fonts, per-language Fontconfig, browser overrides, and Control Center
         actions.extend(self.fonts.reset_all_to_defaults(remove_custom_fonts=True))
+        if self.control_center.is_available():
+            self.control_center.reset_defaults()
+            actions.append("reset ubac-control-center defaults")
 
         # 3. Remove user-scope Ubac themes, icon packs, cursors, extensions, and app state
         xdg_data = get_xdg_data_home()

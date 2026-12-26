@@ -36,6 +36,7 @@ SCHEMA_MACOS_CC_GLASS = "org.gnome.shell.extensions.macos-control-center.glass"
 SCHEMA_MACOS_CC_WIDGETS = "org.gnome.shell.extensions.macos-control-center.widgets"
 SCHEMA_LOGO_MENU = "org.gnome.shell.extensions.logo-menu"
 SCHEMA_KIWI_MAIN = "org.gnome.shell.extensions.kiwi"
+SCHEMA_UBAC_CC = "org.gnome.shell.extensions.ubac-control-center"
 SCHEMA_CLIPBOARD = "org.gnome.shell.extensions.clipboard-indicator"
 SCHEMA_SYSMON = "org.gnome.shell.extensions.system-monitor"
 SCHEMA_SNAPTILE = "org.gnome.shell.extensions.snaptile"
@@ -507,21 +508,32 @@ class DesktopSkinManager:
         self._safe_set_str(SCHEMA_LOGO_MENU, "menu-button-software-center", software_cmd)
         self._safe_set_str(SCHEMA_LOGO_MENU, "menu-button-system-monitor", "gnome-system-monitor")
 
-        # 2. Kiwi (is not Apple) - harmonious macOS polish without left-side close/minimize buttons
+        # 2. Kiwi (is not Apple) - harmonious macOS polish without DND/Dock/left-button conflicts
         self._safe_set_bool(SCHEMA_KIWI_MAIN, "hide-activities-button", True)
         self._safe_set_bool(SCHEMA_KIWI_MAIN, "show-window-title", True)
         self._safe_set_bool(SCHEMA_KIWI_MAIN, "show-window-subtitle", False)
         self._safe_set_bool(SCHEMA_KIWI_MAIN, "show-window-title-icon", True)
         self._safe_set_bool(SCHEMA_KIWI_MAIN, "move-calendar-right", True)
+        self._safe_set_bool(SCHEMA_KIWI_MAIN, "keep-notification-panel", True)
+        self._safe_set_bool(SCHEMA_KIWI_MAIN, "custom-dnd-button", False)
         self._safe_set_bool(SCHEMA_KIWI_MAIN, "overview-wallpaper-background", True)
         self._safe_set_bool(SCHEMA_KIWI_MAIN, "overview-seamless-zoom", True)
         self._safe_set_bool(SCHEMA_KIWI_MAIN, "transparent-move", True)
         self._safe_set_bool(SCHEMA_KIWI_MAIN, "panel-transparency", False)
         self._safe_set_bool(SCHEMA_KIWI_MAIN, "panel-styling", False)
         self._safe_set_bool(SCHEMA_KIWI_MAIN, "dock-styling", False)
+        self._safe_set_bool(SCHEMA_KIWI_MAIN, "dock-blur", False)
         self._safe_set_bool(SCHEMA_KIWI_MAIN, "enable-app-window-buttons", False)
         self._safe_set_bool(SCHEMA_KIWI_MAIN, "show-window-controls", False)
         self._safe_set_bool(SCHEMA_KIWI_MAIN, "popup-menu-styling", False)
+
+        # 2b. Ubac Control Center (modifies native GNOME Quick Settings cleanly + Separate Notification Layer)
+        self._safe_set_bool(SCHEMA_UBAC_CC, "focus-tint", True)
+        self._safe_set_bool(SCHEMA_UBAC_CC, "smooth-animations", enable_blur)
+        self._safe_set_bool(SCHEMA_UBAC_CC, "sync-ubac-icons-on-dark-mode", True)
+        self._safe_set_bool(SCHEMA_UBAC_CC, "backdrop-dim", enable_blur)
+        self._safe_set_bool(SCHEMA_UBAC_CC, "use-symbolic-settings-icon", True)
+        self._safe_set_bool(SCHEMA_UBAC_CC, "notification-layer-enabled", True)
 
         # 3. Clipboard Indicator & System Monitor
         self._safe_set_int(SCHEMA_CLIPBOARD, "history-size", 40)

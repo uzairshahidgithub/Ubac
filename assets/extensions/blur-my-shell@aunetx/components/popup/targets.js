@@ -100,13 +100,26 @@ export const PopupBlurTargets = class PopupBlurTargets {
     }
 
     find(actor) {
+        if (this._hasOptInAncestor(actor))
+            return [];
+
         this.style_cache = new WeakMap();
         const opt_in_targets = this.find_opt_in_targets(actor);
         const targets = [...this.find_actor(actor)].filter(target =>
-            !opt_in_targets.some(opt_in => opt_in !== target && target.contains(opt_in))
+            !opt_in_targets.some(opt_in => opt_in !== target && (opt_in.contains(target) || target.contains(opt_in)))
         );
         this.style_cache = null;
         return [...new Set([...targets, ...opt_in_targets])];
+    }
+
+    _hasOptInAncestor(actor) {
+        let cur = actor?.get_parent?.() ?? null;
+        while (cur) {
+            if (cur instanceof St.Widget && cur.has_style_class_name(OPT_IN_STYLE_CLASS))
+                return true;
+            cur = cur.get_parent?.() ?? null;
+        }
+        return false;
     }
 
     find_opt_in_targets(actor) {

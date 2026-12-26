@@ -23,7 +23,7 @@ from errors import (  # noqa: E402
     ReadBackMismatchError,
     SchemaMissingError,
 )
-from prefs import get_xdg_data_home  # noqa: E402
+from prefs import get_xdg_data_home, resolve_assets_root  # noqa: E402
 
 SCHEMA_INTERFACE = "org.gnome.desktop.interface"
 SCHEMA_BACKGROUND = "org.gnome.desktop.background"
@@ -83,6 +83,7 @@ class GSettingsController:
         for ext_root in (
             data_home / "gnome-shell" / "extensions",
             Path("/usr/share/gnome-shell/extensions"),
+            resolve_assets_root() / "extensions",
         ):
             if ext_root.is_dir():
                 for child in sorted(ext_root.iterdir()):

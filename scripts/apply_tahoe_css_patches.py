@@ -707,7 +707,12 @@ _SHELL_TAHOE_BLOCK = r"""
 #dashtodockContainer.bottom #dash.ubac-dock-blur.ubac-dock-light .app-grid-running-dot,
 #dashtodockContainer #dash.ubac-dock-blur.ubac-dock-light .app-well-app-running-dot,
 #dashtodockContainer #dash.ubac-dock-blur.ubac-dock-light .app-grid-running-dot {
-  background-color: rgba(18, 22, 32, 0.85) !important;
+  background-color: rgba(18, 22, 32, 0.88) !important;
+}
+
+#dashtodockContainer #dash.ubac-dock-blur.ubac-dock-light StWidget.focused .app-well-app-running-dot,
+#dashtodockContainer #dash.ubac-dock-blur.ubac-dock-light StWidget.focused .app-grid-running-dot {
+  background-color: -st-accent-color !important;
 }
 
 #dashtodockContainer.bottom #dash.ubac-dock-blur.ubac-dock-light .overview-tile:hover .overview-icon,
@@ -786,19 +791,30 @@ _SHELL_TAHOE_BLOCK = r"""
 #dashtodockContainer #dash .app-well-app-running-dot,
 #dashtodockContainer #dash .app-grid-running-dot,
 #dashtodockContainer #dash .running-dot,
-#dashtodockContainer #dash StWidget.focused .app-well-app-running-dot,
-#dashtodockContainer #dash StWidget.focused .app-grid-running-dot,
 #dash .app-well-app-running-dot,
 #dash .app-grid-running-dot,
 #dash .running-dot {
-  width: 4px !important;
-  height: 4px !important;
+  width: 5px !important;
+  height: 5px !important;
   border-radius: 99px !important;
   margin-bottom: 0px !important;
-  offset-y: 7px !important;
-  offset-x: 0px !important;
   border: none !important;
-  background-color: rgba(255, 255, 255, 0.88);
+  background-color: rgba(255, 255, 255, 0.92);
+}
+
+#dashtodockContainer #dash StWidget.focused .app-well-app-running-dot,
+#dashtodockContainer #dash StWidget.focused .app-grid-running-dot {
+  background-color: -st-accent-color;
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.35);
+}
+
+#dashtodockContainer.bottom #dash .app-well-app-running-dot,
+#dashtodockContainer.bottom #dash .app-grid-running-dot,
+#dashtodockContainer.bottom #dash .running-dot,
+#dashtodockContainer.bottom.shrink #dash .app-well-app-running-dot,
+#dashtodockContainer.bottom.shrink #dash .app-grid-running-dot {
+  offset-y: 6px !important;
+  offset-x: 0px !important;
 }
 
 /* 3. App Folders: allow Blur My Shell blur + crisp frosted folder tiles */
@@ -1394,7 +1410,7 @@ _BMS_TAHOE_ADDITION = r"""
 .bms-popup-background-light .quick-settings-system-item .icon-button,
 .bms-popup-background-light .quick-settings-system-item .button,
 .bms-popup-background-light .quick-settings-system-item .power-item,
-.bms-popup-background-light .popup-menu-content .button,
+.bms-popup-background-light .popup-menu-content .button:not(.ubac-cc-swatch):not(.ubac-cc-hud-btn):not(.ubac-cc-footer-save):not(.ubac-cc-footer-pill):not(.ubac-cc-icon-chip):not(.ubac-cc-tool-btn):not(.ubac-cc-media-btn):not(.ubac-notif-clear-btn),
 .bms-popup-surface-light .quick-toggle,
 .bms-popup-surface-light .quick-toggle-has-menu .quick-toggle-menu-button,
 .bms-popup-surface-light .quick-settings .icon-button,
@@ -1420,7 +1436,7 @@ _BMS_TAHOE_ADDITION = r"""
 .bms-popup-background-light .quick-toggle-has-menu .quick-toggle-menu-button:hover,
 .bms-popup-background-light .quick-settings .icon-button:hover,
 .bms-popup-background-light .quick-settings-system-item .icon-button:hover,
-.bms-popup-background-light .popup-menu-content .button:hover,
+.bms-popup-background-light .popup-menu-content .button:not(.ubac-cc-swatch):not(.ubac-cc-hud-btn):not(.ubac-cc-footer-save):hover,
 .bms-popup-surface-light .quick-toggle:hover,
 .bms-popup-surface-light .quick-toggle-has-menu .quick-toggle-menu-button:hover,
 .bms-popup-surface-light .quick-settings .icon-button:hover {
@@ -1428,9 +1444,9 @@ _BMS_TAHOE_ADDITION = r"""
     border-color: rgba(15, 23, 42, 0.12) !important;
 }
 
-.bms-popup-background-light .quick-toggle:checked,
+.bms-popup-background-light .quick-toggle:not(.ubac-cc-focus-tile):not(.ubac-cc-caffeine-tile):checked,
 .bms-popup-background-light .quick-toggle-has-menu .quick-toggle-menu-button:checked,
-.bms-popup-surface-light .quick-toggle:checked,
+.bms-popup-surface-light .quick-toggle:not(.ubac-cc-focus-tile):not(.ubac-cc-caffeine-tile):checked,
 .bms-popup-surface-light .quick-toggle-has-menu .quick-toggle-menu-button:checked {
     background-color: -st-accent-color !important;
     border-color: transparent !important;
@@ -1451,10 +1467,10 @@ _BMS_TAHOE_ADDITION = r"""
     color: rgba(255, 255, 255, 0.88) !important;
 }
 
-.bms-popup-background-light .quick-toggle:checked:hover,
-.bms-popup-background-light .quick-toggle:hover:checked,
+.bms-popup-background-light .quick-toggle:not(.ubac-cc-focus-tile):not(.ubac-cc-caffeine-tile):checked:hover,
+.bms-popup-background-light .quick-toggle:not(.ubac-cc-focus-tile):not(.ubac-cc-caffeine-tile):hover:checked,
 .bms-popup-background-light .quick-toggle-has-menu .quick-toggle-menu-button:checked:hover,
-.bms-popup-surface-light .quick-toggle:checked:hover,
+.bms-popup-surface-light .quick-toggle:not(.ubac-cc-focus-tile):not(.ubac-cc-caffeine-tile):checked:hover,
 .bms-popup-surface-light .quick-toggle-has-menu .quick-toggle-menu-button:checked:hover {
     background-color: st-darken(-st-accent-color, 5%) !important;
     color: #ffffff !important;
@@ -1578,7 +1594,7 @@ _BMS_TAHOE_ADDITION = r"""
 .bms-popup-background-dark .quick-toggle-has-menu .quick-toggle-menu-button,
 .bms-popup-background-dark .quick-settings .icon-button,
 .bms-popup-background-dark .quick-settings-system-item .icon-button,
-.bms-popup-background-dark .button {
+.bms-popup-background-dark .button:not(.ubac-cc-swatch):not(.ubac-cc-hud-btn):not(.ubac-cc-footer-save):not(.ubac-cc-footer-pill):not(.ubac-cc-icon-chip):not(.ubac-cc-tool-btn):not(.ubac-cc-media-btn):not(.ubac-notif-clear-btn) {
     background-color: rgba(255, 255, 255, 0.10) !important;
     border: 1px solid rgba(255, 255, 255, 0.10) !important;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
@@ -1592,13 +1608,34 @@ _BMS_TAHOE_ADDITION = r"""
     background-color: rgba(255, 255, 255, 0.17) !important;
 }
 
-.bms-popup-background-dark .quick-toggle:checked,
+.bms-popup-background-dark .quick-toggle:not(.ubac-cc-focus-tile):not(.ubac-cc-caffeine-tile):checked,
 .bms-popup-background-dark .quick-toggle-has-menu .quick-toggle-menu-button:checked,
-.bms-popup-surface-dark .quick-toggle:checked,
+.bms-popup-surface-dark .quick-toggle:not(.ubac-cc-focus-tile):not(.ubac-cc-caffeine-tile):checked,
 .bms-popup-surface-dark .quick-toggle-has-menu .quick-toggle-menu-button:checked {
     background-color: -st-accent-color !important;
     border-color: transparent !important;
     color: #ffffff !important;
+}
+
+.bms-popup-background-dark .quick-toggle.ubac-cc-focus-tile:checked,
+.bms-popup-background-light .quick-toggle.ubac-cc-focus-tile:checked,
+.bms-popup-surface-dark .quick-toggle.ubac-cc-focus-tile:checked,
+.bms-popup-surface-light .quick-toggle.ubac-cc-focus-tile:checked {
+    background-image: none !important;
+    background-color: #5e5ce6 !important;
+    border-color: rgba(255, 255, 255, 0.28) !important;
+    color: #ffffff !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 14px rgba(94, 92, 230, 0.38) !important;
+}
+
+.bms-popup-background-dark .quick-toggle.ubac-cc-caffeine-tile:checked,
+.bms-popup-background-light .quick-toggle.ubac-cc-caffeine-tile:checked,
+.bms-popup-surface-dark .quick-toggle.ubac-cc-caffeine-tile:checked,
+.bms-popup-surface-light .quick-toggle.ubac-cc-caffeine-tile:checked {
+    background-image: none !important;
+    background-color: #ff9f0a !important;
+    border-color: rgba(255, 255, 255, 0.36) !important;
+    color: #18140c !important;
 }
 
 .bms-popup-background-dark .quick-slider .icon-button {
@@ -1737,11 +1774,11 @@ _UBUNTU_DOCK_TAHOE = r"""
 #dashtodockContainer.bottom #dash .dash-item-container .overview-tile .app-grid-running-dot,
 #dashtodockContainer.bottom.shrink #dash .dash-item-container .app-well-app .app-well-app-running-dot,
 #dashtodockContainer.bottom.shrink #dash .dash-item-container .overview-tile .app-grid-running-dot {
-  width: 4px;
-  height: 4px;
+  width: 5px;
+  height: 5px;
   border-radius: 99px;
   margin-bottom: 0px;
-  offset-y: 7px;
+  offset-y: 6px;
 }
 """
 
@@ -1965,6 +2002,18 @@ def apply_all() -> None:
         stxt = stxt.replace(
             ".quick-toggle {\n  background-color: rgba(255, 255, 255, 0.05) !important;",
             ".quick-toggle {\n  background-color: rgba(255, 255, 255, 0.05);",
+        )
+        stxt = stxt.replace(
+            ".quick-toggle:checked {\n  background-color: -st-accent-color !important;",
+            ".quick-toggle:not(.ubac-cc-focus-tile):not(.ubac-cc-caffeine-tile):checked {\n  background-color: -st-accent-color !important;",
+        )
+        stxt = stxt.replace(
+            ".quick-toggle:checked:hover {",
+            ".quick-toggle:not(.ubac-cc-focus-tile):not(.ubac-cc-caffeine-tile):checked:hover {",
+        )
+        stxt = stxt.replace(
+            ".quick-toggle:checked:active {",
+            ".quick-toggle:not(.ubac-cc-focus-tile):not(.ubac-cc-caffeine-tile):checked:active {",
         )
         stxt = stxt.replace(
             ".quick-toggle-has-menu .quick-toggle-menu-button {\n  padding: 0.409em 0.818em;\n  border: none;\n  background-color: rgba(255, 255, 255, 0.05) !important;",

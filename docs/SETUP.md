@@ -45,6 +45,7 @@ sudo apt install -y \
 ./system-integration/ubac
 # Or inspect a specific view directly:
 ./system-integration/ubac --dashboard
+./system-integration/ubac --edit-controls
 ./system-integration/ubac --about
 ./system-integration/ubac --wizard
 ```
@@ -72,6 +73,7 @@ The compiled package is written to `../ubac_1.0.0_all.deb` (and you can inspect 
 * **Blank window in headless Xvfb**: Run `GSK_RENDERER=cairo ubac`. Ubac enables this automatically when `DISPLAY` starts with `:99` or when `UBAC_HEADLESS=1` is set.
 * **Blur in apps vs IDEs and browsers**: On the **Balanced** profile, Ubac enables `blur-my-shell` application window blur for all desktop apps while excluding IDEs and web browsers (such as Antigravity, VS Code, Cursor, JetBrains, Chrome, Brave, Firefox, and Zen) so editors and browser text stay sharp. Switch to **Fastest / Performance** to disable blur entirely, or customize the exclusion list in **Extensions -> Blur my Shell -> Windows**.
 * **Dock blur and rounded edges**: Dock blur is rendered directly by Ubac's custom Ubuntu Dock blur engine (`ubuntu-dock@ubuntu.com/dockBlur.js`) aligned strictly inside the rounded `.dash-background` corners (`blur-my-shell.dash-to-dock` stays disabled to prevent outside-edge blur bleed). Log out and sign back in after upgrading `.deb` packages so GNOME Shell loads the updated Dock extension cleanly.
+* **Control Center customization & Separate Notification Layer**: Click **Edit Controls…** at the bottom of GNOME Quick Settings (or run `ubac --edit-controls`) to open **Appearance -> Edit Controls** inside Ubac, reorder or resize Quick Settings controls, add Shortcuts or Installed App Actions, and choose whether the separate **Notification Stack Layer** floats below Control Center or Calendar (up to half-screen height for 4–5 stacks).
 * **Shell top bar or dock changes do not appear right away**: Wayland loads freshly installed GNOME Shell extensions after signing out and signing back in.
 * **Tray icon missing in top bar**: Make sure `gnome-shell-extension-appindicator` (Ubuntu AppIndicators) is enabled in **Desktop Features** or Ubuntu Extensions.
 * **Privileged Actions**: Installing system fonts or applying/removing system-wide Ubac integration prompts once using the native Ubuntu PolicyKit password window.

@@ -46,17 +46,11 @@ export class AppIconIndicator {
         let runningIndicator = null;
         let runningIndicatorStyle;
 
-        const {settings} = Docking.DockManager;
+        const {settings, remoteModel, notificationsMonitor} = Docking.DockManager.getDefault();
         if (settings.applyCustomTheme)
             runningIndicatorStyle = RunningIndicatorStyle.DOTS;
         else
             ({runningIndicatorStyle} = settings);
-
-        if (settings.showIconsEmblems &&
-            !Docking.DockManager.getDefault().notificationsMonitor.dndMode) {
-            const unityIndicator = new UnityIndicator(source);
-            this._indicators.push(unityIndicator);
-        }
 
         switch (runningIndicatorStyle) {
         case RunningIndicatorStyle.DEFAULT:
@@ -104,6 +98,16 @@ export class AppIconIndicator {
         }
 
         this._indicators.push(runningIndicator);
+
+        if (settings.showIconsEmblems &&
+            !notificationsMonitor?.dndMode &&
+            remoteModel?.lookupById?.(source?.app?.id)) {
+            try {
+                const unityIndicator = new UnityIndicator(source);
+                this._indicators.push(unityIndicator);
+            } catch (_e) {
+            }
+        }
     }
 
     update() {
@@ -750,8 +754,17 @@ export class UnityIndicator extends IndicatorBase {
         super(source);
 
         const {remoteModel, notificationsMonitor} = Docking.DockManager.getDefault();
-        const remoteEntry = remoteModel.lookupById(this._source.app.id);
-        this._remoteEntry = remoteEntry;
+        const remoteEntry = remoteModel?.lookupById(this._source.app?.id);
+        this._remoteEntry = remoteEntry ?? null;
+        if (!remoteEntry) {
+            this._signalsHandler.add([
+                notificationsMonitor,
+                'changed',
+                () => this._updateNotificationsCount(),
+            ]);
+            this._updateNotificationsCount();
+            return;
+        }
 
         this._signalsHandler.add([
             remoteEntry,
@@ -851,7 +864,7 @@ export class UnityIndicator extends IndicatorBase {
     }
 
     _updateNotificationsCount() {
-        const remoteCount = this._remoteEntry['count-visible']
+        const remoteCount = this._remoteEntry?.['count-visible']
             ? this._remoteEntry.count ?? 0 : 0;
 
         if (remoteCount > 0 &&

@@ -38,6 +38,12 @@ UBAC_REQUIRED_EXTENSIONS: tuple[UbacExtensionSpec, ...] = (
         schema_candidates=("org.gnome.shell.extensions.dash-to-dock",),
     ),
     UbacExtensionSpec(
+        uuid="ubac-control-center@ubac.app",
+        display_name="Ubac Control Center",
+        role="macOS 26 Liquid Glass Control Center modifying native GNOME Quick Settings with Edit Mode, tile reordering, custom tabs, and Focus sync.",
+        schema_candidates=("org.gnome.shell.extensions.ubac-control-center",),
+    ),
+    UbacExtensionSpec(
         uuid="logomenu@aryan_k",
         display_name="Logo Menu",
         role="macOS-style top-left Ubuntu logo system menu replacing the default Activities button.",
@@ -173,6 +179,11 @@ _INTERNAL_EXTENSION_KEYS: frozenset[str] = frozenset({
     "whitelist",
     "blacklist",
     "debug",
+    "layout-order",
+    "hidden-items",
+    "wide-items",
+    "enabled-ubac-modules",
+    "custom-tabs",
 })
 
 _SUBSCHEMA_PREFIX: dict[str, str] = {
