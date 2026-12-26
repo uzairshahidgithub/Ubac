@@ -9461,8 +9461,8 @@ window.csd.tiled-top,
 window.csd.tiled-bottom,
 window.csd.tiled-left,
 window.csd.tiled-right {
-  --window-radius: 18px;
-  border-radius: 18px;
+  --window-radius: 0px;
+  border-radius: 0px;
 }
 
 /* macOS top-left Traffic Lights (Red-Yellow-Green) */
@@ -9710,6 +9710,8 @@ popover > contents {
 
 
 
+
+
 /* >>> UBAC-TAHOE-CORE-APPS-BEGIN */
 /* Native GNOME Files (Finder Tahoe Dark matching screenshot) */
 window.nautilus-window.csd {
@@ -9758,6 +9760,8 @@ window.text-editor.csd {
   background-color: #1c1d21;
 }
 /* <<< UBAC-TAHOE-CORE-APPS-END */
+
+
 
 
 

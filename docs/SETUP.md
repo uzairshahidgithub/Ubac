@@ -61,15 +61,16 @@ pytest -v tests/test_ubac.py tests/test_rpc_bridge.py
 ### Package a Clean `.deb`
 From the repository root:
 ```bash
-dpkg-buildpackage -us -uc -b
+dpkg-buildpackage -us -uc -b -d
 ```
-The compiled package is written to `../ubac_1.0.0_all.deb` (and you can move or inspect it with `dpkg -I ../ubac_1.0.0_all.deb`).
+The compiled package is written to `../ubac_1.0.0_all.deb` (and you can inspect it with `dpkg -I ../ubac_1.0.0_all.deb` or `sha256sum ../ubac_1.0.0_all.deb`).
 
 ---
 
 ## 4. Troubleshooting
 
 * **Blank window in headless Xvfb**: Run `GSK_RENDERER=cairo ubac`. Ubac enables this automatically when `DISPLAY` starts with `:99` or when `UBAC_HEADLESS=1` is set.
+* **Blur in apps vs IDEs and browsers**: On the **Balanced** profile, Ubac enables `blur-my-shell` application window blur for all desktop apps while excluding IDEs and web browsers (such as Antigravity, VS Code, Cursor, JetBrains, Chrome, Brave, Firefox, and Zen) so editors and browser text stay sharp. Switch to **Fastest / Performance** to disable blur entirely, or customize the exclusion list in **Extensions -> Blur my Shell -> Windows**.
 * **Shell top bar or dock changes do not appear right away**: Wayland loads freshly installed GNOME Shell extensions after signing out and signing back in.
 * **Tray icon missing in top bar**: Make sure `gnome-shell-extension-appindicator` (Ubuntu AppIndicators) is enabled in **Desktop Features** or Ubuntu Extensions.
 * **Privileged Actions**: Installing system fonts or applying/removing system-wide Ubac integration prompts once using the native Ubuntu PolicyKit password window.

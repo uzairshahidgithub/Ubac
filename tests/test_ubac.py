@@ -1428,7 +1428,13 @@ def test_v7_01_tahoe_skin_dock_blur_tiling_and_macos_icon_matcher(
     assert not (cfg4 / "gtk.css").exists()
 
     # 3b. Verify Blur my Shell Tahoe pipelines build & serialize cleanly with GLib.Variant("a{sa{sv}}")
-    from modules.desktop_skin import SCHEMA_BMS, SCHEMA_BMS_DOCK, _build_tahoe_blur_pipelines_variant
+    from modules.desktop_skin import (
+        SCHEMA_BMS,
+        SCHEMA_BMS_APPS,
+        SCHEMA_BMS_DOCK,
+        UBAC_APPS_BLUR_BLACKLIST,
+        _build_tahoe_blur_pipelines_variant,
+    )
 
     pv = _build_tahoe_blur_pipelines_variant()
     unpacked_pipelines = pv.unpack()
@@ -1439,18 +1445,33 @@ def test_v7_01_tahoe_skin_dock_blur_tiling_and_macos_icon_matcher(
         "pipeline_panel_light",
         "pipeline_dock",
         "pipeline_dock_light",
+        "pipeline_apps",
+        "pipeline_apps_light",
     ):
         assert pname in unpacked_pipelines
-    # Both Dark & Light dock pipelines stay single-pass dual_kawase_blur so built-in SDF corners clip cleanly
-    assert len(unpacked_pipelines["pipeline_dock"]["effects"]) == 1
-    assert unpacked_pipelines["pipeline_dock"]["effects"][0]["type"] == "dual_kawase_blur"
-    assert len(unpacked_pipelines["pipeline_dock_light"]["effects"]) == 1
-    assert unpacked_pipelines["pipeline_dock_light"]["effects"][0]["type"] == "dual_kawase_blur"
+    # Dock & Applications pipelines stay single-pass dual_kawase_blur so built-in SDF corners clip cleanly
+    for single_pass_name in ("pipeline_dock", "pipeline_dock_light", "pipeline_apps", "pipeline_apps_light"):
+        assert len(unpacked_pipelines[single_pass_name]["effects"]) == 1
+        assert unpacked_pipelines[single_pass_name]["effects"][0]["type"] == "dual_kawase_blur"
     if sandbox_ctl.desktop_skin._gs.has_schema(SCHEMA_BMS, "pipelines"):
         sandbox_ctl.desktop_skin.configure_blur_my_shell(True, is_dark=False)
         saved_p = sandbox_ctl.desktop_skin._gs.get_settings(SCHEMA_BMS).get_value("pipelines").unpack()
         assert "pipeline_dock_light" in saved_p
+        assert "pipeline_apps_light" in saved_p
         assert sandbox_ctl.desktop_skin._gs.get_settings(SCHEMA_BMS_DOCK).get_int("style-dash-to-dock") == 1
+        if sandbox_ctl.desktop_skin._gs.has_schema(SCHEMA_BMS_APPS, "blur"):
+            apps_s = sandbox_ctl.desktop_skin._gs.get_settings(SCHEMA_BMS_APPS)
+            assert apps_s.get_boolean("blur") is True
+            assert apps_s.get_boolean("enable-all") is True
+            assert apps_s.get_boolean("dynamic-opacity") is False
+            assert apps_s.get_boolean("unblur-when-fullscreen") is True
+            assert apps_s.get_int("corner-radius") == 22
+            assert apps_s.get_string("pipeline-light") == "pipeline_apps_light"
+            assert apps_s.get_string("pipeline-dark") == "pipeline_apps"
+            bl = set(apps_s.get_strv("blacklist"))
+            assert set(UBAC_APPS_BLUR_BLACKLIST).issubset(bl)
+            assert {"antigravity*", "brave*", "code", "code_*", "google-chrome*", "firefox*", "jetbrains-*"}.issubset(bl)
+            assert not any(a in bl for a in ("org.gnome.Nautilus", "org.gnome.Ptyxis", "org.gnome.Settings", "ubac"))
 
     # 4. Verify macOS icons API selector & 4x supersampled squircle fallback synthesizer
     hits = [

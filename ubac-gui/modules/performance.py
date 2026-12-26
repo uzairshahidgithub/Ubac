@@ -257,7 +257,10 @@ class PerformanceManager:
                 is_dark=(scheme == "prefer-dark"),
                 enable_blur=(not prof.disable_heavy_ubac_extensions),
             )
-            skin.configure_blur_my_shell(enable_blur=(not prof.disable_heavy_ubac_extensions))
+            skin.configure_blur_my_shell(
+                enable_blur=(not prof.disable_heavy_ubac_extensions),
+                is_dark=(scheme == "prefer-dark"),
+            )
             for ext_uuid, label in (
                 ("blur-my-shell@aunetx", "Blur my Shell"),
                 ("ripple@nick-redwill", "Ripple"),

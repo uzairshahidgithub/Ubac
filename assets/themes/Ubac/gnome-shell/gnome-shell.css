@@ -5585,6 +5585,8 @@ StWidget.focused .app-grid-running-dot {
 
 
 
+
+
 /* UBAC-GDM-LOCKSCREEN-BEGIN */
 /* Ubac Unified GDM Login & Lockscreen Aesthetic (GNOME 46-51+ compatible):
    Built directly around mfabijanic/gdm3theme-blur (pure blurred active wallpaper)
@@ -5880,6 +5882,8 @@ StWidget.focused .app-grid-running-dot {
   border: 1px solid st-transparentize(-st-accent-color, 0.20) !important;
 }
 /* UBAC-GDM-LOCKSCREEN-END */
+
+
 
 
 

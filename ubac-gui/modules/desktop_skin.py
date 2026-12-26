@@ -47,6 +47,81 @@ SCHEMA_TEXT_EDITOR = "org.gnome.TextEditor"
 
 _UBAC_MARKER_COMMENT = "/* UBAC-MANAGED-GTK-SKIN */"
 
+# Blur my Shell Applications component exclusions (case-insensitive wildcards):
+# blur every desktop application EXCEPT IDEs/code editors, web browsers, and desktop helpers.
+UBAC_APPS_BLUR_BLACKLIST: tuple[str, ...] = (
+    # Browsers & web shells
+    "brave*",
+    "google-chrome*",
+    "chromium*",
+    "chrome-*",
+    "crx_*",
+    "firefox*",
+    "microsoft-edge*",
+    "msedge*",
+    "vivaldi*",
+    "opera*",
+    "zen*",
+    "floorp*",
+    "librewolf*",
+    "waterfox*",
+    "thorium*",
+    "tor-browser*",
+    "tor browser*",
+    "torbrowser*",
+    "epiphany*",
+    "org.gnome.Epiphany",
+    "falkon*",
+    "midori*",
+    "safari*",
+    # IDEs & code editors
+    "code",
+    "code-*",
+    "code_*",
+    "*vscode*",
+    "codeblocks*",
+    "codium*",
+    "cursor*",
+    "windsurf*",
+    "antigravity*",
+    "positron*",
+    "trae*",
+    "jetbrains-*",
+    "*pycharm*",
+    "*intellij*",
+    "*webstorm*",
+    "*clion*",
+    "*goland*",
+    "*phpstorm*",
+    "*rubymine*",
+    "*rider*",
+    "*datagrip*",
+    "*rustrover*",
+    "*dataspell*",
+    "*fleet*",
+    "*android-studio*",
+    "sublime_text",
+    "sublime*",
+    "dev.zed.Zed",
+    "zed*",
+    "org.gnome.Builder",
+    "gnome-builder*",
+    "eclipse*",
+    "netbeans*",
+    "qtcreator*",
+    "kdevelop*",
+    "geany*",
+    "neovide*",
+    "emacs*",
+    "godot*",
+    "spyder*",
+    "rstudio*",
+    "thonny*",
+    # Desktop dock / HUD helpers
+    "Plank",
+    "Conky",
+)
+
 
 def _build_tahoe_blur_pipelines_variant() -> GLib.Variant:
     """Build Blur my Shell v15 pipeline dictionary with high-transparency Light & Dark glass."""
@@ -117,6 +192,18 @@ def _build_tahoe_blur_pipelines_variant() -> GLib.Variant:
             "Dock Light Liquid Glass",
             [
                 _blur_fx("effect_dock_light_blur", 24, 1.0),
+            ],
+        ),
+        "pipeline_apps": _pipe(
+            "Applications Dark",
+            [
+                _blur_fx("effect_apps_blur", 24, 0.78),
+            ],
+        ),
+        "pipeline_apps_light": _pipe(
+            "Applications Light",
+            [
+                _blur_fx("effect_apps_light_blur", 24, 0.98),
             ],
         ),
     }
@@ -375,10 +462,28 @@ class DesktopSkinManager:
         self._safe_set_str(SCHEMA_BMS_OVERVIEW, "pipeline-dark", "pipeline_default")
         self._safe_set_int(SCHEMA_BMS_OVERVIEW, "workspace-corner-radius", 26)
 
-        # Disable per-window application blur to eliminate floating-over-maximized/fullscreen corner cutouts & glitches
-        self._safe_set_bool(SCHEMA_BMS_APPS, "blur", False)
-        self._safe_set_bool(SCHEMA_BMS_APPS, "enable-all", False)
+        # Application window blur: allow all apps except IDEs and web browsers (single-pass SDF corners)
+        self._safe_set_bool(SCHEMA_BMS_APPS, "blur", enable_blur)
+        self._safe_set_bool(SCHEMA_BMS_APPS, "enable-all", True)
+        self._safe_set_strv(SCHEMA_BMS_APPS, "blacklist", list(UBAC_APPS_BLUR_BLACKLIST))
+        self._safe_set_bool(SCHEMA_BMS_APPS, "static-blur", False)
+        self._safe_set_bool(SCHEMA_BMS_APPS, "pipeline-auto-mode", True)
+        if is_dark is not None:
+            self._safe_set_str(
+                SCHEMA_BMS_APPS,
+                "pipeline",
+                "pipeline_apps" if is_dark else "pipeline_apps_light",
+            )
+        self._safe_set_str(SCHEMA_BMS_APPS, "pipeline-light", "pipeline_apps_light")
+        self._safe_set_str(SCHEMA_BMS_APPS, "pipeline-dark", "pipeline_apps")
+        self._safe_set_int(SCHEMA_BMS_APPS, "corner-radius", 22)
+        self._safe_set_int(SCHEMA_BMS_APPS, "rounded-corners", 0)
+        self._safe_set_bool(SCHEMA_BMS_APPS, "corner-when-maximized", False)
+        self._safe_set_bool(SCHEMA_BMS_APPS, "dynamic-opacity", False)
+        self._safe_set_int(SCHEMA_BMS_APPS, "opacity", 228)
         self._safe_set_bool(SCHEMA_BMS_APPS, "unblur-when-fullscreen", True)
+        self._safe_set_bool(SCHEMA_BMS_APPS, "blur-on-overview", False)
+        self._safe_set_bool(SCHEMA_BMS_APPS, "blur-menus", False)
 
     def configure_status_bar_and_tiling(self, enable_blur: bool = True) -> None:
         """Align Logo Menu, Kiwi, Clipboard Indicator, System Monitor, and default GNOME tiling without conflicts."""
@@ -447,6 +552,6 @@ class DesktopSkinManager:
             self.configure_dock(is_dark=is_dark, enable_blur=enable_blur)
             self.configure_blur_my_shell(enable_blur=enable_blur, is_dark=is_dark)
             self.configure_status_bar_and_tiling(enable_blur=enable_blur)
-            actions.append("Configured Ubuntu Dock, Kiwi, Blur my Shell (Popups), Utilities, and Default Tiling")
+            actions.append("Configured Ubuntu Dock, Kiwi, Blur my Shell (App Windows & Popups), Utilities, and Default Tiling")
         Gio.Settings.sync()
         return actions
